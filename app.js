@@ -88,7 +88,12 @@ const STUDYING = {
     // Her Bible notebook (2026-11-13): the Tanakh's structure and Genesis 1-3, the sentences of Genesis 3 read as an
     // aetiological story (a page that came with her history).
     "g10-bible": ["מבנה התנ״ך", "בראשית א: הבריאה", "בראשית ב: גן עדן", "שני סיפורי הבריאה", "בראשית ג: הפיתוי",
-                  "בראשית ג: העונש והגירוש"]
+                  "בראשית ג: העונש והגירוש"],
+    // Literature is on hold (Avsha, 2026-11-30: she "isn't studying literature (ספרות) at the moment, please hold any
+    // related questions until further notice"). An empty list is no topic at all: nothing of the pool is asked, in the
+    // five, the revenge rounds, practice or a lesson, and it leaves her map (asks, below). What she answered stays
+    // counted. To bring it back, take this line out (every topic) or list the topics her class has reached.
+    "g10-lit": []
   }
 };
 /* The twins are in one class, so one list serves both tracks. From their notebook pages and worksheets (2026-11-13;
@@ -116,6 +121,10 @@ const blocks = () => (FAM && FAM.settings && FAM.settings.blocked) || [];
 const scopeOf = prof => prof.pair || prof.id;
 const stopped = (prof, q) => blocks().some(b => b.s === scopeOf(prof) && b.pool === q.pool && (b.q ? b.q === q.id : b.t === q.topic));
 const studied = (prof, q) => { const t = (STUDYING[prof.track] || {})[q.pool]; return (!t || t.includes(q.topic)) && !stopped(prof, q); };
+/* Is there anything of the pool to ask her: not when it is on hold (an empty list above) or Dad stopped all of it.
+ * Such a pool is not the day's "other" subject, takes no week of focus before an exam, and is not named to Dad as a
+ * subject that has had no questions yet. */
+const asks = (prof, pool) => (BANKS[pool] || []).some(q => studied(prof, q));
 const SUBJ = {
   math: "מתמטיקה", eng: "אנגלית", sci: "מדע", heb: "לשון", hist: "היסטוריה", civ: "אזרחות", midrash: "בית מדרש", bible: "תנ״ך",
   geo: "גאוגרפיה", art: "אמנות", bio: "ביולוגיה", lit: "ספרות"
@@ -334,7 +343,7 @@ function otherPool(prof, date, src) {
     for (const [p, w] of opts) { x -= w; if (x < 0) return p; }
     return opts[opts.length - 1][0];
   }
-  const opts = all.filter(([p]) => (BANKS[p] || []).some(q => studied(prof, q)));   // a subject with nothing to ask is not owed
+  const opts = all.filter(([p]) => asks(prof, p));   // a subject with nothing to ask is not owed
   if (!opts.length) return null;
   // days, not questions, and only the last OTHER_DAYS: an exam week is three questions a day of one subject, and by
   // questions and for ever a week of Hebrew kept Hebrew away for months
@@ -367,7 +376,8 @@ function dailySet(prof, date, src) {
   src = src || rows();
   const t = TRACKS[prof.track] || TRACKS.g7, other = otherPool(prof, date, src);
   let slots = [t.math, t.eng, other, t.math, t.eng];
-  const test = activeTest(prof, date), tp = test && poolFor(prof, test.subj);
+  // an exam in a subject that is on hold takes no questions: take() would otherwise fall back on the whole pool
+  const test = activeTest(prof, date), tp0 = test && poolFor(prof, test.subj), tp = tp0 && asks(prof, tp0) ? tp0 : null;
   if (tp === t.math) slots = [t.math, t.eng, t.math, other, t.math];
   else if (tp === t.eng) slots = [t.eng, t.math, t.eng, other, t.eng];
   else if (tp) slots = [t.math, tp, t.eng, tp, tp];
@@ -1126,11 +1136,39 @@ async function flush() {
 
 /* ---------- sound, touch, sparks ---------- */
 let AC = null;
-/* The one AudioContext. A phone lets a page start sound only from a tap, and holds a context made at another time
- * until one: it is asked to go on whenever a sound is wanted, which works once she has tapped anything. */
-function acOn() {
-  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); } return AC; } catch (e) { return null; }
+/* An iPhone and its ringer switch (Avsha, 2026-11-30: "there's no sound on apple devices, only in the xiaomi phone").
+ * A page's own sound (all of ours: the beeps, the creature's sounds, its music) is "ambient" to an iPhone, and the
+ * ringer switch on silent mutes it, where a video in a page plays on; an Android has no such switch for media. Since
+ * iOS 16.4 a page can say its sound is "playback": it then follows the volume buttons alone, as on the Xiaomi. The
+ * price: while the app's sound is on, music from another app stops when ours starts, as it does for a video. With the
+ * app's own sound switch off the phone is told nothing and the app is silent. Not heard on a real iPhone from here:
+ * Dad's Settings say what this phone answers (soundCard). */
+function audioKind() {
+  try { const s = navigator.audioSession, want = L.sound ? "playback" : "auto"; if (s && s.type !== want) s.type = want; } catch (e) { /* an older iPhone: its switch rules */ }
 }
+/* The one AudioContext. A phone lets a page start sound only from a tap, and holds a context made at another time
+ * until one: it is asked to go on whenever a sound is wanted, which works once she has tapped anything. An iPhone
+ * also holds it ("interrupted") after a call or a while in the background, and takes the asking only from inside a
+ * tap: so every tap asks (below), not only the taps that beep. */
+function acOn() {
+  try {
+    audioKind();
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state !== "running" && AC.state !== "closed") { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); }
+    return AC;
+  } catch (e) { return null; }
+}
+["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (L.sound && AC && AC.state !== "running") acOn(); }, true));
+/* A page that is not in front makes no sound: the context is held when the app is left or the phone is locked (as
+ * playback, an iPhone might otherwise play the creature's music on from a pocket), and asked to go on when she is
+ * back; where that takes a tap, her next tap does it. */
+document.addEventListener("visibilitychange", () => {
+  if (!AC) return;
+  try { if (document.hidden) { if (AC.state === "running") { const r = AC.suspend(); if (r && r.catch) r.catch(() => {}); } } else if (L.sound) acOn(); } catch (e) { /* as it was */ }
+});
+/* The sound switch: turned on, it is heard at once (so she knows this phone gives sound); turned off, the phone is
+ * told the page's sound is ordinary again, and her music can play beside the app. */
+function soundSwitched() { audioKind(); if (L.sound) SFX.good(); }
 function tone(notes) {
   if (!L.sound) return;
   try {
@@ -3348,7 +3386,7 @@ function subjectBars(st, prof) {
     const v = Math.round(ok / t * 100);
     return `<div class="sbar"><span>${emb(s)}${SUBJ[s] || s}</span><span class="bar"><i style="width:${v}%"></i></span><span class="num muted">${v}%</span></div>`;
   }).join("") || `<p class="small muted">עוד אין תשובות החודש.</p>`;
-  const none = prof && Object.keys(st.bySubj).length ? subjectsOf(prof).filter(s => !st.bySubj[s]).map(s => SUBJ[s] || s) : [];
+  const none = prof && Object.keys(st.bySubj).length ? subjectsOf(prof).filter(s => !st.bySubj[s] && asks(prof, poolFor(prof, s))).map(s => SUBJ[s] || s) : [];   // not a subject on hold
   return bars + (none.length ? `<p class="small faint">עוד בלי שאלות החודש: ${none.join(", ")}. מקצוע אחד ביום מתחלף ביניהם.</p>` : "");
 }
 function renderMe() {
@@ -3678,6 +3716,28 @@ function loadCard() {
     <p class="small">${x.ok ? `הגיליון ענה תוך <b dir="ltr">${secs(x.ms)}</b> שניות.` : "הגיליון לא ענה (אין חיבור, או שהוא איטי מאוד)."}${x.shown ? ` המסך הופיע אחרי <b dir="ltr">${secs(x.shown)}</b> שניות.` : ""}</p>
     <p class="small faint">המסך נפתח ממה שהטלפון זוכר ולא מחכה לגיליון. אם הגיליון עונה אחרי יותר מ־6 שניות, שווה לספר ל־Claude.</p></section>`;
 }
+/* What this phone says of its sound (Avsha, 2026-11-30: the iPhones were silent, and nothing here can listen to an
+ * iPhone). The line is for reading out to Claude: the switch, the context's state, what the phone was told its sound
+ * is (audioKind), and whether a recorded sound could be fetched and decoded. Dad's screen opens on any phone with his
+ * PIN, so he can read it on a girl's. */
+function soundLine() {
+  const s = navigator.audioSession;
+  return [L.sound ? "on" : "off", AC ? AC.state : "no context", s ? "session " + s.type : "no session api"].join(" · ");
+}
+function soundCard() {
+  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Sound</span><span class="small muted">בטלפון הזה</span></div>
+    <p class="small"><bdi dir="ltr" id="sndline">${esc(soundLine())}</bdi></p>
+    <button type="button" class="btn btn-ghost btn-sm" data-act="soundTest">צליל בדיקה</button>
+    <p class="small faint">אמורים להישמע צלצול קצר ואחריו צליל של החיה, לפי כפתורי העוצמה של הטלפון (באייפון גם כשהוא על שקט). לא נשמע? שווה להעתיק ל־Claude את השורה שלמעלה.</p></section>`;
+}
+function soundTest() {
+  const el = document.getElementById("sndline"), say = more => { if (el && el.isConnected) el.textContent = soundLine() + (more ? " · " + more : ""); };
+  if (!L.sound) return say("");   // the switch is off on this phone: nothing is played, and the line says so
+  acOn(); SFX.done();
+  if (!sndHas("heart")) return setTimeout(() => say("no files here"), 900);
+  setTimeout(() => snd("heart", { late: 8000 }), 700);
+  sndBuf("heart").then(buf => setTimeout(() => say(buf ? "file ok" : "file failed"), 900));
+}
 function parentSettings() {
   const s = FAM.settings;
   return `<section class="glass pad stack"><span class="eyebrow">Prizes</span>
@@ -3689,6 +3749,7 @@ function parentSettings() {
     <div class="chips">${FAM.profiles.map(p => `<button type="button" class="chip" data-act="grant" data-id="${p.id}">${dot(p)} +1 ל${esc(p.name)}</button>`).join("")}</div></section>
   ${scriptCard()}
   ${loadCard()}
+  ${soundCard()}
   ${canGift() ? bonusCard() : ""}
   <section class="glass pad stack"><span class="eyebrow">Test profile</span>
     <p class="small muted">פרופיל ניסיון, כמו של הבנות, שקיים רק בטלפון הזה: אפשר לענות נכון ולא נכון, לתרגל ולראות כל מסך. שום דבר ממנו לא נשלח לגיליון, לא נספר בטבלה של הבנות ולא מגיע למייל. בוחרים של מי השאלות:</p>
@@ -3741,7 +3802,10 @@ const bonusOf = () => { const b = FAM && FAM.settings && FAM.settings.bonus; ret
 const canGift = () => !LIVE || (FAM.api | 0) >= 5;
 function giftFor(p, mk) {
   const b = bonusOf();
-  return p && b && b.month === mk && b.ids.includes(p.id) && (!(b.days > 0) || daysInWeekOf(p.id, b.week) >= b.days) ? b : null;
+  if (p && b && b.month === mk && b.ids.includes(p.id) && (!(b.days > 0) || daysInWeekOf(p.id, b.week) >= b.days)) return b;
+  // Dad has since set the next month's gift (the setting holds one month): the token she was given for this one still
+  // says she is owed its popup, with the line he wrote if he kept it
+  return p && tokenLog().some(t => t.p === p.id && t.reason === "dedication " + mk) ? { note: (b && b.note) || "" } : null;
 }
 let POP = null;
 function monthCheck(viewer) {
@@ -4667,7 +4731,8 @@ document.addEventListener("click", async e => {
     }
     case "photo": $("#photoFile").click(); break;
     case "photoOff": delete L.avatars[me().id]; save(); show("me"); sharePhoto(); toast("התמונה הוסרה"); break;
-    case "toggle": L[b.dataset.k] = !L[b.dataset.k]; save(); b.setAttribute("aria-checked", String(L[b.dataset.k])); SFX.tap(); break;
+    case "toggle": L[b.dataset.k] = !L[b.dataset.k]; save(); b.setAttribute("aria-checked", String(L[b.dataset.k])); if (b.dataset.k === "sound") soundSwitched(); else SFX.tap(); break;
+    case "soundTest": soundTest(); break;
     case "install": if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } break;
     case "become": L.me = b.dataset.id; save(); applyAura(auraOf(me())); show("home"); break;
     case "parent": parentOK = false; pin = ""; dropUnlock(); applyAura("chrome"); show("parent"); break;

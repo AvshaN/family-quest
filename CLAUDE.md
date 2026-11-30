@@ -344,6 +344,19 @@ tests with the girls and gives feedback; Claude writes the code.
   principles and Israel's electoral system. Code.gs knows `civ` only once
   Avsha pastes the script again (a civics test is refused until then).
   Open a topic as the class reaches it.
+  **Her literature is on hold** (Avsha, 2026-11-30: she "isn't studying
+  literature (ספרות) at the moment, please hold any related questions
+  until further notice"): `"g10-lit": []` in `STUDYING`. An empty list is
+  no topic: nothing of the pool is asked (the five, revenge rounds,
+  practice, a lesson), it is not the day's "other" subject, an exam in it
+  takes no week of focus (`asks`), it leaves her map, and Dad's month tab
+  does not name it as a subject still waiting. What she answered stays
+  counted. **It comes back on his word only**: take the line out, or list
+  the topics her class has reached. (Four days earlier he had stopped one
+  of its topics in the app, on her mark: `blocked` in the Sheet still
+  holds that.) Scratch `t_hold.js` plays six weeks forward on the new code
+  and on a copy of the live one: on the live code her next literature
+  question was due on 7 December; the twins' days are the same on both.
   **The twins** (one class, one notebook each for everything, and loose
   worksheets; sent 2026-11-13): `STUDYING.g7` serves both tracks. History is
   time and historical thinking, aliyot (push and pull), the melting pot,
@@ -492,6 +505,28 @@ tests with the girls and gives feedback; Claude writes the code.
   for November 2026, for their dedication. A token taken in a popup gets no
   second ceremony (`claimTok`, `L.preTok`). A preview button shows him both.
   An app left open overnight reloads when she returns to it on a new day.
+  **The first month ever closes on 2026-12-01**, and he asked the day
+  before to "make sure the popups for tomorrow are still active". It was
+  rehearsed on a copy of the family's own rows ("A rehearsal", under
+  Checking work): the Sheet's `bonus` was still set for all three, each
+  had her five days of the week of 22.11, the script grants the three
+  dedication tokens and the winner's at 00:30 and nothing twice, a phone
+  opened before 00:30 shows both popups from its own rows and is not shown
+  them again, the phone's November table is the script's, and the wish for
+  the eldest's English exam of the 1st showed on the 30th ("tomorrow") and
+  on the 1st ("today") for a phone not opened the day before. What cannot
+  be seen from here is the timer in his Google account, which has never
+  yet had a 1st to act on: **ask whether the email "Aura · נובמבר: ...
+  אלופת החודש" came and whether the Tokens tab has its four rows**. If
+  not, `monthlyClose` run by hand in the script editor on the 1st does it
+  (on any other day it does nothing; the phones show the popups either
+  way, and the tokens arrive when the script has run).
+  **A trap found in the rehearsal and closed** (`giftFor`): the `bonus`
+  setting holds one month, so had he set December's gift on the 1st
+  before a girl opened the app, her "From Dad" popup would not have
+  shown (the token would still have come, with the plain ceremony). Now
+  her token of that month in the log ("dedication 2026-11") also says
+  she is owed the popup.
 - **Ties share a place** (`placeOf` / `placeOf_`): equal points, accuracy
   and days. A tie for first on the 1st gives each girl in it a token.
 - **Banks:** `data/bank/<pool>.json`, format in `data/README.md`;
@@ -524,6 +559,18 @@ tests with the girls and gives feedback; Claude writes the code.
   script's clock, `/__load` stages rows, `/__score` gives its ranking,
   `/__mails` the emails sent). With Playwright's `page.clock.setFixedTime`
   on the phone's side, any date can be played.
+- **A rehearsal on the family's own rows** (2026-11-30, scratch
+  `t_dec1.js`). Read the tabs with the Sheets connector's `get_spreadsheet`
+  (`includeGridData`, the fields `sheets.properties.title` and
+  `sheets.data.rowData.values.formattedValue`; its answer is saved as a
+  file), stage them in the simulator (`/__load` for Answers and Tests, the
+  `profile` action for each creature, the `settings` action for the gift),
+  and play the dates with `/__now` and the phone's clock
+  (`page.clock.install`, then `resume`; the context's `timezoneId`
+  "Asia/Jerusalem"; a phone of the day before is the same
+  `storageState`). The copy stays in the scratch folder: names and photos
+  never go into the repo. A button that pulses for ever (the token's) is
+  clicked with `force`: Playwright waits for it to stand still.
 - With `window.FQ_TEST = {}` set before the app loads, `FQ_TEST.api` gives a
   test the round on screen (`round()`), `typedOf`, `weeksOf`, `knowMap`,
   `ranking` and more, to answer right or wrong through real taps.
@@ -545,6 +592,42 @@ tests with the girls and gives feedback; Claude writes the code.
 
 From the research of that day (what brings learners back; rivals) he liked
 seven ideas. Six are built (the notebook pages last, above). Waiting:
+- **Do the iPhones have sound now?** (Avsha, 2026-11-30: "there's no
+  sound on apple devices, only in the xiaomi phone".) Nothing here can
+  listen to an iPhone, so the cause was reasoned and not seen: a page's
+  own sound (Web Audio, which is all of ours: the beeps, the creature's
+  sounds, its music) is "ambient" to an iPhone and the ringer switch on
+  silent mutes it, where a video plays on; an Android has no such switch
+  for media. Since fq-43 the app tells the phone its sound is "playback"
+  (`audioKind`: `navigator.audioSession.type`; in Safari from iOS 16.4,
+  and by an Apple engineer's word on WebKit's bug 237322 it does this
+  from iOS 17), so it follows the volume buttons alone. **The price, told
+  to him**: while the app's sound switch is on, music from another app
+  stops when ours starts, and the app is heard on a phone set to silent;
+  the sound switch on her Me screen turns all of it off, and then the
+  phone is told nothing. Also since fq-43: every tap asks a held context
+  to go on (an iPhone says "interrupted" after a call or a while in the
+  background and takes the asking only from inside a tap; before, only
+  the taps that beep asked), a page that is not in front holds its sound
+  (the app left, the phone locked: as playback an iPhone might otherwise
+  play the creature's music on from a pocket; this was reasoned too, not
+  seen), the sound switch turned on is heard at once,
+  and Dad's Settings have a **Sound** card (`soundCard`, `soundTest`): a
+  line such as `on · running · session playback · file ok` and a test
+  button. **If an iPhone is still silent, ask him to open his screen on
+  that phone, tap the test and read the line.** "no session api" is an
+  iOS older than 16.4 (update the phone; failing that, a silent `<audio>`
+  element kept playing is the known way and the next thing to build);
+  "suspended" or "interrupted" after the test is the tap not reaching the
+  context; "file failed" is the fetch or the MP3; a line that reads right
+  with no sound is the phone's volume, or playback not doing on that iOS
+  what it should. If he would rather the ringer switch went on silencing
+  the app, take `audioKind` out. Scratch `t_ios.js` walks the app's side
+  of it in Chromium with stand-ins for the iPhone's parts.
+- **Three "not learned yet" marks wait for his word** (the Sheet, read
+  2026-11-30): the art twin's on algebraic expressions (27.11) and on
+  perspective in art (28.11), the eldest's on ribosomes in biology
+  (29.11). He has the popup and his Today tab for them.
 - **The evening reminder** (below): which phones, and whether the girls
   use Telegram.
   He is still to confirm, and may replace one twin's phone in a few days.
