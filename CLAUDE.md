@@ -190,7 +190,10 @@ tests with the girls and gives feedback; Claude writes the code.
   the day before an exam each sister and Dad see, once, her photo in a
   laurel wreath and "בהצלחה במבחן ב… מחר"; twins sitting the same exam share
   one. Not opened that day: shown on the exam's morning, worded "today".
-  Dad's Exams card has a preview link.
+  Dad's Exams card has a preview link. Her name under her wreath is 26 px
+  for one girl, 21 and 17 where two or three share a wish (`.luckavs.n2`,
+  `.n3`): at 15 px he found it "too small" on his phone (2026-11-30, the
+  first wish he saw for real, the eldest's English exam of 1.12).
 - **"Not learned yet"** (`canFlag`, `marksWaiting`, `markRow`, `flagsCard`,
   `stoppedCard`; `unflag_`, `block_`, `unblock_`, `marksSection_` in Code.gs).
   A girl can mark any question "we have not learned this yet" (Avsha,

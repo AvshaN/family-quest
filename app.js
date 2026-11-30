@@ -4152,7 +4152,7 @@ function renderLuck() {
     ${X.preview ? `<span class="chip warn">תצוגה מקדימה</span>` : ""}
     <span class="eyebrow">Good luck</span>
     <div class="luckbox"><canvas class="luckcv" aria-hidden="true"></canvas>
-      <div class="luckavs">${girls.map((p, i) => `<span class="luckav" style="animation-delay:${0.25 + i * 0.14}s">${wreathed(p, girls.length, false)}<b>${esc(p.name)}</b></span>`).join("")}</div></div>
+      <div class="luckavs n${girls.length}">${girls.map((p, i) => `<span class="luckav" style="animation-delay:${0.25 + i * 0.14}s">${wreathed(p, girls.length, false)}<b>${esc(p.name)}</b></span>`).join("")}</div></div>
     <h2 class="display">בהצלחה במבחן ב${esc(subj)} ${when}!</h2>
     <p class="muted">${line}</p>
     <p class="small faint luckwhen">${emb(g.subj)}${dateHe(g.date)}${g.notes.length ? ` · ${g.notes.map(esc).join(" · ")}` : ""}</p>

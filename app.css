@@ -537,7 +537,10 @@ button.chip{min-height:44px;padding:4px 14px}
 .luckcv{position:absolute;inset:0;width:100%;height:100%}
 .luckavs{position:relative;display:flex;gap:6px;justify-content:center;align-items:flex-start}
 .luckav{display:flex;flex-direction:column;align-items:center;gap:2px;animation:luckin .7s cubic-bezier(.2,1.5,.4,1) backwards}
-.luckav b{font-size:15px;font-weight:600}
+/* her name under her wreath (Avsha, 2026-11-30: "too small" at 15px): large for one girl, smaller where two or three share a wish and stand side by side */
+.luckav b{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:.01em;margin-top:2px;max-width:calc(100vw - 48px);overflow-wrap:anywhere;text-align:center}
+.luckavs.n2 .luckav b{font-size:21px;max-width:calc((100vw - 54px)/2)}
+.luckavs.n3 .luckav b{font-size:17px;max-width:calc((100vw - 60px)/3)}
 @keyframes luckin{from{opacity:0;transform:scale(.55)}}
 @media (max-height:700px){.ceremony.luckpop .display{font-size:34px}}
 /* the fix-it lesson */
