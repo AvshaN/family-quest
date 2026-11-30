@@ -146,19 +146,141 @@ const load = url => new Promise((ok, no) => loader.load(url, ok, undefined, no))
     const { found, H, head } = findEyes();
     if (action) action.stop(); bind();
     const up = Q.get("eyes") === "happy" ? 1 : -1;
+    // An eye of these models is a ball that stands well out of the face. The first lids were domes laid over the whole
+    // ball, a little clear of it, and so stood out further still: "the creatures' eyes are too bulged when they blink,
+    // eyes closed" (the girls, by Avsha, 2026-11-30). Now a shut eye is the face itself:
+    //  - the face under the eye is found: the skin in a ring round it, as a height over the eye's own plane, taken as
+    //    a gentle bowl (a level, a tilt and one curve). The ball, with any groove round it, is pressed toward that
+    //    bowl until a share of its height is left (flat, 0.22): a low mound where the eye is, following the head's own
+    //    curve. (A sphere was fitted first: for the bunny and the axolotl it came out small and to one side, and an
+    //    eye pressed toward it stood out like a patch.)
+    //  - its light is that of the pressed shape (each point's normal turned toward the bowl's by as much);
+    //  - the whole eye is found first: beyond its dark there may be a white and a shine, so it reaches as far out as the
+    //    colour round the dark is not yet the skin's;
+    //  - the eye's dark, white and shine are painted over with the skin's colour in the model's own pictures;
+    //  - and the dark curved line of the closed eye lies on it: turned down for sleep, up for delight.
+    // Nothing is laid on top, so there is no edge to see. flat=1 leaves the ball as it is (and only paints it).
+    const keep = num("flat", 0.22), q = new THREE.Vector3(), inv = new THREE.Matrix4();
+    const pct = (arr, f) => { const v = arr.slice().sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(v.length * f))] : 0; };
+    // least squares in four unknowns: rows of [f0, f1, f2, f3, what they should come to]; null when they do not settle it
+    const lsq = rows => {
+      const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], v = [0, 0, 0, 0];
+      for (const r of rows) for (let i = 0; i < 4; i++) { v[i] += r[i] * r[4]; for (let j = 0; j < 4; j++) M[i][j] += r[i] * r[j]; }
+      for (let i = 0; i < 4; i++) {   // Gauss with pivoting
+        let piv = i; for (let k = i + 1; k < 4; k++) if (Math.abs(M[k][i]) > Math.abs(M[piv][i])) piv = k;
+        if (Math.abs(M[piv][i]) < 1e-9) return null;
+        [M[i], M[piv]] = [M[piv], M[i]]; [v[i], v[piv]] = [v[piv], v[i]];
+        for (let k = i + 1; k < 4; k++) { const m = M[k][i] / M[i][i]; for (let j = i; j < 4; j++) M[k][j] -= m * M[i][j]; v[k] -= m * v[i]; }
+      }
+      const w = [0, 0, 0, 0];
+      for (let i = 3; i >= 0; i--) { let t = v[i]; for (let j = i + 1; j < 4; j++) t -= M[i][j] * w[j]; w[i] = t / M[i][i]; }
+      return w.every(Number.isFinite) ? w : null;
+    };
+    const painted = new Map(), sheetOf = tex => { if (!painted.has(tex)) { const im = tex.image, cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height;
+      const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(im, 0, 0); painted.set(tex, { cv, cx, W: cv.width, Hh: cv.height }); } return painted.get(tex); };
+    const SKIN = 0.14;   // how far a colour may be from the skin's and still be skin
     for (const e of found) {
-      const R = e.r * num("lid", 1.2), h = e.bulge + H * 0.012 + H * 0.006, Rs = (R * R + h * h) / (2 * h), theta = Math.asin(Math.min(1, R / Rs));
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(e.col[0], e.col[1], e.col[2], THREE.SRGBColorSpace), roughness: 0.55, metalness: 0 });
-      const pole = e.c.clone().add(e.n.clone().multiplyScalar(e.bulge + H * 0.012)), centre = pole.clone().sub(e.n.clone().multiplyScalar(Rs));
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(Rs, 40, 20, 0, Math.PI * 2, 0, theta), mat);
-      cap.position.copy(centre); cap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.n);
-      // the line of the closed eye, lying on the dome
-      const t = new THREE.Vector3(1, 0, 0).sub(e.n.clone().multiplyScalar(e.n.x)).normalize(), b = new THREE.Vector3().crossVectors(e.n, t).normalize(); if (b.y < 0) b.negate();
-      const line = [];
-      for (let k = 0; k <= 16; k++) { const s = -1 + k / 8, x = s * R * 0.6, y = up * (0.5 - s * s) * R * 0.36;
-        line.push(centre.clone().add(e.n.clone().multiplyScalar(Math.sqrt(Math.max(0, Rs * Rs - x * x - y * y)) * 1.004)).add(t.clone().multiplyScalar(x)).add(b.clone().multiplyScalar(y))); }
-      const arc = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 32, R * 0.07, 8), new THREE.MeshStandardMaterial({ color: 0x2b1a12, roughness: 0.6 }));
-      scene.add(cap); scene.add(arc); cap.updateMatrixWorld(true); arc.updateMatrixWorld(true); head.attach(cap); head.attach(arc);
+      e.t = new THREE.Vector3(1, 0, 0).sub(e.n.clone().multiplyScalar(e.n.x)).normalize();
+      e.b = new THREE.Vector3().crossVectors(e.n, e.t).normalize(); if (e.b.y < 0) e.b.negate();
+      e.near = [];
+    }
+    // every point of the body near an eye, by where it lies to it (across its face: rr; out of it: along) and by how
+    // far its colour is from the skin's
+    for (const sk of skinned) {
+      const pos = sk.geometry.attributes.position, uv = sk.geometry.attributes.uv, S2 = uv && sk.material.map && sk.material.map.image ? sheetOf(sk.material.map) : null;
+      const px = S2 ? S2.cx.getImageData(0, 0, S2.W, S2.Hh).data : null;
+      sk.userData.eyeOf = new Uint8Array(pos.count);
+      for (let i = 0; i < pos.count; i++) {
+        sk.getVertexPosition(i, q); q.applyMatrix4(sk.matrixWorld);
+        for (const e of found) {
+          const dx = q.x - e.c.x, dy = q.y - e.c.y, dz = q.z - e.c.z;
+          if (Math.abs(dx) > e.r * 2.8 || Math.abs(dy) > e.r * 2.8 || Math.abs(dz) > e.r * 3.2) continue;
+          const along = dx * e.n.x + dy * e.n.y + dz * e.n.z, rr = Math.hypot(dx - along * e.n.x, dy - along * e.n.y, dz - along * e.n.z);
+          if (along < -e.r * 1.5 || rr > e.r * 2.7) continue;   // the back of its head, the inside of its mouth
+          let off = 0;
+          if (px) { const k = (Math.min(S2.Hh - 1, Math.max(0, Math.floor(uv.getY(i) * S2.Hh))) * S2.W + Math.min(S2.W - 1, Math.max(0, Math.floor(uv.getX(i) * S2.W)))) * 4;
+            off = Math.max(Math.abs(px[k] / 255 - e.col[0]), Math.abs(px[k + 1] / 255 - e.col[1]), Math.abs(px[k + 2] / 255 - e.col[2])); }
+          e.near.push({ sk, i, rr, off, p: q.clone(), x: dx * e.t.x + dy * e.t.y + dz * e.t.z, y: dx * e.b.x + dy * e.b.y + dz * e.b.z, al: along });
+        }
+      }
+    }
+    found.forEach((e, k) => {
+      // How far the eye reaches, asked in each direction from its dark (sixteen of them): band by band outward until a
+      // band is skin. Where no skin comes at all within half the dark's width again, what lies there is not the eye's
+      // white but another part of the body (a pale muzzle under the eye), and the eye ends with its dark.
+      const SECT = 16, reach = [], bands = [];
+      for (const v of e.near) { const d = v.p.clone().sub(e.c); v.f = (Math.atan2(d.dot(e.b), d.dot(e.t)) / (2 * Math.PI) + 1) % 1 * SECT;
+        if (v.rr >= e.r && v.rr < e.r * 1.54) { const key = Math.floor(v.f) * 16 + Math.floor((v.rr / e.r - 1) / 0.06); (bands[key] = bands[key] || [0, 0])[0]++; if (v.off > SKIN) bands[key][1]++; } }
+      for (let sct = 0; sct < SECT; sct++) { let Re = e.r, skin = false;
+        for (let j = 0; j < 9; j++) { const bd = bands[sct * 16 + j]; if (!bd || bd[1] / bd[0] <= 0.25) { skin = true; break; } Re = e.r * (1 + (j + 1) * 0.06); }
+        reach.push(skin ? Math.max(Re, e.r * 1.04) : e.r * 1.04); }
+      e.R = Math.max(...reach);
+      for (const v of e.near) { const f = v.f - 0.5, s0 = ((Math.floor(f) % SECT) + SECT) % SECT, s1 = (s0 + 1) % SECT, fr = f - Math.floor(f); v.R = reach[s0] * (1 - fr) + reach[s1] * fr; }
+      e.touch = e.near.filter(v => v.rr < v.R * 1.18);
+      e.ring = e.near.filter(v => v.rr >= e.R * 1.18 && v.rr < e.R * 1.75 && v.off <= SKIN);
+      for (const v of e.touch) if (v.rr < v.R * 1.05) v.sk.userData.eyeOf[v.i] = k + 1;
+    });
+    for (const e of found) {
+      // the face here: the bowl is fitted twice, the second time without the fifth of the ring that lay furthest off
+      // it (a brow, the bridge of a nose); a ring too thin to settle it is taken as level, at its middle height
+      const sc = e.r, rows = e.ring.map(v => [1, v.x / sc, v.y / sc, (v.x * v.x + v.y * v.y) / (sc * sc), v.al / sc]), at = (w4, r) => w4[0] + w4[1] * r[1] + w4[2] * r[2] + w4[3] * r[3];
+      let w4 = rows.length > 30 ? lsq(rows) : null;
+      if (w4) { const res = rows.map(r => Math.abs(r[4] - at(w4, r))), lim = pct(res, 0.8); w4 = lsq(rows.filter((r, k) => res[k] <= lim)) || w4; }
+      if (!w4) w4 = [0, 0, 0, 0];
+      if (!(w4[3] >= -0.45 && w4[3] <= 0.1) || rows.length <= 30) {   // the curve of a head, not of a pit or a point: held to that, and the level taken again
+        w4[3] = rows.length > 30 ? Math.max(-0.45, Math.min(0.1, w4[3])) : 0; if (rows.length <= 30) w4[1] = w4[2] = 0;
+        w4[0] = rows.length ? pct(rows.map(r => r[4] - w4[1] * r[1] - w4[2] * r[2] - w4[3] * r[3]), 0.5) : -0.2; }
+      const ref = (x, y) => (w4[0] + w4[1] * x / sc + w4[2] * y / sc + w4[3] * (x * x + y * y) / (sc * sc)) * sc;
+      e.w4 = w4; e.ball = 0; e.mound = 0;
+      for (const v of e.touch) {
+        const h0 = ref(v.x, v.y), off = v.al - h0, w0 = v.rr <= v.R ? 1 : Math.max(0, 1 - (v.rr - v.R) / (v.R * 0.18)), w = w0 * w0 * (3 - 2 * w0), k = 1 - (1 - keep) * w;
+        v.h = h0 + off * k;
+        if (v.rr <= v.R) { e.ball = Math.max(e.ball, off); e.mound = Math.max(e.mound, off * k); }
+        const np = v.p.clone().add(e.n.clone().multiplyScalar(v.h - v.al)), g = v.sk.geometry;
+        inv.copy(v.sk.matrixWorld).invert();
+        q.copy(np).applyMatrix4(inv); g.attributes.position.setXYZ(v.i, q.x, q.y, q.z);
+        // its light: the normal it had, turned toward the bowl's there by as much as it was pressed
+        if (g.attributes.normal) { const nm = g.attributes.normal, was = new THREE.Vector3(nm.getX(v.i), nm.getY(v.i), nm.getZ(v.i));
+          const gx = w4[1] + 2 * w4[3] * v.x / sc, gy = w4[2] + 2 * w4[3] * v.y / sc, to = e.n.clone().sub(e.t.clone().multiplyScalar(gx)).sub(e.b.clone().multiplyScalar(gy)).normalize().transformDirection(inv);
+          was.lerp(to, (1 - keep) * w).normalize(); nm.setXYZ(v.i, was.x, was.y, was.z); }
+      }
+    }
+    for (const sk of skinned) { sk.geometry.attributes.position.needsUpdate = true; if (sk.geometry.attributes.normal) sk.geometry.attributes.normal.needsUpdate = true; }
+    // the skin's colour over the eye, in the model's own pictures: every triangle with a corner on the eye is filled
+    // (its colour picture with the skin's colour found round the eye; a normal picture flat; any other with what it
+    // holds round the eye)
+    const KINDS = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"];
+    let tris = 0;
+    for (const sk of skinned) {
+      const g = sk.geometry, uv = g.attributes.uv, idx = g.index, eyeOf = sk.userData.eyeOf, mat = sk.material; if (!uv) continue;
+      const n = idx ? idx.count : g.attributes.position.count;
+      const fills = found.map(e => KINDS.map(kind => { const tex = mat[kind]; if (!tex || !tex.image) return null;
+        if (kind === "map") return `rgb(${e.col.map(x => Math.round(x * 255)).join(",")})`;
+        if (kind === "normalMap") return "rgb(128,128,255)";
+        const S2 = sheetOf(tex), near = e.ring.filter(x => x.sk === sk).slice(0, 400).map(x => { const d = S2.cx.getImageData(Math.min(S2.W - 1, Math.max(0, Math.floor(uv.getX(x.i) * S2.W))), Math.min(S2.Hh - 1, Math.max(0, Math.floor(uv.getY(x.i) * S2.Hh))), 1, 1).data; return [d[0], d[1], d[2]]; });
+        return near.length ? `rgb(${[0, 1, 2].map(j => pct(near.map(c => c[j]), 0.5)).join(",")})` : null; }));
+      for (let f = 0; f < n; f += 3) {
+        const a0 = idx ? idx.getX(f) : f, b0 = idx ? idx.getX(f + 1) : f + 1, c0 = idx ? idx.getX(f + 2) : f + 2, k = eyeOf[a0] || eyeOf[b0] || eyeOf[c0];
+        if (!k) continue;
+        tris++;
+        KINDS.forEach((kind, m) => { const tex = mat[kind], col = fills[k - 1][m]; if (!tex || !col) return;
+          const S2 = sheetOf(tex), cx = S2.cx; cx.fillStyle = cx.strokeStyle = col; cx.lineWidth = Math.max(2, S2.W / 700); cx.lineJoin = "round";
+          cx.beginPath(); cx.moveTo(uv.getX(a0) * S2.W, uv.getY(a0) * S2.Hh); cx.lineTo(uv.getX(b0) * S2.W, uv.getY(b0) * S2.Hh); cx.lineTo(uv.getX(c0) * S2.W, uv.getY(c0) * S2.Hh); cx.closePath(); cx.fill(); cx.stroke(); });
+      }
+    }
+    const swapped = new Map();
+    for (const sk of skinned) for (const kind of KINDS) { const tex = sk.material[kind]; if (!tex || !painted.has(tex)) continue;
+      if (!swapped.has(tex)) { const t2 = new THREE.CanvasTexture(painted.get(tex).cv); ["flipY", "colorSpace", "wrapS", "wrapT", "magFilter", "minFilter", "anisotropy", "channel"].forEach(k => { if (tex[k] !== undefined) t2[k] = tex[k]; }); t2.needsUpdate = true; swapped.set(tex, t2); }
+      sk.material[kind] = swapped.get(tex); sk.material.needsUpdate = true; }
+    window.lids = found.map(e => ({ side: e.side, r: +(e.r / H).toFixed(3), eye: +(e.R / e.r).toFixed(2), bowl: e.w4.map(x => +x.toFixed(2)), ball: +(e.ball / H).toFixed(3), mound: +(e.mound / H).toFixed(3), ring: e.ring.length, moved: e.touch.length })).concat([{ painted: tris, pictures: [...new Set(skinned.flatMap(sk => KINDS.filter(k => sk.material[k])))] }]);
+    for (const e of found) {
+      // the line of the closed eye, lying on the pressed face: each of its points stands where the nearest pressed point does
+      const R = e.r * num("lid", 1.2), line = [], thick = R * 0.07;
+      for (let k = 0; k <= 16; k++) { const s2 = -1 + k / 8, x = s2 * R * 0.6, y = up * (0.5 - s2 * s2) * R * 0.36;
+        let best = null, bd = Infinity; for (const v of e.touch) { const dd = (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y); if (dd < bd) { bd = dd; best = v; } }
+        line.push(e.c.clone().add(e.t.clone().multiplyScalar(x)).add(e.b.clone().multiplyScalar(y)).add(e.n.clone().multiplyScalar((best ? best.h : 0) + thick * 0.45))); }
+      const arc = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 32, thick, 8), new THREE.MeshStandardMaterial({ color: 0x2b1a12, roughness: 0.6 }));
+      scene.add(arc); arc.updateMatrixWorld(true); head.attach(arc);
     }
     if (action) action.play();
   }

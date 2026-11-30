@@ -55,6 +55,8 @@ const png = (file, url) => fs.writeFileSync(file, Buffer.from(url.split(",")[1],
   for (const f of fs.readdirSync(out)) if (/^f\d+\.png$/.test(f)) fs.unlinkSync(path.join(out, f));
   for (let k = 0; k < n; k++) png(path.join(out, `f${String(k).padStart(3, "0")}.png`), await page.evaluate(t => window.frame(t), from + k / fps));
   if (await page.evaluate(() => !!window.lost)) throw new Error("the WebGL context was lost on the way: these pictures are not to be trusted");
+  const lids = await page.evaluate(() => window.lids || null);   // with --eyes: each eye's ball and the mound left of it, as shares of the creature's height
+  if (lids) console.log("lids", JSON.stringify(lids));
   console.log(n, "frames,", from, "to", to.toFixed(2), "s at", fps, "a second ->", out);
   await br.close(); srv.close();
 })().catch(e => { console.error("FAILED", e); process.exit(1); });

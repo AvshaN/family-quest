@@ -869,7 +869,17 @@ in the future)". So far 231 credits are spent (4,269 of 4,500 left).
   request for `art/` refused.
 - **The service worker keeps `art/` for good** (`fq-art` in sw.js, served
   without asking the site), so 1.8 MB is not fetched again at every
-  version. **A changed picture therefore gets a new name.** `artWarm`
+  version. **A changed picture therefore gets a new name, or a line in
+  `REDRAWN`** (sw.js, since fq-46): pictures drawn again under their old
+  names, by a pattern; a phone lets go of its kept copies of them once (a
+  note in the cache `fq-notes` says it has) and the new ones are fetched
+  as they are asked for, from the site itself ("no-cache": the browser's
+  own copy may be ten minutes old). The first line is the creatures' eye
+  sheets of 2026-11-30: new names would have meant new names in five
+  places of app.js and in the tools, and the outfits' layers go by the
+  motions' names. A line is added for each time and never changed.
+  Scratch `t_redrawn.js` gives a phone old copies and lets the worker
+  arrive. `artWarm`
   fetches the coin, the wreath and her piece while the phone is idle.
 - **Making more.** The CLI: `npm exec --yes --package=meshy-cli@0.4.0 --
   meshy`. A new machine is signed out: `auth login --device` prints a link
@@ -1009,9 +1019,31 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   **Eyelids** (`--eyes=closed|happy`): a face is painted on and cannot
   blink, so the tool finds the eyes at rest (the pair of dark patches that
   mirror each other on the front of the face; a fox's dark ear tips were
-  taken for eyes before it looked only there) and sets over each a small
-  dome in the colour of the skin round it with a curved line, carried by
-  the head bone. **Something worn** (`--wear=FILE.glb`): a second model
+  taken for eyes before it looked only there) and shuts them. **Since
+  2026-11-30 a shut eye is the face itself** (the girls, by Avsha: "the
+  creatures' eyes are too bulged when they blink, eyes closed"; until
+  then a dome in the skin's colour was laid over each eye, and an eye of
+  these models is a ball that stands out of the face, so the dome stood
+  out further still). The whole eye is found by colour, direction by
+  direction from its dark (its white and its shine belong to it; a pale
+  muzzle beside it, which never turns to skin, does not); the face under
+  it is taken from the skin in a ring round it, as a gentle bowl over the
+  eye's own plane; the ball is pressed toward that bowl until a share of
+  its height is left (`--flat`, 0.22), and its normals turned as much; the
+  eye is painted over with the skin's colour in the model's own pictures
+  (colour, normal, roughness, metalness); and the dark curved line, down
+  for sleep and up for delight, lies on it. Nothing is laid on top, so no
+  edge shows. Two tries failed on the way and are worth knowing: a cap
+  over the pressed ball (its edge and the eye's white showed beside it),
+  and a sphere fitted for the head's round (small and to one side for the
+  bunny and the axolotl, whose eye then stood out like a patch). Scratch
+  `lid_try.py` and `lid_look.py` draw the heads large, front and side,
+  beside what the app has: look at all six before `pets.py`. Seven
+  motions carry lids (blink, smile, hop, wash, asleep, flip, abed):
+  `pets.py ANIM kinds blink,smile,hop,wash,asleep,flip,abed` drew them
+  again in fifteen minutes, two jobs side by side; a blink then differs
+  from the resting picture at the eyes alone (checked pixel by pixel).
+  **Do not draw while walks run**: a timing walk failed beside a render. **Something worn** (`--wear=FILE.glb`): a second model
   handed to the head bone (the first trial, with the crown; the outfits
   are made with `outfit=1`, below). A bug worth remembering: `--info` moved the camera and left it
   there, so every frame was drawn from too near and a hop left the frame.
