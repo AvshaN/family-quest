@@ -3040,11 +3040,12 @@ function petsCard() {
 
 /* A new token is a moment (they are rare: a month won, four full weeks, a gift): the coin spins in under turning
  * rays, the aura turns gold. Shown once, the next time she is on her home screen. */
+/* Says whether it opened a ceremony: it is one of the popups of an opening (POPS), before the fact of the day. */
 function tokenCheck() {
   const p = me();
-  if (!p || view !== "home" || layer.innerHTML) return;
+  if (!p || view !== "home" || layer.innerHTML) return false;
   // a token for three exams has a popup of its own, which the whole family sees: hers comes from there
-  if (!SANDBOX && starDue(p.id).some(t => t.p === p.id)) { if (!waiting()) starCheck(p); return; }
+  if (!SANDBOX && starDue(p.id).some(t => t.p === p.id)) return !waiting() && starCheck(p);
   L.seenTok = L.seenTok || {};
   const n = +FAM.tokens[p.id] || 0;
   let was = L.seenTok[p.id];
@@ -3052,9 +3053,9 @@ function tokenCheck() {
     const k = Math.min(n - was, L.preTok[p.id]);
     L.preTok[p.id] -= k; was += k; L.seenTok[p.id] = was; save();
   }
-  if (was === n) return;
+  if (was === n) return false;
   L.seenTok[p.id] = n; save();
-  if (was == null || n < was) return;
+  if (was == null || n < was) return false;
   const lastIn = tokenLog().filter(t => t.p === p.id && t.change > 0).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0)[0];
   auraMood({ energy: 1, gold: 1.4 });
   layer.innerHTML = `<div class="ceremony" role="dialog" aria-modal="true" aria-label="אסימון חדש"><div class="rays" aria-hidden="true"></div>
@@ -3062,10 +3063,11 @@ function tokenCheck() {
     <span class="eyebrow" style="color:var(--gold)">New token</span>
     <h2 class="display">${n - was > 1 ? `${n - was} אסימונים חדשים` : "אסימון חדש"}</h2>
     ${lastIn ? `<p class="muted">${reasonHe(lastIn)}</p>` : ""}
-    <button type="button" class="btn btn-primary" data-act="closeQuiz" data-to="vault">לכספת</button></div>`;
+    <button type="button" class="btn btn-primary" data-act="closeQuiz" data-to="vault" data-pops="1">לכספת</button></div>`;
   paintArt(layer);
   SFX.coin(); buzz([30, 50, 30, 50, 60]);
   setTimeout(() => { const c = $(".ceremony .coinbox", layer); if (c) { const r = c.getBoundingClientRect(); sparks(r.left + r.width / 2, r.top + r.height / 2, ["#F2C56B", "#FFE9B0", "#ffffff"], 170, 9); SFX.done(); } }, 1250);
+  return true;
 }
 
 /* ---------- icons ---------- */
@@ -3596,10 +3598,18 @@ function renderNews() {
     <button type="button" class="btn btn-primary wide" data-act="closeNews">${marks.length ? "אחר כך" : "ראיתי"}</button>
     <p class="small faint">${marks.length ? "הסימונים נשארים בלשונית ״היום״ עד שתחליט. " : ""}כל דבר מופיע כאן פעם אחת.</p></div></div>`;
 }
-/* The popups due at an opening come one after the other, in this order: the month's winner, a token for three exams
- * (shared by all of us), good luck for an exam tomorrow, for Dad what waits for him, and last the fact of the day
- * (only on an opening that showed none of the others: POPPED). Each check opens its popup and says so; closing one calls popupsFrom with the place after its own. viewer is a girl, or null for Dad. */
-const POPS = [v => monthCheck(v), v => starCheck(v), v => luckCheck(v), v => !v && newsCheck(), v => factCheck(v)];
+/* The popups due at an opening come one after the other, each as the one before it is closed, in this order: the
+ * month's winner (her recap of the month if she asks for it), a token for three exams (shared by all of us), good luck
+ * for an exam tomorrow, for Dad what waits for him, for a girl a new token's ceremony, and last the fact of the day.
+ * Avsha, 2026-11-30, after a wish for an exam was all his opening showed and the fact came only when he had closed the
+ * app and opened it again: "I don't believe the girls will open the app, close it completely and open it again daily
+ * ... we need to show them one at the time, when closing the 1st, the 2nd pops up and the next ones if pending. fact
+ * of the day can be the lowest priority and shown last". (Until then the fact kept away from an opening that had
+ * shown another popup.) Each check opens its popup and says so; closing one calls popupsFrom with the place after its
+ * own, and a popup that closes by another way must do the same: a chain that stops leaves the rest for another day.
+ * viewer is a girl, or null for Dad. */
+const POPS = [v => monthCheck(v), v => starCheck(v), v => luckCheck(v), v => !v && newsCheck(), v => !!v && tokenCheck(), v => factCheck(v)];
+const POP_NEWS = 3, POP_TOKEN = 4, POP_FACT = 5;   // places in POPS, for the calls that go on from after one of them
 function popupsFrom(i, viewer) { for (let k = i; k < POPS.length; k++) if (POPS[k](viewer)) return true; return false; }
 const dadPopups = () => popupsFrom(0, null);
 /* Upcoming exams, every girl's, soonest first, as in the evening email; the week of focus is lit. */
@@ -3900,7 +3910,7 @@ function closePops(then) {
   POP = null; layer.innerHTML = "";
   if (P.preview || !P.viewer) { applyAura("chrome"); show("parent"); if (!P.preview) popupsFrom(1, null); return; }
   applyAura(auraOf(P.viewer)); show("home");
-  if (then === "recap") openRecap(P.viewer.id); else popupsFrom(1, P.viewer);
+  if (then === "recap") openRecap(P.viewer.id, () => popupsFrom(1, P.viewer)); else popupsFrom(1, P.viewer);
 }
 /* Dad's card for the gift: who, how many days of the month's last full week it takes, and his line. */
 function bonusCard() {
@@ -4005,7 +4015,7 @@ function closeStar() {
  * Each fact: { id, cat, title, text, credit }, its picture data/facts/<id>.webp. Facts are added at the end of the
  * list, before it runs out; if it does run out it goes round again from the first. */
 const FACT_CAT = { space: "Space", animals: "Animals", body: "The human body", earth: "Planet Earth", physics: "Physics", numbers: "Numbers", invent: "Inventions", history: "History" };
-let FACTS = null, FACT = null, POPPED = false, FACTS_READY = Promise.resolve();
+let FACTS = null, FACT = null, FACTS_READY = Promise.resolve();
 async function loadFacts() {
   if (window.FQ_FACTS) { FACTS = window.FQ_FACTS; return; }   // the preview file carries them
   try { const r = await fetch(new URL("data/facts.json", location.href).href, { cache: "no-cache" }); if (r.ok) FACTS = await r.json(); } catch (e) { /* the next opening */ }
@@ -4024,14 +4034,14 @@ function factCheck(viewer) {
   if (!f) return false;
   L.seenFact = L.seenFact || {};
   if (L.seenFact[who] === TODAY) return false;
-  if (POPPED) return false;   // another popup has opened since the app was: the fact is on its card, and pops up at the day's next opening
   L.seenFact[who] = TODAY; save();
   openFact(f, viewer);
   return true;
 }
-/* The facts reached the phone after the popups of the opening were gone through. */
+/* The facts reached the phone after the popups of the opening were gone through (while one is still open, its
+ * closing comes to the fact by itself). */
 function factLate() {
-  if (!BOOTED || POPPED || layer.innerHTML || SANDBOX || waiting()) return;
+  if (!BOOTED || layer.innerHTML || SANDBOX || waiting()) return;
   if (L.parent || view === "parent") { if (parentOK && view === "parent") factCheck(null); return; }
   const p = me();
   if (p && ["home", "know", "board", "vault", "me"].includes(view)) factCheck(p);
@@ -4172,8 +4182,9 @@ function closeLuck() {
   const X = LUCK;
   LUCK = null; layer.innerHTML = "";
   if (!X) return;
-  if (X.preview || !X.viewer) { applyAura("chrome"); show("parent"); if (!X.preview) popupsFrom(3, null); return; }
+  if (X.preview || !X.viewer) { applyAura("chrome"); show("parent"); if (!X.preview) popupsFrom(POP_NEWS, null); return; }
   applyAura(auraOf(X.viewer)); show(X.back === "parent" ? "home" : X.back);
+  popupsFrom(POP_NEWS, X.viewer);
 }
 /* Motes rising behind the photos, in the colours on screen (or gold). The wreath itself is each photo's own
  * (wreathed, liveWreath). */
@@ -4595,13 +4606,14 @@ function renderPractice(p, grew) {
 
 /* ---------- the monthly recap, as stories ---------- */
 let STORY = null;
-function openRecap(pid) {
+/* then: what follows its closing, when it opened as one of an opening's popups. */
+function openRecap(pid, then) {
   const [py, pm] = prevMonth(Y, M), st = stats(pid, py, pm);
-  if (!st.played) { toast("עוד אין סיכום לחודש שעבר"); return; }
+  if (!st.played) { toast("עוד אין סיכום לחודש שעבר"); if (then) then(); return; }
   const rk = ranking(py, pm), place = placeOf(rk, pid);
   const best = Object.entries(st.bySubj).filter(([, v]) => v[1] >= 5).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1])[0];
   const perfect = st.days.filter(e => e.ok === 5).length;
-  STORY = { i: 0, timer: null, slides: [
+  STORY = { i: 0, timer: null, then: then || null, slides: [
     `<span class="eyebrow">Your month</span><span class="display" style="font-size:84px">${MONTHS[pm - 1]}</span><p class="muted">הסיכום שלך. הקישי כדי להמשיך.</p>`,
     `<span class="huge num grad-text">${st.played}</span><span class="display">ימים עם משימה</span><p class="muted">מתוך ${daysIn(py, pm)}. ${st.fullWeeks ? `${st.fullWeeks} שבועות מלאים.` : ""}</p>`,
     `<span class="huge num grad-text" dir="ltr">${st.acc}%</span><span class="display">דיוק</span><p class="muted">${st.ok} תשובות נכונות מתוך ${st.reg}${perfect ? `, ו־${perfect} ימים מושלמים` : ""}.</p>`,
@@ -4610,6 +4622,7 @@ function openRecap(pid) {
   ].filter(Boolean) };
   renderStory();
 }
+function closeStory() { const S = STORY; if (!S) return; clearTimeout(S.timer); STORY = null; layer.innerHTML = ""; if (S.then) S.then(); }
 function renderStory() {
   clearTimeout(STORY.timer);
   const n = STORY.slides.length;
@@ -4719,10 +4732,10 @@ document.addEventListener("click", async e => {
     case "next": if (Q.i < Q.queue.length - 1) { Q.locked = false; Q.i++; keepProgress(); renderQuestion(); } else finishQuest(); break;
     // leaving the five keeps them for later; leaving a practice round ends it with what she answered
     case "quit": if (Q.kind === "day") { keepProgress(); Q = null; layer.innerHTML = ""; show("home"); } else finishQuest(); break;
-    case "closeQuiz": Q = null; layer.innerHTML = ""; show(b.dataset.to || "home"); break;
+    case "closeQuiz": Q = null; layer.innerHTML = ""; show(b.dataset.to || "home"); if (b.dataset.pops && me() && !L.parent) popupsFrom(POP_FACT, me()); break;   // pops: a new token's ceremony, one of the opening's popups
     case "recap": openRecap(me().id); break;
-    case "storyNext": if (STORY.i < STORY.slides.length - 1) { STORY.i++; renderStory(); } else { clearTimeout(STORY.timer); STORY = null; layer.innerHTML = ""; } break;
-    case "storyClose": clearTimeout(STORY.timer); STORY = null; layer.innerHTML = ""; break;
+    case "storyNext": if (STORY.i < STORY.slides.length - 1) { STORY.i++; renderStory(); } else closeStory(); break;
+    case "storyClose": closeStory(); break;
     case "aura": {
       const p = me(); L.auras[p.id] = b.dataset.k; save(); applyAura(b.dataset.k); SFX.tap();
       $$("[data-act=aura]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
@@ -4866,10 +4879,10 @@ document.addEventListener("click", async e => {
         L.demoSettings = Object.assign(L.demoSettings || {}, { blocked: list }); FAM.settings.blocked = list; save();
       }
       toast(act === "unflag" ? "הסימון הוסר" : act === "unblock" ? "נפתח מחדש" : topic ? "הנושא נעצר" : "השאלה נעצרה");
-      if (inNews) { renderNews(); if (!NEWS) show("parent"); else STALE = true; } else show("parent");
+      if (inNews) { renderNews(); if (!NEWS) { show("parent"); popupsFrom(POP_TOKEN, null); } else STALE = true; } else show("parent");   // the last of what waited was settled: the sheet is gone, and what is still due follows
       break;
     }
-    case "closeNews": NEWS = null; layer.innerHTML = ""; starCheck(null); break;
+    case "closeNews": NEWS = null; layer.innerHTML = ""; if (!starCheck(null)) popupsFrom(POP_TOKEN, null); break;
     case "addPage": pageSheet(); break;
     case "pagePickSub": $$("#psub button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); break;
     case "pagePick": $("#pageFile").click(); break;
@@ -4900,7 +4913,7 @@ document.addEventListener("click", async e => {
       show(view);
       // saved: its row arrives in a glow (the chip by the grade says where it stands); in words only if no row of it is on this screen
       if (!arrived(examEl(d.p, d.date, d.subj))) toast(g === "" ? "הציון נמחק" : dad ? "הציון נשמר" : photo ? "נשמר. אבא יאשר והמבחן ייספר." : "הציון נשמר");
-      if (dad && g !== "") popupsFrom(1, null);   // a third exam above 85: the token's popup, at once
+      if (dad && g !== "") starCheck(null);   // a third exam above 85: the token's popup, at once
       break;
     }
     case "gradeOk": {
@@ -4909,7 +4922,7 @@ document.addEventListener("click", async e => {
       else { const x = L.tests.find(z => z.p === d.p && z.date === d.date && z.subj === d.subj); if (x) x.yes = yes ? "yes" : "no"; save(); demoExamTokens(d.p); }
       toast(yes ? "אושר: המבחן נספר" : "לא אושר");
       if (inNews) { renderNews(); if (NEWS) { STALE = true; break; } }
-      show("parent"); popupsFrom(1, null);
+      show("parent"); if (!starCheck(null) && inNews) popupsFrom(POP_TOKEN, null);   // a third exam above 85: the token's popup, at once; else, the news sheet having closed, what is still due
       break;
     }
     case "saveTest": {
@@ -4966,7 +4979,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ym
 function allPools() { return [...new Set(FAM.profiles.flatMap(p => trackPools(p.track)))]; }
 new MutationObserver(() => {
   document.body.classList.toggle("deep", !!$(".quiz, .story, .ceremony", layer));
-  if ($(".ceremony:not(.factpop), .story, .sheet.news", layer)) POPPED = true;
   if (STALE && !layer.innerHTML) repaint();
 }).observe(layer, { childList: true });
 /* ---------- opening (Avsha, 2026-11-26: "I see the purple screen and about 30 seconds later the app loads") ----------
@@ -5022,7 +5034,7 @@ function greet() {
   if (monthCheck(p)) { L.seenRecap = THIS_MONTH; save(); return; }   // her recap is the popup's last button
   if (LIVE && L.seenRecap !== THIS_MONTH && D <= 7) {
     const [py, pm] = prevMonth(Y, M);
-    if (stats(p.id, py, pm).played) { L.seenRecap = THIS_MONTH; save(); openRecap(p.id); return; }
+    if (stats(p.id, py, pm).played) { L.seenRecap = THIS_MONTH; save(); openRecap(p.id, () => popupsFrom(1, p)); return; }
   }
   popupsFrom(1, p);
 }

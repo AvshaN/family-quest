@@ -190,10 +190,12 @@ tests with the girls and gives feedback; Claude writes the code.
   the day before an exam each sister and Dad see, once, her photo in a
   laurel wreath and "בהצלחה במבחן ב… מחר"; twins sitting the same exam share
   one. Not opened that day: shown on the exam's morning, worded "today".
-  Dad's Exams card has a preview link. Her name under her wreath is 26 px
-  for one girl, 21 and 17 where two or three share a wish (`.luckavs.n2`,
+  Dad's Exams card has a preview link. Her name under her wreath is 32 px
+  for one girl, 25 and 20 where two or three share a wish (`.luckavs.n2`,
   `.n3`): at 15 px he found it "too small" on his phone (2026-11-30, the
-  first wish he saw for real, the eldest's English exam of 1.12).
+  first wish he saw for real, the eldest's English exam of 1.12), and of
+  26: "let's go a bit bigger". (In the winner's popup her name is the
+  headline itself, 54 px.)
 - **"Not learned yet"** (`canFlag`, `marksWaiting`, `markRow`, `flagsCard`,
   `stoppedCard`; `unflag_`, `block_`, `unblock_`, `marksSection_` in Code.gs).
   A girl can mark any question "we have not learned this yet" (Avsha,
@@ -432,11 +434,28 @@ tests with the girls and gives feedback; Claude writes the code.
   token" for the coin and gets no second ceremony (`claimTok`; `tokenCheck`
   leaves an exam token to this popup). Dad sees it the moment his yes
   grants it. A preview link is on his Exams card.
-- **The popups of an opening** come in one order (`POPS`, `popupsFrom`):
-  the month's winner, the exam token, good luck, for Dad what waits, and
-  last the fact of the day. Closing one calls `popupsFrom` with the place
-  after its own. A new popup is a new entry there, not a call from another
-  popup's close.
+- **The popups of an opening** come one at a time, each as the one before
+  it is closed, until nothing is due (`POPS`, `popupsFrom`): the month's
+  winner (and her recap of the month if she asks for it), the exam token,
+  good luck, for Dad what waits, for a girl a new token's ceremony
+  (`tokenCheck`), and last the fact of the day. His words, 2026-11-30,
+  after a wish for an exam was all his opening showed and the fact came
+  only once he had closed the app and opened it again: "I don't believe
+  the girls will open the app, close it completely and open it again
+  daily, so the current popup logic won't work, we need to show them one
+  at the time, when closing the 1st, the 2nd pops up and the next ones if
+  pending. fact of the day can be the lowest priority and shown last".
+  (Until then the fact kept away from an opening that had shown another
+  popup, and a girl's wish was followed by nothing.) **Every way a popup
+  closes goes on with `popupsFrom` from the place after its own**
+  (`POP_NEWS`, `POP_TOKEN`, `POP_FACT` name the places): its button, and
+  also the news sheet closing by itself when its last mark is settled,
+  the recap's last slide (`closeStory`, `then`), the token ceremony's "to
+  the vault" (`data-pops`). A chain that stops leaves the rest unseen
+  until another day's opening, which is the fault he met. A new popup is
+  a new entry in `POPS` and a close that goes on. Scratch `t_chain.js`
+  plays two days and asks for each phone's whole chain in one opening and
+  nothing at the next; `t_dec1.js` has the 1st of a month.
 - **The fact of the day** (`loadFacts`, `factOf`, `factCheck`, `openFact`,
   `factPicture`, `factShare`, `factRow`; `data/facts.json`,
   `data/facts/<id>.webp`, `tools/facts.py`; Avsha, 2026-11-26: "a shared
@@ -445,9 +464,10 @@ tests with the girls and gives feedback; Claude writes the code.
   can share with their friends", with a picture). The file lists the facts
   in order from its `start` date, so all four read the same one on a day;
   each sees its popup once that day (`L.seenFact`, by viewer) and it stays
-  as a card on her home screen and at the foot of Dad's Today. It never
-  follows another popup in one opening (`POPPED`, set by the layer's
-  observer): then it is on the card and pops up at the day's next opening.
+  as a card on her home screen and at the foot of Dad's Today. It is the
+  last of an opening's popups: whatever else is due comes first, and it
+  follows when that is closed (since 2026-11-30; before, it kept away from
+  an opening that had another popup).
   Nothing of it touches the Sheet, so it needs no script. Sharing sends one
   picture made in the page (photo, headline, text, credit; a JPEG, because
   WhatsApp takes a WebP for a sticker), prepared when the popup opens
