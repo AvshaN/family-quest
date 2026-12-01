@@ -41,7 +41,7 @@ No accounts, no server, no cost.
 | The month's winner | On the first opening of a new month, a popup congratulates last month's winner in her own colours, and she taps for her token. Dad can add a gift token for everyone who kept playing, with his own words. |
 | Monthly recap | Her last month, as a story. |
 | Opening | The app opens at once from what the phone holds and asks the Sheet meanwhile; the start button waits for its answer. |
-| Fix-it lesson | A topic she keeps missing is offered as a lesson: the idea, a worked example, three questions. Five points for doing it. |
+| Fix-it lesson | A topic she keeps missing is offered as a lesson: the idea, a worked example, three questions. It grows her creature; it is no points on the board, so that knowing a thing the first time is always worth most. |
 | Difficulty | Nine in ten right over two weeks, and her new questions come hardest first; six in ten or fewer, easiest first. |
 | Stars that fade | A topic she knows dims on the map after four weeks without a right answer, until she answers it again. |
 | Sisters' streak | Weeks in which all three had a full week, in a row: the one count they raise only together. |

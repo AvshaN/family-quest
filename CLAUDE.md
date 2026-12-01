@@ -107,6 +107,66 @@ tests with the girls and gives feedback; Claude writes the code.
   From 2026-11-26 `lesson` (5) is in both lines of both lists, for a day
   with three fix-it answers; no row of that kind is older, so no closed
   month changed.
+  **From December 2026 a lesson is no points** (`lesson: 0`; Avsha,
+  2026-12-01, looking at November's table: the gymnast twin "is winning
+  despite being less accurate than" the eldest "with the same number of
+  days answered ... we need to make sure the system rewards perfect runs,
+  atm it seems the best way to win is to answer 4 out of 5 and revenge").
+  November closed 640, 602, 584 (gymnast twin, eldest, art twin): the
+  first two on the same nineteen days, 76 right of 95 against 83, four
+  perfect days against twelve. Under November's rule four right and a
+  revenge round won was 34 and a perfect day 30, so each miss won back
+  was 4 more than knowing it: her revenge rounds gave 96 points, her
+  sister's 40. December's rule (his, of 2026-11-14) had closed that, and
+  the lesson's points, added twelve days later, opened it again: only a
+  girl who misses has a topic stuck, so 5 a day for a lesson is 5 a day
+  for missing. Four right, a revenge round and a lesson came to 35, a
+  perfect day's worth, and a perfect day with both to 45, which a girl
+  with nothing to mend cannot reach. November's rows under December's
+  rule: 635 to 605 for the eldest; with a lesson done on every day from
+  the day after a topic first stuck (18.11 for the gymnast twin), 625 to
+  640. With no points for a lesson, 625, 585, 525. A lesson still grows
+  her creature by 6 and is its wish when one is offered: the board counts
+  what she knew, the creature her work, as with practice.
+  **A rule that needs a newer script says so** (the third item of a line
+  in app.js's `POINTS_BY`, `ruleApi`): with an older script in the Sheet
+  the app counts by the line under it, so the phones and the month's
+  close always agree; in the script the December line is simply changed
+  (the month was one day old, and only the art twin's lesson of the 1st
+  was in it: her day is 25 where it was 30). `POINTS` is read each time
+  it is asked, because which line is this month's can change when the
+  Sheet answers. The old December line in app.js can go once api 10 is
+  in the Sheet. Scratch `t_points.js` (`points.sh`) checks November as it
+  closed, December on both scripts, a lesson by real taps, and two
+  made-up girls: all right every day 190, four right with a revenge round
+  and a lesson every day 165 (190 each on the old count).
+  **Was she missing on purpose?** He wondered whether she "found an
+  exploit". Nothing in the rows says so, and they were read for it
+  (scratch `nov_points.py`, `nov_rules.py` on a copy of the Sheet): her
+  misses took as long as her right answers (a median of 34 seconds to
+  31; one of thirteen timed misses was quick); they fall in every place
+  of the five; ten of nineteen are math and six of those signed numbers,
+  which she also got wrong in revenge rounds, where a wrong answer cost
+  her 8 points (five of seventeen lost, the same level-1 question twice).
+  Only right or wrong and the seconds are kept, not what she tapped, so
+  this is what the rows suggest and no proof. The app itself gives her a
+  question from her weakest topic every day (`weakTopic`), which is why
+  four of five is her usual day. **Seen on the way, for later**: her
+  lesson asked the same three or four level-1 questions five days
+  running and her answers got worse (two of three, three times, then
+  none of three, one of them a question she had had right three days
+  running): the lesson paid the same whatever she answered and has few
+  questions to choose from. A lesson that changes its questions, or ends
+  with a new one, is worth offering him.
+  **Offered and not chosen** (ask before doing either): a revenge round
+  at 3, so that every miss costs something even when won back (at 5 a
+  second miss on a day already imperfect costs nothing once won back;
+  November's rows would be 615, 561, 499), and a larger bonus for a
+  perfect day (at 10: 685, 605, 540). Either widens the gap to the art
+  twin, who answered 72 in a hundred: tell him that with it.
+  **Harder questions are not worth more**: the eldest, at nine in ten,
+  is given hardest first (`bandOf`); of her right answers in November 27
+  were level 3, of the gymnast twin's 8, for the same points.
 - **An Answers row**: `revenge` is 0 (one of the five), 1 (a revenge round),
   2 (practice: no points, counts for the map and the family goal) or 3 (a
   fix-it lesson's question); `secs` is how long her first answer took. `r.r`
@@ -121,7 +181,10 @@ tests with the girls and gives feedback; Claude writes the code.
   shows up stuck in another subject), a worked example (a question of her
   twin's half of the pool, which she is never asked), then three questions,
   easiest first, the one she last missed to close. Three answers of kind 3
-  in a day earn `lesson` points on a day that counts. A "not learned yet"
+  in a day earn `lesson` points on a day that counts: 5 in November 2026,
+  none from December once the script of api 10 is in the Sheet (see
+  "Scoring"), when its screens stop promising points and its result says
+  what it gave her creature. A "not learned yet"
   mark does not keep a lesson away; what Dad stopped does. Dad's Today and
   the evening email name what is stuck. Needs api 6: the older script stores
   kind 3 as a revenge round.
@@ -528,6 +591,10 @@ tests with the girls and gives feedback; Claude writes the code.
   for November 2026, for their dedication. A token taken in a popup gets no
   second ceremony (`claimTok`, `L.preTok`). A preview button shows him both.
   An app left open overnight reloads when she returns to it on a new day.
+  **The first close ran by itself**: on 2026-12-01 at 00:26 the Tokens
+  tab got its four rows, a dedication token for each of the three and the
+  winner's for the gymnast twin (read that morning). Whether the email
+  came was not asked yet.
   **The first month ever closes on 2026-12-01**, and he asked the day
   before to "make sure the popups for tomorrow are still active". It was
   rehearsed on a copy of the family's own rows ("A rehearsal", under
@@ -594,6 +661,17 @@ tests with the girls and gives feedback; Claude writes the code.
   `storageState`). The copy stays in the scratch folder: names and photos
   never go into the repo. A button that pulses for ever (the token's) is
   clicked with `force`: Playwright waits for it to stand still.
+- **In a month's first week the demo opens on the month's winner** (and a
+  family with a last month does too). On 2026-12-01, the first 1st the
+  walks met, six walks of the demo page failed waiting for a home screen
+  that lay under that popup; the code of the day before failed the same
+  way, so it was the date. The scratch walks now close the winner's popup
+  and Dad's gift as they appear, her token taken first (`phone()` in
+  lib.js, and the same lines in the walks that open their own page);
+  `phone(br, opts, "month")` leaves them for a walk that is about them
+  (`t_art_tie.js`), `true` leaves the fact too. The browser's "Blocked
+  call to navigator.vibrate" is not counted as a fault: a popup at
+  opening buzzes before any tap.
 - With `window.FQ_TEST = {}` set before the app loads, `FQ_TEST.api` gives a
   test the round on screen (`round()`), `typedOf`, `weeksOf`, `knowMap`,
   `ranking` and more, to answer right or wrong through real taps.
@@ -612,6 +690,14 @@ tests with the girls and gives feedback; Claude writes the code.
   version. A new push starts a new run.
 
 ## Asked, waiting on Avsha (2026-11-26)
+
+- **The script of api 10 waits for his paste** (2026-12-01: a lesson is
+  no points from December). Until it is in the Sheet the app counts
+  December the old way, on purpose, and his Today tab says the script is
+  behind. Ask what his Settings' script card says. **November's token
+  went to the gymnast twin under November's rule**; under December's the
+  eldest would have had it (635 to 605). He was told; whether the eldest
+  gets a token too is his (he can give one from his screen).
 
 From the research of that day (what brings learners back; rivals) he liked
 seven ideas. Six are built (the notebook pages last, above). Waiting:

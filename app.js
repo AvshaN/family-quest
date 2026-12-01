@@ -410,11 +410,26 @@ function revengeFor(prof, date, todays) {
  * counts, whatever she got right: it pays for the work. No row of that kind exists before that date, so adding it
  * to both lines changes no closed month.
  * A notebook page she photographed that became questions earns `page` in the month it was marked, the first two
- * of each calendar week (pagesCounted; pagesCounted_ in Code.gs). None existed before 2026-11-26 either. */
-const POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 5, page: 5, week: 15, weekDays: 5 }],
+ * of each calendar week (pagesCounted; pagesCounted_ in Code.gs). None existed before 2026-11-26 either.
+ * From December 2026 a lesson earns nothing on the board (Avsha, 2026-12-01: "we need to make sure the system
+ * rewards perfect runs, atm it seems the best way to win is to answer 4 out of 5 and revenge"). November went to
+ * the gymnast twin, 640 to the eldest's 602, on the same nineteen days and with 76 right of 95 to her sister's 83:
+ * a miss won back paid 4 more than knowing it (96 points of revenge rounds to 40). December's rule had closed that,
+ * and the lesson, added after it, opened it again: 5 a day for whoever has a topic stuck, which is whoever misses,
+ * so four right, a revenge round and a lesson made 35, a perfect day's worth, and a perfect day with both 45, which
+ * a girl with nothing to mend cannot reach. November's rows under December's rule give the eldest 635 to 605; with
+ * a lesson every day from the day a topic stuck, 625 to 640. Without the lesson's points, 625 to 585. A lesson
+ * still grows her creature (PET.lesson), as practice does: the board counts what she knew, the creature her work.
+ * The script must count the same, so a line may name the script it needs (its third item): with an older script
+ * in the Sheet the app keeps the line below it, and the phones and the month's close never disagree. */
+const POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 0, page: 5, week: 15, weekDays: 5 }, 10],
+                   ["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 5, page: 5, week: 15, weekDays: 5 }],
                    ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
-const pointsOf = mk => POINTS_BY.find(x => mk >= x[0])[1];
-const POINTS = pointsOf(THIS_MONTH);
+const ruleApi = () => !LIVE ? 99 : FAM ? FAM.api | 0 : 0;
+const pointsOf = mk => POINTS_BY.find(x => mk >= x[0] && (!x[2] || ruleApi() >= x[2]))[1];
+/* This month's rule, read each time it is asked: which line is this month's can change when the Sheet answers. */
+const POINTS = {};
+Object.keys(POINTS_BY[0][1]).forEach(k => Object.defineProperty(POINTS, k, { enumerable: true, get: () => pointsOf(THIS_MONTH)[k] }));
 const dayPoints = (e, P) => P.day + e.ok * P.right + (e.ok >= 5 ? P.perfect : 0) + e.revOk * P.revenge + ((e.fix | 0) >= FIX.n ? P.lesson : 0);
 function stats(pid, y, m) {
   const mk = monthKey(y, m), P = pointsOf(mk), firstDow = new Date(y, m - 1, 1).getDay();
@@ -3242,7 +3257,7 @@ function renderHome() {
   const upcoming = tests().filter(t => t.p === p.id && t.date >= TODAY).sort((a, b) => a.date < b.date ? -1 : 1);
   const [py, pm] = prevMonth(Y, M), showRecap = stats(p.id, py, pm).played > 0 && (D <= 10 || !LIVE);
   const fx = fixOffer(p);
-  const fixCard = fx ? `<section class="glass pad stack fixcard"><div class="row"><span class="eyebrow">Focus · ${SUBJ[subjOf(fx.st.pool)]}</span><span class="chip"><bdi dir="ltr">+${POINTS.lesson}</bdi></span></div>
+  const fixCard = fx ? `<section class="glass pad stack fixcard"><div class="row"><span class="eyebrow">Focus · ${SUBJ[subjOf(fx.st.pool)]}</span>${POINTS.lesson ? `<span class="chip"><bdi dir="ltr">+${POINTS.lesson}</bdi></span>` : ""}</div>
     <b class="fixname">חיזוק: ${esc(fx.st.topic)}</b>
     <p class="small muted">בנושא הזה היו לך ${fx.st.miss} טעויות מתוך ${fx.st.n} שאלות בחודש האחרון. שלוש דקות: ${fx.idea ? "הרעיון, " : ""}דוגמה פתורה ו${fx.set.length === 1 ? "שאלה אחת" : `־${fx.set.length} שאלות`}, מהקלה לקשה.</p>
     <button type="button" class="btn btn-aura wide" data-act="fix" ${waitAttr()}>${waiting() ? WAIT_TEXT : "לחיזוק"}</button></section>` : "";
@@ -3340,13 +3355,15 @@ function renderBoard() {
   <section class="glass pad stack"><div class="row"><span class="eyebrow">Family goal</span><span class="num small" dir="ltr"><b>${fam}</b> / ${goal}</span></div>
     <div class="bar"><i style="width:${Math.min(100, fam / goal * 100)}%"></i></div>
     <p class="small muted">${goal} תשובות נכונות של שלושתכן יחד החודש${canPractice() ? ", גם בתרגול" : ""}: ${esc(s.goalReward || "")}.</p></section>
-  ${N !== POINTS ? `<section class="glass pad stack"><span class="eyebrow">From ${nm}.${ny}</span>
+  ${N !== pointsOf(THIS_MONTH) ? `<section class="glass pad stack"><span class="eyebrow">From ${nm}.${ny}</span>
     <p class="small"><b>מ־1 ב${MONTHS[nm - 1]} הניקוד משתנה:</b> ${rules(N)}. לדעת שווה יותר, ולהגיע בלי לענות נכון שווה פחות.</p></section>` : ""}
   ${champs.length ? `<section class="glass pad stack"><span class="eyebrow">${MONTHS[pm - 1]}</span>
     <div class="row"><span>${champs.length > 1 ? "האלופות" : "האלופה"}: <b>${champs.map(c => esc(c.name)).join(" ו")}</b></span>${imp ? `<span>השתפרה הכי הרבה: <b>${esc(profile(imp.id).name)}</b> <span class="muted">(+${imp.gain}% דיוק)</span></span>` : ""}</div></section>` : ""}
   <details class="glass pad how"><summary>איך סופרים נקודות <span class="muted">+</span></summary>
-    <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>${canFix() ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה</li>
-    <li>רק התשובה הראשונה נספרת. מה שפספסת חוזר בסוף הסבב עד שהוא נכון, בלי נקודות.</li>
+    <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>${canFix() && POINTS.lesson ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה</li>
+    <li>רק התשובה הראשונה נספרת. מה שפספסת חוזר בסוף הסבב עד שהוא נכון, בלי נקודות.</li>${POINTS.perfect ? `
+    <li>הכי שווה לדעת בפעם הראשונה: יום מושלם שווה ${POINTS.day + 5 * POINTS.right + POINTS.perfect}, ויום של ארבע מחמש עם סיבוב נקמה מוצלח ${POINTS.day + 4 * POINTS.right + POINTS.revenge}.</li>` : ""}${canFix() && !POINTS.lesson ? `
+    <li>חיזוק ותרגול הם בלי נקודות לטבלה: הם מדליקים את המפה${petOn() ? " ומגדלים את החיה" : ""}.</li>` : ""}
     <li>כל אחת עונה ברמה של הכיתה שלה, אז הניקוד הוגן בין ז׳ לי׳.</li>${s.improvedReward ? `<li>מי שמשתפרת הכי הרבה בדיוק לעומת החודש הקודם: ${esc(s.improvedReward)}.</li>` : ""}</ul></details>`;
 }
 
@@ -3701,11 +3718,12 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 9;
+const SCRIPT_API = 10;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
-  9: "החיה של כל אחת נשמרת גם בגיליון, כדי שתישאר שלה בטלפון חדש" };
+  9: "החיה של כל אחת נשמרת גם בגיליון, כדי שתישאר שלה בטלפון חדש",
+  10: "הניקוד מדצמבר בלי נקודות על חיזוק, כדי שיום מושלם יהיה תמיד השווה ביותר (עד ההדבקה גם האפליקציה סופרת בדרך הישנה)" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0;
@@ -4303,7 +4321,7 @@ function startFix() {
       <p>התשובה: <b dir="${optDir(ex.options[0])}">${fmt(ex.options[0])}</b></p>
       <p class="muted" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.explain)}</p></section>` : ""}
     <button type="button" class="btn btn-primary wide" data-act="fixGo">הבנתי, לשאלות</button>
-    <p class="small faint" style="text-align:center">${fx.set.length === 1 ? "שאלה אחת" : `${fx.set.length} שאלות`}, מהקלה לקשה. חיזוק שהושלם שווה ${POINTS.lesson} נקודות.</p>`);
+    <p class="small faint" style="text-align:center">${fx.set.length === 1 ? "שאלה אחת" : `${fx.set.length} שאלות`}, מהקלה לקשה.${POINTS.lesson ? ` חיזוק שהושלם שווה ${POINTS.lesson} נקודות.` : ""}</p>`);
   $(".quiz-in", layer).classList.add("reveal");
 }
 function keepProgress() {
@@ -4578,11 +4596,14 @@ function renderResult(p, gained, weekBonus, st, x) {
 }
 function renderFixDone(p, grew) {
   const n = Q.res.filter(r => r != null).length, ok = Q.res.filter(Boolean).length, done = fixToday(p.id) >= FIX.n, played = playedOn(p.id, TODAY);
+  // From December 2026 a lesson is no points on the board (POINTS_BY): the large number is what she got right, and
+  // the line under it says what the lesson did give, growth for her creature when she has one.
+  const pts = POINTS.lesson, pet = !pts && petOn() && petOf(p.id);
   layer.innerHTML = quizShell(`
     <div class="row"><span class="eyebrow">Focus</span><button type="button" class="round" data-act="closeQuiz" aria-label="סגירה">${ICON.close}</button></div>
-    <div class="res-top"><span class="display num ${done ? "grad-text" : "muted"}" dir="ltr" style="font-size:72px">${done ? "+" + POINTS.lesson : `${ok}/${n}`}</span>
+    <div class="res-top"><span class="display num ${done ? "grad-text" : "muted"}" dir="ltr" style="font-size:72px">${done && pts ? "+" + pts : `${ok}/${n}`}</span>
       <p class="muted">חיזוק: ${esc(Q.topic || "")} · <bdi dir="ltr">${ok}/${n}</bdi> נכונות בפעם הראשונה</p>
-      ${done ? `<p class="small">${played ? `החיזוק הושלם: ${POINTS.lesson} נקודות לטבלה.` : `החיזוק הושלם. ${POINTS.lesson} הנקודות נספרות עם חמש השאלות של היום.`}</p>`
+      ${done ? `<p class="small">${!pts ? `החיזוק הושלם${pet ? `, ול${esc(pet.n)} זה <bdi dir="ltr">+${PET.lesson}</bdi>` : ""}.` : played ? `החיזוק הושלם: ${pts} נקודות לטבלה.` : `החיזוק הושלם. ${pts} הנקודות נספרות עם חמש השאלות של היום.`}</p>`
         : `<p class="small">עוד ${FIX.n - fixToday(p.id)} שאלות והחיזוק של היום הושלם. אפשר לחזור אליו ממסך הבית.</p>`}</div>
     ${grew.length ? `<section class="glass pad"><span class="eyebrow">On your map</span>${grew.map(g => ktRow(g.t, g.n)).join("")}</section>` : ""}
     <section class="glass pad review"><span class="eyebrow">This round</span>${reviewList()}</section>
@@ -5073,7 +5094,7 @@ async function boot() {
   greet();
 }
 /* For tools/simulate_days.js: the page's own pick and scoring, driven from a test (never set in the app). */
-if (window.FQ_TEST) window.FQ_TEST.api = { dailySet, revengeFor, stats, ranking, placeOf, profile, setRows: r => { EXAMPLE = r; },
+if (window.FQ_TEST) window.FQ_TEST.api = { dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
   round: () => Q, typedOf, matchOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
   shareOf, stuckOf, fixOffer, bandOf, take, pastExams, trendOf, gradeDue, sisOf, versusSelf, pages, pagesCounted, newsItems, blocks, studied, examCount, factOf, otherPool, me, family: () => FAM, bank: p => BANKS[p],
   petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };
