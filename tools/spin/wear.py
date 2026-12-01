@@ -29,6 +29,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "art", "pet")
 FPS, FRAME, QUALITY, ALPHA, PADDED = 12, 272, 64, 70, 1.25
 REF = 0.55   # the skull's width, in shares of the creature's height, that the sizes below are given for
+# How a wand stands when the creature is at rest: leaning out from its side and a little toward us. In its right
+# hand: the left is the one that goes to its mouth when it eats (held in that one, it was eaten with).
+WAND = dict(type="wand", anchor="handR", bone="RightHand", rot=[12, 0, 38])
+# What a motion changes for a type of thing. In the motion of sitting down its hands are together before it from
+# the first moment, and a wand held as at rest stood over its nose or on its tummy: all through that motion it is
+# held to lean well out to its side, as it should stand once seated (clip.html, rot2; a `blend` of two moments would
+# turn it there on the way). Lying in its bed it has put the wand down.
+SEATED = dict(rot2=[10, 0, 52], ref=2.45, blend=[-1, -0.5])
+# On its walk it is seen from three quarters, its right hand on the far side and swinging: the star crossed its face.
+# For the walk the wand is carried by its chest and not by the hand, from before its tummy, leaning the way it
+# walks, so the star goes before its face and not across it; and it is turned to us as the creature is turned away
+# (the 58 degrees of the walk's CLIPS line), so the star is seen flat and not on edge.
+AHEAD = dict(anchor="chest", bone="", at=[-0.08, -0.09, 0.1], rot=[8, 58, 34])
+MOTION = {"sit": {"wand": SEATED}, "asleep": {"wand": SEATED}, "abed": {"wand": dict(hide=1)}, "stroll": {"wand": AHEAD}}
 ITEMS = {
     # on its head
     "beanie":     dict(type="glb", file="beanie.glb", anchor="top", w=0.56, at=[0, -0.15, -0.01]),
@@ -45,6 +59,13 @@ ITEMS = {
     "bow":        dict(type="glb", file="bow.glb", anchor="chest", base="center", w=0.24, at=[0, 0, 0.02]),
     # on its back
     "wings":      dict(type="glb", file="wings.glb", anchor="back", base="center", w=0.95, at=[0, 0.05, -0.02]),
+    # round its whole head: a glass bubble on a collar, built in clip.html from the head's own measures
+    "helmet":     dict(type="helmet", anchor="skull"),
+    # in its hand: a star on a stick with ribbons, built in clip.html; one wand in three looks, each of pink, white
+    # and yellow only (the star, the stick, then the ribbons)
+    "wandy":      dict(WAND, cols=["#f8c63c", "#f3c552", "#f78fb3", "#ffffff", "#ffc9dc"]),
+    "wandp":      dict(WAND, cols=["#f57fab", "#fff3f7", "#ffffff", "#f8c63c", "#ffe49a"]),
+    "wandw":      dict(WAND, cols=["#fdfbf6", "#f6dc8a", "#f78fb3", "#f8c63c", "#ffc9dc"]),
 }
 KIND = {
     "fox":     dict(top=[0, 0, 0], hw=0.58),
@@ -62,10 +83,11 @@ CLIPS = {"rest": ("0", 0, 0.1), "look": ("0", 0, None), "hop": ("466", 0, None),
          "abed": ("370", 9.0, 9.05, ["--turn=-90"])}   # lying in its bed: moved as pets.py found (bedx, bedy in cams.json)
 cams = json.load(open(os.path.join(HERE, "cams.json")))
 
-def spec(kind, keys):
+def spec(kind, keys, motion=None):
     out = []
     for key in keys:
         it = dict(ITEMS[key]); it["key"] = key; k = KIND[kind]; it["at"] = list(it.get("at", [0, 0, 0]))
+        it.update(MOTION.get(motion, {}).get(it["type"], {}))
         if it["anchor"] == "top":   # what sits on its head grows and sinks with the skull's size, from the corrected top
             s = k["hw"] / REF
             it["at"] = [a * (s if i != 1 or a < 0 else 1) + b for i, (a, b) in enumerate(zip(it["at"], k["top"]))]
@@ -77,7 +99,7 @@ def spec(kind, keys):
 
 def node(*a): return subprocess.run(["node", os.path.join(HERE, "clip.js"), *a], capture_output=True, text=True)
 
-def outfit(kind, keys, path):
+def outfit(kind, keys, path, motion=None):
     """The list clip.html reads: the items, and the creature's measures, taken once from Meshy's own model."""
     m = os.path.join(WORK, kind, "measure.json"); os.makedirs(os.path.dirname(m), exist_ok=True)
     if not os.path.exists(m):
@@ -86,7 +108,7 @@ def outfit(kind, keys, path):
         try: raw = json.loads(r.stdout.strip().splitlines()[0])["raw"]
         except Exception: sys.exit(f"{kind}: could not be measured: {r.stdout[-300:]} {r.stderr[-300:]}")
         json.dump(raw, open(m, "w"))
-    json.dump({"items": spec(kind, keys), "given": json.load(open(m))}, open(path, "w"))
+    json.dump({"items": spec(kind, keys, motion), "given": json.load(open(m))}, open(path, "w"))
 
 def model(kind, motion):
     slim = os.environ.get("SLIM") and os.path.join(os.path.abspath(os.environ["SLIM"]), kind, motion + ".glb")
@@ -138,11 +160,10 @@ elif mode in ("draw", "pack"):
         return boxes, size, len(ims)
     def one(kind):
         c = cams[kind]; total = 0; got = {}
-        lst = os.path.join(WORK, kind, "outfit.json")
-        if mode == "draw": outfit(kind, keys, lst)
         for name, (src, a, b, *more) in CLIPS.items():
             if only and name not in only: continue
             if mode == "draw":
+                lst = os.path.join(WORK, kind, f"outfit_{name}.json"); outfit(kind, keys, lst, name)   # a motion may hold a thing its own way
                 cmd = [model(kind, src), os.path.join(WORK, kind, name), f"--from={a}", f"--fps={FPS}", f"--d={c['d']}", f"--aim={c['aim']}", f"--size={FRAME}", "--pad=1", "--layer=1", f"--outfit={lst}", f"--weardir={WEAR}"]
                 if b is not None: cmd.append(f"--to={b}")
                 if name == "hop": cmd.append(f"--lift={c['hop']}")

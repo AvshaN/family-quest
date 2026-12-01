@@ -289,8 +289,16 @@ const load = url => new Promise((ok, no) => loader.load(url, ok, undefined, no))
   // given in shares of the creature's height from an anchor found on its body at rest: "top" (the top of its skull
   // on its midline), "face" (between its eyes, on the front of its face), "neck" (its neck joint), "chest" (the
   // front of its chest under the chin), "back" (its back, behind the chest). type "glb" is a model (/wear/<file>),
-  // made w of the creature's height wide; the other types are built here (glasses, heart glasses, a halo).
-  const WORN = [], bodyMeshes = []; m.traverse(o => { if (o.isMesh) bodyMeshes.push(o); });
+  // made w of the creature's height wide; the other types are built here (glasses, heart glasses, a halo, a wand,
+  // a space helmet). "handL" and "handR" are its palms, "skull" the middle of its whole head (ears, crest and all).
+  // A thing held in a hand is given as it should stand when the creature is at rest (`rot`): the hand is turned
+  // otherwise in the pose things are hung in, and `hands` (measured on the resting motion) is the turn between.
+  // `rot2`, `ref`, `blend: [from, to]`: by the motion's moment `to` it is held as `rot2` says it should stand at the
+  // moment `ref`, turning there from `from` on (sitting down, its hands meet before its face: a wand held as at
+  // rest stood over its nose). `hide`: it is not drawn in this motion at all (a wand is put down to lie in bed).
+  const WORN = [], MOUNTS = [], bodyMeshes = []; m.traverse(o => { if (o.isMesh) bodyMeshes.push(o); });
+  const euler = r => new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * Math.PI / 180, r[1] * Math.PI / 180, r[2] * Math.PI / 180, "YXZ"));
+  const EGG_CUT = 0.83;   // a helmet's bubble: how far under its middle its collar is, in shares of its half-height
   if (num("outfit", 0)) {
     const spec = await (await fetch("/outfit.json")).json(), list = Array.isArray(spec) ? spec : spec.items, given = Array.isArray(spec) ? null : spec.given;
     const head = HEAD(), neckB = bones.neck || head, chestB = bones.Spine || bones.Spine01 || neckB;
@@ -322,15 +330,35 @@ const load = url => new Promise((ok, no) => loader.load(url, ok, undefined, no))
       const ring = body.filter(x => Math.abs(x.p.y - (chinY - H * 0.03)) < H * 0.02);
       const neck = { rx: most(ring, p => Math.abs(p.x - mid), H * 0.1), zf: most(ring, p => p.z, nk.z + H * 0.1), zb: -most(ring, p => -p.z, -(nk.z - H * 0.1)) };
       const A = { top: new THREE.Vector3(mid, topY, hc.z), face: new THREE.Vector3(mid, faceY, faceZ), neck: nk.clone(), chest: new THREE.Vector3(mid, chinY - H * 0.035, chestZ), collar: new THREE.Vector3(mid, chinY - H * 0.03, nk.z), back: new THREE.Vector3(mid, ch.y, backZ), head: hc.clone() };
+      // its palms: the middle of the skin each hand bone moves; and the middle of its whole head
+      for (const [k, n] of [["handL", "LeftHand"], ["handR", "RightHand"]]) { const pts = P.filter(x => x.b === n), c = new THREE.Vector3();
+        if (pts.length) { pts.forEach(x => c.add(x.p)); c.multiplyScalar(1 / pts.length); } else if (bones[n]) bones[n].getWorldPosition(c); else c.copy(ch);
+        A[k] = c; }
+      A.skull = new THREE.Vector3(mid, (hb.min.y + hb.max.y) / 2, (hb.min.z + hb.max.z) / 2);
+      // how each hand is turned in the pose things are hung in, against how it is at rest (the motion's first moment)
+      const hands = {}, qb = {};
+      for (const n of ["LeftHand", "RightHand"]) if (bones[n]) qb[n] = bones[n].getWorldQuaternion(new THREE.Quaternion());
+      if (action) { action.play(); pose(0); for (const n of Object.keys(qb)) hands[n] = qb[n].clone().multiply(bones[n].getWorldQuaternion(new THREE.Quaternion()).invert()).toArray(); bind(); }
+      // The bubble that holds its whole head: an egg, round as seen from above, cut off flat where its collar is,
+      // just under the chin (EGG_CUT of its half-height under its middle, so the collar is a little over half as
+      // wide as the bubble). The smallest such egg with every point of the head over the collar inside it, a tall
+      // one counted for more than a round one (ear tips stand in the corners of the head's box: a bubble fitted to
+      // the box leaves them outside, and the smallest by room alone is half as tall again as the head).
+      const y0 = chinY - H * 0.012, upper = headP.filter(x => x.p.y > y0); let egg = null;
+      for (let b = (hb.max.y - y0) / (1 + EGG_CUT) * 1.03; b <= (hb.max.y - y0) * 1.2; b += H * 0.005) { const cy = y0 + EGG_CUT * b; let a2 = 0;
+        for (const x of upper) { const dy = (x.p.y - cy) / b; if (dy > -0.5) a2 = Math.max(a2, ((x.p.x - A.skull.x) ** 2 + (x.p.z - A.skull.z) ** 2) / Math.max(1e-6, 1 - dy * dy)); }   // (what is wide low by the collar, a dragon's cheek fins, may stand out of the glass: fitted to those it was a saucer)
+        const a = Math.sqrt(a2), v = a2 * b * (1 + 1.5 * Math.max(0, b / a - 1) ** 2);
+        if (!egg || v < egg.v) egg = { a, b, cy, v }; }
+      const M = { hb: [hb.min.toArray(), hb.max.toArray()], chinY, mid, hands, egg: [egg.a, egg.b, egg.cy - A.skull.y] };
       const eyeR = E ? (E[0].r + E[1].r) / 2 : H * 0.05, eyeAt = E ? E.map(e => ({ x: e.c.x - mid, y: e.c.y - faceY })) : [{ x: -H * 0.09, y: 0 }, { x: H * 0.09, y: 0 }];
       // (at rest its skin is in the model's own small units; everything here is in shares of its height, so it does not matter)
       const sh = x => +(x / H).toFixed(3);
       window.anchors = { head: hc.toArray().map(sh), headBox: [hb.min.toArray().map(sh), hb.max.toArray().map(sh)], chin: sh(chinY), neck: { rx: sh(neck.rx), zf: sh(neck.zf - nk.z), zb: sh(neck.zb - nk.z) }, eyeR: sh(eyeR), eyes: eyeAt.map(e => [sh(e.x), sh(e.y)]),
         at: Object.fromEntries(Object.entries(A).map(([k, p]) => [k, p.toArray().map(sh)])) };
-      window.anchors.raw = { H, eyeR, eyeAt, A: Object.fromEntries(Object.entries(A).map(([k, p]) => [k, p.toArray()])) };
-      return { H, A, eyeR, eyeAt };
+      window.anchors.raw = { H, eyeR, eyeAt, M, A: Object.fromEntries(Object.entries(A).map(([k, p]) => [k, p.toArray()])) };
+      return { H, A, eyeR, eyeAt, M };
     };
-    const { H, A, eyeR, eyeAt } = given ? { H: given.H, eyeR: given.eyeR, eyeAt: given.eyeAt, A: Object.fromEntries(Object.entries(given.A).map(([k, v]) => [k, new THREE.Vector3(v[0], v[1], v[2])])) } : measure();
+    const { H, A, eyeR, eyeAt, M } = given ? { H: given.H, eyeR: given.eyeR, eyeAt: given.eyeAt, M: given.M || null, A: Object.fromEntries(Object.entries(given.A).map(([k, v]) => [k, new THREE.Vector3(v[0], v[1], v[2])])) } : measure();
     bind();
     const std = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.4, metalness: 0.05 }, o || {}));
     const mesh = (geo, mat, x, y, z) => { const me = new THREE.Mesh(geo, mat); me.position.set(x || 0, y || 0, z || 0); return me; };
@@ -355,6 +383,58 @@ const load = url => new Promise((ok, no) => loader.load(url, ok, undefined, no))
       halo: it => { const G = new THREE.Group(), R = H * (it.r || 0.13), gold = std(0xffd978, { emissive: 0xffb72e, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.4 });
         // (a soft glow round it was tried: a see-through gold over the dark screen comes out grey)
         G.add(mesh(new THREE.TorusGeometry(R, R * 0.13, 16, 64), gold)); G.rotation.x = -Math.PI / 2 + (it.tip == null ? 0.42 : it.tip); return G; },
+      // A wand held in a hand (a girl's own idea, 2026-12-01, from a picture of one: a glittering star on a stick with
+      // curled ribbons under it; "pink, white and yellow"). Built along +y from the palm: `len` its whole length,
+      // `grip` how much of it is under the palm, `star` the star's size, all in shares of the creature's height;
+      // `cols`: the star's colour, the stick's, then the ribbons'. The ribbons hang straight down when it is at rest.
+      wand: it => { const G = new THREE.Group(), L = H * (it.len || 0.47), grip = H * (it.grip || 0.07), S = H * (it.star || 0.105), cols = it.cols || ["#f7c948", "#f1c453", "#f7b6cb", "#fffaf0"];
+        const shiny = c => std(c, { roughness: 0.3, metalness: 0.45, emissive: new THREE.Color(c), emissiveIntensity: 0.22 }), satin = c => std(c, { roughness: 0.5, metalness: 0, side: THREE.DoubleSide, emissive: new THREE.Color(c), emissiveIntensity: 0.12 });
+        const top = L - grip;
+        G.add(rod(new THREE.Vector3(0, -grip, 0), new THREE.Vector3(0, top, 0), H * 0.014, shiny(cols[1])));
+        G.add(mesh(new THREE.SphereGeometry(H * 0.02, 16, 12), shiny(cols[1]), 0, -grip, 0));
+        // the star: five points, thick and soft at its edges
+        const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? S * 0.5 : S; sh[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
+        const sg = new THREE.ExtrudeGeometry(sh, { depth: S * 0.2, bevelEnabled: true, bevelSize: S * 0.16, bevelThickness: S * 0.16, bevelSegments: 5, curveSegments: 4 }); sg.translate(0, 0, -S * 0.1);
+        const star = new THREE.Mesh(sg, shiny(cols[0])); star.position.set(0, top + S * 0.72, 0); star.rotation.z = (it.lean || 0) * Math.PI / 180; G.add(star);
+        G.add(mesh(new THREE.SphereGeometry(H * 0.024, 16, 12), shiny(cols[1]), 0, top - H * 0.004, 0));
+        // the ribbons: flat bands from under the star, each falling and curling its own way; they are set against the
+        // wand's lean (`rot`), so that at rest they hang straight down
+        const R = new THREE.Group(), lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(it.rot || [0, 0, 0]).map(d => d * Math.PI / 180), "YXZ"));
+        R.position.set(0, top - H * 0.012, 0); R.quaternion.copy(lean).invert(); G.add(R); G.userData.ribbons = R;
+        const band = (pts, wid, mat) => { const n = pts.length, pos = [], idx = [];
+          for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], t = b.clone().sub(a).normalize(), w = wid(i / (n - 1), t).multiplyScalar(0.5);
+            pos.push(pts[i].x - w.x, pts[i].y - w.y, pts[i].z - w.z, pts[i].x + w.x, pts[i].y + w.y, pts[i].z + w.z); if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
+          const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); return new THREE.Mesh(ge, mat); };
+        const W = H * 0.034, rib = it.ribbons || [   // [colour index, length, drift x, drift z, curl radius, turns, phase]
+          [2, 0.25, 0.085, 0.03, 0.026, 1.9, 0.3], [3, 0.3, -0.03, 0.04, 0.007, 1.0, 1.3], [2, 0.2, -0.08, 0.01, 0.024, 1.7, 2.6],
+          [3, 0.22, 0.03, 0.06, 0.024, 1.8, 3.9], [4, 0.27, 0.05, -0.02, 0.008, 1.1, 4.6]];
+        for (const [ci, len, dx, dz, cr, turns, ph] of rib) { const pts = [], N = 44;
+          for (let i = 0; i <= N; i++) { const u = i / N, grow = Math.min(1, u * 3), a = ph + u * turns * Math.PI * 2;
+            pts.push(new THREE.Vector3(H * (dx * u + cr * grow * Math.cos(a)), -H * len * (u * 0.92 + 0.08 * u * u), H * (dz * u + cr * grow * Math.sin(a)))); }
+          // a curled one's width runs along its fall (a ribbon run over a blade); a straight one's across it, turning slowly
+          R.add(band(pts, (u, t) => cr > 0.01 ? new THREE.Vector3(0, 1, 0).addScaledVector(t, -t.y).normalize().multiplyScalar(W) : new THREE.Vector3(Math.cos(ph + u * 2.2), 0, Math.sin(ph + u * 2.2)).multiplyScalar(W * 1.15), satin(cols[Math.min(cols.length - 1, ci)]))); }
+        return G; },
+      // A space helmet: a glass bubble round its whole head, ears and crest and all, on a white collar under its
+      // chin, with a small aerial. The glass is nearly clear in its middle and shows at its rim, so the face is seen
+      // through it; as a layer it comes out see-through and is laid over the creature's own picture.
+      helmet: it => { const G = new THREE.Group(), m = it.margin || 1.05, rx = M.egg[0] * m * (it.wide || 1), ry = M.egg[1] * m * (it.tall || 1);
+        // the collar is where the egg was cut for (measure): the bubble's middle is that far over it
+        const yc = -EGG_CUT * ry, cut = Math.acos(-EGG_CUT), rc = rx * Math.sin(cut);
+        G.position.y = M.egg[2] + (ry - M.egg[1]) * EGG_CUT;
+        const glass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+          vertexShader: "varying vec3 n; varying vec3 v; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+          fragmentShader: "varying vec3 n; varying vec3 v; void main(){ float f = 1.0 - abs(dot(normalize(n), normalize(v))); float a = " + (it.clear || 0.05).toFixed(3) + " + " + (it.edge || 0.62).toFixed(3) + " * pow(f, 2.4); gl_FragColor = vec4(mix(vec3(0.80, 0.91, 1.0), vec3(1.0), pow(f, 3.0)), a); }" });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48, 0, Math.PI * 2, 0, cut), glass); dome.scale.set(rx, ry, rx); G.add(dome);
+        // light caught on the glass: a long glint high on one side and a small one under it
+        const lit = o => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: o, depthWrite: false, toneMapped: false });
+        for (const [p0, pl, t0, tl, o] of [[2.05, 0.5, 0.62, 0.1, 0.62], [2.12, 0.16, 0.8, 0.07, 0.5]]) { const g = new THREE.Mesh(new THREE.SphereGeometry(1.004, 24, 8, p0, pl, t0, tl), lit(o)); g.scale.set(rx, ry, rx); g.renderOrder = 3; G.add(g); }
+        const white = std(0xf3f5fa, { roughness: 0.32, metalness: 0.1 }), trim = std(it.trim || 0xff7d5c, { roughness: 0.35, emissive: 0xff5a36, emissiveIntensity: 0.25 }), tube = H * (it.tube || 0.032);
+        const ring = mesh(new THREE.TorusGeometry(rc, tube, 18, 72), white, 0, yc, 0); ring.rotation.x = Math.PI / 2; ring.scale.z = 0.8; G.add(ring);
+        const stripe = mesh(new THREE.TorusGeometry(rc + tube * 0.74, tube * 0.36, 12, 72), trim, 0, yc, 0); stripe.rotation.x = Math.PI / 2; stripe.scale.z = 0.8; G.add(stripe);
+        // the aerial: from the bubble's side, up and out, a small lit ball at its end
+        const ang = 0.62, base = new THREE.Vector3(-Math.sin(ang) * rx, Math.cos(ang) * ry, 0), tip = base.clone().add(new THREE.Vector3(-H * 0.035, H * 0.1, 0));
+        G.add(rod(base, tip, H * 0.006, white)); G.add(mesh(new THREE.SphereGeometry(H * 0.014, 12, 10), white, base.x, base.y, base.z)); G.add(mesh(new THREE.SphereGeometry(H * 0.02, 16, 12), trim, tip.x, tip.y, tip.z));
+        return G; },
     };
     for (const it of list) {
       let obj;
@@ -368,10 +448,19 @@ const load = url => new Promise((ok, no) => loader.load(url, ok, undefined, no))
       const hold = new THREE.Group(), at = it.at || [0, 0, 0], rot = it.rot || [0, 0, 0];
       hold.add(obj); hold.position.copy(A[it.anchor || "top"]).add(new THREE.Vector3(at[0], at[1], at[2]).multiplyScalar(H));
       hold.rotation.set(rot[0] * Math.PI / 180, rot[1] * Math.PI / 180, rot[2] * Math.PI / 180, "YXZ");
+      // held in a hand: `rot` is how it stands at rest, so it is hung turned by what the hand turns between the two
+      if (/^hand/.test(it.anchor || "") && M && M.hands && M.hands[it.bone]) hold.quaternion.premultiply(new THREE.Quaternion().fromArray(M.hands[it.bone]));
       scene.add(hold); hold.updateMatrixWorld(true); (bones[it.bone] || (/neck|chest|back|collar/.test(it.anchor) ? chestB : head)).attach(hold);
-      WORN.push({ key: it.key, hold });
+      const carrier = bones[it.bone] || (/neck|chest|back|collar/.test(it.anchor) ? chestB : head);
+      if (it.hide) hold.visible = false;
+      WORN.push({ key: it.key, hold, hide: !!it.hide });
+      if (it.rot2) MOUNTS.push({ it, hold, bone: carrier, ribbons: obj.userData.ribbons || null });
     }
     if (action) action.play();
+    // the second way of holding: as `rot2` at the moment `ref`, in the hand's own terms
+    for (const mt of MOUNTS) { pose(mt.it.ref || 0);
+      mt.q1 = mt.hold.quaternion.clone(); mt.q2 = mt.bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(euler(mt.it.rot2)); mt.b = mt.it.blend || [0, 1];
+      if (mt.ribbons) { mt.r1 = mt.ribbons.quaternion.clone(); mt.r2 = euler(mt.it.rot2).invert(); } }
   }
   // layer=1: the creature goes into the depth only, so each thing worn comes out as what shows of it
   if (num("layer", 0)) bodyMeshes.forEach(o => (Array.isArray(o.material) ? o.material : [o.material]).forEach(mm => { mm.colorWrite = false; }));
@@ -395,11 +484,13 @@ const load = url => new Promise((ok, no) => loader.load(url, ok, undefined, no))
     return { tops, feet, duration: dur, clips: g.animations.map(a => [a.name, +a.duration.toFixed(2)]), all, rest, height: b.max.y - b.min.y, floor: b.min.y, bones: Object.keys(bones) };
   };
   place(num("d", 3), num("aim", 0.5));
-  window.frame = t => { pose(t); renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); };
+  const mount = t => MOUNTS.forEach(mt => { const u = Math.max(0, Math.min(1, (t - mt.b[0]) / Math.max(1e-6, mt.b[1] - mt.b[0]))), e = u * u * (3 - 2 * u);
+    mt.hold.quaternion.copy(mt.q1).slerp(mt.q2, e); if (mt.ribbons) mt.ribbons.quaternion.copy(mt.r1).slerp(mt.r2, e); mt.hold.updateMatrixWorld(true); });
+  window.frame = t => { pose(t); mount(t); renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); };
   // one picture for each thing worn, alone (with layer=1: only what the creature does not hide)
-  window.layers = t => { pose(t); const out = {};
-    for (const w of WORN) { WORN.forEach(x => { x.hold.visible = x === w; }); renderer.render(scene, camera); out[w.key] = renderer.domElement.toDataURL("image/png"); }
-    WORN.forEach(x => { x.hold.visible = true; }); return out; };
+  window.layers = t => { pose(t); mount(t); const out = {};
+    for (const w of WORN) { WORN.forEach(x => { x.hold.visible = x === w && !x.hide; }); renderer.render(scene, camera); out[w.key] = renderer.domElement.toDataURL("image/png"); }
+    WORN.forEach(x => { x.hold.visible = !x.hide; }); return out; };
   // the same moment from another side (degrees), for looking at how a thing sits
   // turn=DEG: the whole motion drawn from another side (a walk seen from three quarters, so that it walks along its
   // road and not across it). Set here, after everything was measured and hung on it facing the camera.

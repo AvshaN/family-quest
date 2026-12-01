@@ -873,16 +873,20 @@ tests with the girls and gives feedback; Claude writes the code.
 ## Asked, waiting on Avsha (2026-11-26)
 
 - **The girls' tabs, the class tab, the creature's tab with its eight
-  worlds and a mark's history are on the branch, not on main**
-  (2026-12-01, fq-49 there). None of it needs a script: the Sheet's is
-  api 11 and stays. **It waits for his "push to main"**; he was sent
-  pictures of each tab before and after and of a creature standing in
-  each world. **Ask**: how six tabs sit on the twins' phones; whether the
-  class tab's five buttons are the right five, and what the girls send
-  first; how a world runs on the old Xiaomi (a painting, a canvas at 24
-  frames a second, the creature's own canvas and on two floors its
-  reflection: none of it was on a real phone); which worlds the girls
-  chose; the astronaut's helmet (39 credits).
+  worlds, a mark's history, and the wand and the space helmet are live**
+  (2026-12-01, fq-50, on his "then push to main" that evening; fq-49 had
+  waited on the branch for that word, with pictures of each tab before
+  and after and of a creature standing in each world). None of it needs
+  a script: the Sheet's is api 11 and stays. **Ask**: whether the girl
+  who asked for the wand found it in the choice that waited for her, and
+  which look she wears; whether she meant one wand of three colours or
+  three wands (built: one choice, three looks); whether the helmet should
+  be an everyday thing (it is special: first at level 4); how six tabs
+  sit on the twins' phones; whether the class tab's five buttons are the
+  right five, and what the girls send first; how a world runs on the old
+  Xiaomi (a painting, a canvas at 24 frames a second, the creature's own
+  canvas and on two floors its reflection: none of it was on a real
+  phone); which worlds the girls chose.
   **The worlds' story, for the next ones**: he chose "three samples
   first"; the three (9:16) drew his note that the creatures floated;
   two were painted again from the eye-level camera and shown standing in
@@ -1296,8 +1300,7 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   night (everyday, tier 1); the northern lights over a frozen lake, under
   the sea, the moon with the Earth in the sky (special, tier 2). He also
   said "we can add an astronaut helmet as an accessory but not mandatory":
-  not made; a thing to wear is 39 credits and seven minutes of drawing, and
-  a glass bowl over a bunny's ears wants thought. Offer it.
+  made the same evening, on his word ("A wand and a space helmet", below).
   **Standing in it** (his second note, on the first three samples: "the
   pets seem to be floating in their background, I want it to feel as
   they're really there so they should be standing on the bg's surface").
@@ -1458,9 +1461,10 @@ from the 6 designs ... eventually I'm sure they'll all be used".
 - **What it wears** (2026-11-27; Avsha: "I'd like to continue with ...
   Outfits, seeing each other's creatures, a second creature with a house
   (this can wait as a 2nd creature should be granted after a certain high
-  threshold/s), and your own view of them"). Eleven things in four places
-  (`PET_WEAR`, `PET_SLOTS`: head, face, neck, back; one to a place), each
-  earned and never bought.
+  threshold/s), and your own view of them"). Fifteen things in five places
+  (`PET_WEAR`, `PET_SLOTS`: head, face, neck, back, and since 2026-12-01
+  its hand; one to a place), each earned and never bought: eleven at
+  first, then a wand in three looks and a space helmet (below).
   **A milestone gives a choice, not a named thing** (the same day, his
   words: "for the milestones rewards, let's allow them to choose an
   accessory from 2-3 options so they won't be forced to get the same one
@@ -1500,6 +1504,81 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   rewards stay the same"); the creature's wish of the day is the thing
   that helps her most (her lesson when one is offered), and letting her
   swap it would undo that. Say so if he asks for more.
+- **A wand and a space helmet** (2026-12-01, evening; `helmet`, `wandy`,
+  `wandp`, `wandw`, `PET_SETS`, `petSet`). His words: one of the girls
+  "just messaged me she's not happy with the accessory choices she just
+  got and suggested to add wands adding an example" (a picture: a
+  glittering gold star on a stick, curled ribbons under it), "please add a
+  wand and the helmet then push to main", and a little later: "she asked
+  specifically for the colors pink, white and yellow for the wands". Her
+  creature was read in the Sheet: the choice of three perfect days,
+  reached that day, still waited, and what it offered her, by her id's
+  draw, was heart glasses, a graduation cap and glasses.
+  **In the app**: a fifth place, its hand, laid over the others. The wand
+  is a **set** (`set: "wand"`, `PET_SETS`): three looks, each of pink,
+  white and yellow only (a yellow, a pink or a white star, the ribbons of
+  the other two), because "the colors pink, white and yellow for the
+  wands" may mean one wand of three colours or three wands, and this is
+  both. A choice offers a set once, by its first look and under the set's
+  own name, with a dot for each look; a tap on its tile tries it on and
+  each further tap shows the next look (`petTryOn`); taking it gives her
+  every look (`petTake`) and puts on the one she took it in; in her
+  wardrobe they are three things of the one place. The wand is everyday;
+  the helmet is special (the choices of level 4 and level 7): **he was
+  told that is one word to change**. **`fresh`**: a thing added after the
+  creatures went live is offered first at each girl's next choice of its
+  tier, the one that already waits too (`petOptions`: its draw less one),
+  so that the girl who asked meets it at once: her waiting choice became
+  the wand, heart glasses and the graduation cap. **New things go at the
+  end of `PET_WEAR`**: each thing's draw is taken in the list's order, so
+  the older ones keep theirs and no choice a girl has seen is shuffled
+  again. When the next things are added, take `fresh` off these, or they
+  stay ahead of everything. Nothing of it needs a script: `o`, `w.hand`
+  and `pm` are in the creature's JSON, and a phone still on the older app
+  leaves a hand it does not know alone.
+  **How they are drawn**: both are built in clip.html, with no Meshy
+  model and no credits (`make.wand`, `make.helmet`). The wand hangs on the
+  right hand's bone at its palm (`handR`: the middle of the skin that bone
+  moves; the left hand is the one that goes to its mouth when it eats, and
+  held in that one the wand was eaten with). **A thing held in a hand is
+  given as it should stand at rest** (`rot`): things are hung in the bind
+  pose, where a hand is turned otherwise, so the measure keeps each hand's
+  turn between the two (`M.hands`, taken on the resting motion) and the
+  page applies it. Its ribbons are set against its lean, so at rest they
+  hang straight down (they are stiff, and swing with the hand). **What a
+  motion changes** (`MOTION` in wear.py; an outfit list is written for
+  each motion now): in the motion of sitting down its hands are together
+  before it from the first moment and the wand stood over its nose, so
+  through `sit` and `asleep` it leans well out to its side (`rot2`, `ref`,
+  `blend`); on its walk, seen from three quarters with that hand on the
+  far side, the star crossed its face, so there it is carried by its
+  chest, leaning the way it walks and turned to us (`AHEAD`); lying in
+  its bed it has put the wand down (`hide`: an empty sheet). The helmet is
+  a glass egg round its whole head, ears, crest and gills and all
+  (`M.egg`: the smallest egg, round as seen from above, cut flat at a
+  collar just under the chin, `EGG_CUT`, with every point of the head
+  inside it, a tall one counted for more than a round one and what is
+  wide low by the collar left out. Three fits failed first: to the head's
+  box, a fox's ear tips stood out of it; grown evenly until they were in,
+  the dragon's was half as wide again as its head; with a dragon's cheek
+  fins counted it was a saucer), on a white collar with a coral band,
+  with a small aerial. The glass is a shader, nearly clear face-on and
+  showing at its rim, with two glints; in a layer it comes out
+  see-through. The axolotl's is as wide as its gills, a fishbowl. In a
+  tumble a bubble sinks a few pixels under the frame's foot and is cut
+  flat there: seen in the frames, left. The measures were taken again for
+  this (`_wear/<kind>/measure.json`): every older anchor came out the
+  same. The four things on six creatures were fifteen minutes of drawing,
+  two jobs, and 8 MB (`art/` is 47.5 MB). **Look at a new thing in every
+  motion before drawing its layers**, not only at rest (scratch
+  `acc/motions.py KIND ITEMS OUT.jpg` draws a creature whole through each
+  motion wearing the named things): the eating hand, the wand before a
+  seated face and the star crossing a walker's face were all found so.
+  Scratch `t_wand.js` walks the app's side of it (in `tabs.sh`, on both
+  scripts). **Not seen on a real phone**: five layers on the old Xiaomi,
+  and whether a girl finds that a second tap changes the colour (the dots
+  and "3 צבעים" are the only signs; she gets all three whatever she
+  tapped).
 - **How the outfits are drawn.** A thing worn is a layer of its own over
   the creature's frame: `art/pet/<kind>/<item>/<motion>.webp`, frame for
   frame with the creature's sheet (ten motions: blink and smile use the
@@ -1536,7 +1615,8 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   `layer=1` draws the creature into the depth only, so each item comes out
   as what shows of it; `pad=1` gives the larger frame. Round glasses, heart
   glasses and the halo are built in code (the glasses from the eyes'
-  places); the other eight are Meshy models. `look` shows all six at rest
+  places), and so are the wand and the space helmet; the other eight are
+  Meshy models. `look` shows all six at rest
   wearing the named items, front and side: use it before `draw`. `pack`
   makes the sheets again from frames already drawn (they stay in
   ANIM_DIR/_wear).
@@ -1787,7 +1867,8 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   can wait, "granted after a certain high threshold/s" (ask what
   threshold; level 7 is about five weeks of good days), with better beds
   as upgrades there; more outfits (39 credits and about seven minutes of
-  drawing each); more games to play (a prop is a picture and some eighty
+  drawing each for a Meshy model; no credits for one built in code, as
+  the wand and the helmet were); more games to play (a prop is a picture and some eighty
   lines); a line of the creatures in the evening email. **Never seen on a
   real phone**: how the layered creature runs on the old Xiaomi (up to
   five pictures drawn a frame while it moves).
