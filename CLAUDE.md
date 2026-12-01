@@ -758,9 +758,10 @@ tests with the girls and gives feedback; Claude writes the code.
 
 - **The new layout of his screen and the goal's field are live**
   (2026-12-01, fq-48, on his "push to main" after pictures of before and
-  after). **The script of api 11 waits for his paste** (the goal's number
-  from his Settings): until then his Today says the script is behind and
-  the goal's number is shown, not asked for. **Ask how the held bar and
+  after). **The script of api 11 is in the Sheet by his word** ("script
+  is updated", the same afternoon); it was not seen from here. The sign
+  on his phone: no warm card on his Today, and the goal's number in his
+  Settings is a field. He was asked to say if either is not so. **Ask how the held bar and
   the folds are on his phone**, and whether he wants the girls' longer
   tabs done the same way.
 
