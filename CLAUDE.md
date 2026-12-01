@@ -593,8 +593,8 @@ tests with the girls and gives feedback; Claude writes the code.
   An app left open overnight reloads when she returns to it on a new day.
   **The first close ran by itself**: on 2026-12-01 at 00:26 the Tokens
   tab got its four rows, a dedication token for each of the three and the
-  winner's for the gymnast twin (read that morning). Whether the email
-  came was not asked yet.
+  winner's for the gymnast twin (read that morning), and the email came
+  ("I received the email"). The month's close needs nothing from him.
   **The first month ever closes on 2026-12-01**, and he asked the day
   before to "make sure the popups for tomorrow are still active". It was
   rehearsed on a copy of the family's own rows ("A rehearsal", under
@@ -691,13 +691,18 @@ tests with the girls and gives feedback; Claude writes the code.
 
 ## Asked, waiting on Avsha (2026-11-26)
 
-- **The script of api 10 waits for his paste** (2026-12-01: a lesson is
-  no points from December). Until it is in the Sheet the app counts
-  December the old way, on purpose, and his Today tab says the script is
-  behind. Ask what his Settings' script card says. **November's token
-  went to the gymnast twin under November's rule**; under December's the
-  eldest would have had it (635 to 605). He was told; whether the eldest
-  gets a token too is his (he can give one from his screen).
+- **The script of api 10 is in the Sheet by his word** (2026-12-01, an
+  hour after fq-47 went to main on his "push to main": "script is
+  updated"). The Sheet shows no trace of a paste, so it was not seen from
+  here: he was asked what his Settings' script card says, and given a
+  second way to tell, the board itself (the art twin's 1 December is 25
+  with the new script and 30 with the old; no girl had played again when
+  the Sheet was read after his word). Once that is confirmed, the old
+  December line of `POINTS_BY` in app.js can go with the next change.
+  **November's token went to the gymnast twin under November's rule**;
+  under December's the eldest would have had it (635 to 605). He was
+  told; whether the eldest gets a token too is his (he can give one from
+  his screen), and he has not said.
 
 From the research of that day (what brings learners back; rivals) he liked
 seven ideas. Six are built (the notebook pages last, above). Waiting:
@@ -733,10 +738,10 @@ seven ideas. Six are built (the notebook pages last, above). Waiting:
   what it should. If he would rather the ringer switch went on silencing
   the app, take `audioKind` out. Scratch `t_ios.js` walks the app's side
   of it in Chromium with stand-ins for the iPhone's parts.
-- **Three "not learned yet" marks wait for his word** (the Sheet, read
-  2026-11-30): the art twin's on algebraic expressions (27.11) and on
-  perspective in art (28.11), the eldest's on ribosomes in biology
-  (29.11). He has the popup and his Today tab for them.
+- **One "not learned yet" mark waits for his word** (the Sheet, read
+  2026-12-01): the art twin's of that day on multiplying two negative
+  fractions (`g7-math-015`, signed numbers). The three that waited on
+  30.11 are settled. He has the popup and his Today tab for it.
 - **The evening reminder** (below): which phones, and whether the girls
   use Telegram.
   He is still to confirm, and may replace one twin's phone in a few days.
