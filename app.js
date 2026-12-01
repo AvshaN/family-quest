@@ -566,10 +566,10 @@ function selfLine(pid) {
   if (d > 0) return `<span class="good-t"><bdi dir="ltr">+${d}</bdi> נקודות מול השבוע שעבר שלך, עד אותו יום</span>`;
   return `<span class="muted">השבוע שעבר שלך, עד היום ${DAYS_FULL[NOW.getDay()]}: <b class="num">${v.then.pts}</b> נק׳. השבוע: <b class="num">${v.now.pts}</b>.</span>`;
 }
-function selfCard() {
+function selfCard(bare) {   // bare: under a title of its own (her board), so without its label
   const list = FAM.profiles.map(p => [p, versusSelf(p.id)]).filter(([, v]) => v.last.days || v.now.days);
   if (!list.length) return "";
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Against yourself</span><span class="small muted">השבוע מול השבוע שעבר, עד אותו יום</span></div>
+  return `<section class="glass pad stack"><div class="row">${bare ? "" : `<span class="eyebrow">Against yourself</span>`}<span class="small muted">השבוע מול השבוע שעבר, עד אותו יום</span></div>
     ${list.map(([p, v]) => { const d = v.now.pts - v.then.pts, a = AURAS[auraOf(p)], top = Math.max(v.now.pts, v.last.pts, 1);
       return `<div class="selfrow" style="--a1:${a.c[0]};--a2:${a.c[1]}"><div class="row"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span>
           <span class="small num" dir="ltr">${v.now.pts}${d > 0 ? ` <span class="good-t">+${d}</span>` : ""}</span></div>
@@ -961,14 +961,14 @@ const trendDash = (profs, i) => ["", "7 5", "2 5"][profs.slice(0, i).filter(q =>
 const trendKey = profs => profs.map((p, i) => `<span class="nm"><svg width="26" height="8" viewBox="0 0 26 8" aria-hidden="true"><path d="M2 4H24" stroke="${AURAS[auraOf(p)].c[0]}" stroke-width="2.6" stroke-linecap="round"${trendDash(profs, i) ? ` stroke-dasharray="${trendDash(profs, i)}"` : ""}/></svg>${esc(p.name)}</span>`).join("");
 const weekHe = w => `${+w.slice(8)}.${+w.slice(5, 7)}`;
 /* One girl over time: her weeks as a table, and her exams with the week before each and its grade. */
-function overTime(p, dad) {
+function overTime(p, dad, noExams) {   // noExams: her own screen, whose exams are in the class tab
   const t = trendOf(p.id).slice(-8).reverse(), ex = pastExams().filter(e => e.p === p.id).slice(0, 8);
   const wk = t.map(e => `<tr><td class="num">${weekHe(e.w)}</td><td class="num">${e.days}</td><td class="num" dir="ltr" style="text-align:end">${e.n ? Math.round(e.ok / e.n * 100) + "%" : "—"}</td><td class="num">${e.extra || "—"}</td></tr>`);
   const er = ex.map(e => `<tr><td class="num"><b>${+e.date.slice(8)}.${+e.date.slice(5, 7)}</b><br><span class="small">${esc(SUBJ[e.subj] || e.subj)}</span></td>
     <td style="white-space:normal" class="small">${e.n ? `${e.n} שאלות במקצוע, ${e.ok} נכונות${e.extra ? `<br><span class="muted">מהן ${e.extra} בתרגול ובחיזוק</span>` : ""}` : `<span class="faint">בלי שאלות במקצוע</span>`}</td>
     <td>${hasGrade(e) ? `<b class="big num">${+e.grade}</b>` : `<span class="faint">—</span>`}${examChip(e) ? `<br>${examChip(e)}` : ""}${canGrade() ? `<br><button type="button" class="link" style="min-height:0;font-size:13px" data-act="gradeOpen" data-p="${esc(e.p)}" data-date="${esc(e.date)}" data-subj="${esc(e.subj)}">${hasGrade(e) ? "לתקן" : "להזין"}</button>` : ""}</td></tr>`);
   return `${wk.length ? table(["שבוע מ־", "ימים", "דיוק", "תרגול וחיזוק"], wk) : `<p class="small muted">עוד אין שבועות.</p>`}
-    ${er.length ? `<span class="eyebrow" style="margin-top:6px">Exams</span>${table(["מבחן", "בשבוע שלפניו", "ציון"], er)}` : dad ? `<p class="small faint">כשמבחן שברשימה עובר, הוא מופיע כאן עם מה שהיא עשתה בשבוע שלפניו ועם הציון.</p>` : ""}`;
+    ${noExams ? "" : er.length ? `<span class="eyebrow" style="margin-top:6px">Exams</span>${table(["מבחן", "בשבוע שלפניו", "ציון"], er)}` : dad ? `<p class="small faint">כשמבחן שברשימה עובר, הוא מופיע כאן עם מה שהיא עשתה בשבוע שלפניו ועם הציון.</p>` : ""}`;
 }
 
 /* ---------- a page from her notebook (Avsha, 2026-11-26) ----------
@@ -981,8 +981,8 @@ function overTime(p, dad) {
  * A page that became questions earns `page` points, the first two of each calendar week. Needs api 7. */
 const PAGE = { max: 1500000, side: 1800, send: 5, week: 2 };
 let PAGES_DONE = {};
-const canPage = () => !SANDBOX && (!LIVE || (FAM.api | 0) >= 7);
-const pages = () => !FAM ? [] : LIVE ? (FAM.pages || []) : (L.pages || []);
+const canPage = () => !!SANDBOX || !LIVE || (FAM.api | 0) >= 7;   // Dad's test profile keeps its pages on his phone, as the demo does
+const pages = () => !FAM ? [] : SANDBOX ? (L.sand.pages || []) : LIVE ? (FAM.pages || []) : (L.pages || []);
 function pagesCounted(pid) {
   const per = {};
   return pages().filter(x => x.p === pid && x.st === "done" && x.done)
@@ -1011,12 +1011,12 @@ function fitPage(file) {
   });
 }
 let PG = null;
-function pageSheet() {
-  const p = me(), subs = subjectsOf(p);
-  PG = { files: [], busy: false };
-  sheet(`<h3>דף מהמחברת</h3><p class="small muted">צלמי דף שלמדתן או דף עבודה. בתוך יום־יומיים יהיו ממנו שאלות, ודף שנכנס שווה ${POINTS.page} נקודות (עד ${PAGE.week} בשבוע).</p>
+function pageSheet(kind) {
+  const p = me(), subs = subjectsOf(p), K = PAGE_KINDS[kind] ? kind : "nb", k = PAGE_KINDS[K];
+  PG = { files: [], busy: false, kind: K };
+  sheet(`<h3>${k.n}</h3><p class="small muted">${k.ask} בתוך יום־יומיים יהיו מזה שאלות, ודף שנכנס שווה ${POINTS.page} נקודות (עד ${PAGE.week} בשבוע).</p>
     <div class="field"><label>מקצוע</label><div class="seg-pick" id="psub">${subs.map((x, i) => `<button type="button" data-act="pagePickSub" data-k="${x}" aria-pressed="${i === 0}">${SUBJ[x]}</button>`).join("")}</div></div>
-    <div class="field"><label for="pnote">על מה הדף? (לא חובה)</label><input id="pnote" maxlength="60" placeholder="למשל: שיעור על אחוזים"></div>
+    <div class="field"><label for="pnote">על מה? (לא חובה)</label><input id="pnote" maxlength="${58 - k.tag.length}" placeholder="${k.hint}"></div>
     <input type="file" id="pageFile" accept="image/*" multiple hidden>
     <button type="button" class="btn btn-ghost wide" data-act="pagePick">${ICON.cam.replace("<svg", '<svg width="18" height="18"')} לצלם או לבחור תמונות</button>
     <div class="pthumbs" id="pthumbs"></div>
@@ -1031,23 +1031,26 @@ function pageThumbs() {
 }
 async function pageSend() {
   if (!PG || PG.busy || !PG.files.length) return;
-  const p = me(), subj = ($("#psub [aria-pressed=true]") || {}).dataset.k, note = $("#pnote").value.trim(), go = $("#pageSend"), n = PG.files.length;
+  const p = me(), subj = ($("#psub [aria-pressed=true]") || {}).dataset.k, said = $("#pnote").value.trim(), tag = PAGE_KINDS[PG.kind || "nb"].tag, go = $("#pageSend"), n = PG.files.length;
+  const note = tag ? tag + (said ? ": " + said : "") : said;   // what the photo is, in words at the head of its note (PAGE_KINDS)
   PG.busy = true; go.disabled = true;
   let sent = 0;
   for (const f of PG.files) {
     go.textContent = `שולחת ${sent + 1} מתוך ${n}…`;
     try {
       const data = await fitPage(f.file);
-      if (LIVE) await api("page", { p: p.id, subj, note, data }, 90000);
-      else { L.pages = (L.pages || []).concat({ i: (L.pages || []).length, p: p.id, d: TODAY, subj, note, f: "", st: "", n: 0, why: "", done: "" }); save(); }
+      if (LIVE && !SANDBOX) await api("page", { p: p.id, subj, note, data }, 90000);
+      else { const kept = SANDBOX ? (L.sand.pages = L.sand.pages || []) : (L.pages = L.pages || []); kept.push({ i: kept.length, p: p.id, d: TODAY, subj, note, f: "", st: "", n: 0, why: "", done: "" }); save(); }
       sent++;
     } catch (err) { break; }
   }
   PG.busy = false;
-  if (sent < n) { PG.files = PG.files.slice(sent); if ($("#pthumbs")) pageThumbs(); toast(sent ? `נשלחו ${sent}. השאר לא עברו: נסי שוב.` : "לא נשלח. נסי שוב כשיש אינטרנט טוב."); if (sent && LIVE) refresh().catch(() => {}); return; }
+  if (sent < n) { PG.files = PG.files.slice(sent); if ($("#pthumbs")) pageThumbs(); toast(sent ? `נשלחו ${sent}. השאר לא עברו: נסי שוב.` : "לא נשלח. נסי שוב כשיש אינטרנט טוב."); if (sent && LIVE && !SANDBOX) refresh().catch(() => {}); return; }
   PG.files.forEach(f => URL.revokeObjectURL(f.url)); PG = null;
-  if (LIVE) { try { await refresh(); } catch (err) { /* the next opening shows them */ } }
-  show("home"); toast(n > 1 ? `${n} דפים נשלחו. תודה!` : "הדף נשלח. תודה!");
+  if (LIVE && !SANDBOX) { try { await refresh(); } catch (err) { /* the next opening shows them */ } }
+  const grew = petCredit(p);   // what she sent is growth for her creature
+  show("share"); arrived($(".pgrow", app));   // its row arrives in a glow; the thanks, and what it gave, in words
+  sharedToast(p, n > 1 ? `${n} צילומים נשלחו. תודה!` : "נשלח. תודה!", grew);
 }
 /* What became of the pages (data/pages.json on the site), and telling the script of any that waits in the Sheet. */
 async function loadPagesDone() {
@@ -1066,30 +1069,114 @@ async function syncPages() {
 }
 const pageChip = (x, counted) => x.st === "done" ? `<span class="chip good">${x.n} שאלות${counted ? ` · <bdi dir="ltr">+${POINTS.page}</bdi>` : ""}</span>`
   : x.st === "skip" ? `<span class="chip warn">לא נקרא טוב${x.why ? `: ${esc(x.why)}` : ""}</span>` : `<span class="chip">התקבל</span>`;
-function pagesCard(p) {
-  if (!canPage()) return "";
-  const mine = pages().filter(x => x.p === p.id).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i).slice(0, 4), counted = new Set(pagesCounted(p.id).map(x => x.i));
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Notebook</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-act="addPage">${ICON.cam.replace("<svg", '<svg width="16" height="16"')} דף</button></div>
-    ${mine.length ? mine.map(x => `<div class="trow"><span>${esc(SUBJ[x.subj] || x.subj)}${x.note ? ` · ${esc(x.note)}` : ""}</span><span class="muted">${+x.d.slice(8)}.${+x.d.slice(5, 7)}</span>${pageChip(x, counted.has(x.i))}</div>`).join("")
-        + `<p class="small faint">דף שנהפך לשאלות שווה ${POINTS.page} נקודות, עד ${PAGE.week} בשבוע.</p>`
-      : `<p class="small muted">צלמי דף מהמחברת או דף עבודה, ובתוך יום־יומיים יהיו ממנו שאלות. דף שנכנס שווה ${POINTS.page} נקודות, עד ${PAGE.week} בשבוע.</p>`}</section>`;
-}
 /* Dad's Today: the pages that wait, by girl, and how to turn them into questions. */
 function pagesWaitCard() {
   if (!canPage()) return "";
   const wait = pages().filter(x => !x.st && profile(x.p)), done = pages().filter(x => x.st === "done" && profile(x.p)).sort((a, b) => a.done < b.done ? 1 : -1).slice(0, 3);
   const by = {};
-  wait.forEach(x => { const k = x.p + "|" + x.subj; by[k] = (by[k] || 0) + 1; });
-  const rowsHTML = Object.keys(by).map(k => { const [pid, subj] = k.split("|"); return `<tr><td>${nameCell(profile(pid))}</td><td>${esc(SUBJ[subj] || subj)}</td><td class="num">${by[k]}</td></tr>`; });
+  wait.forEach(x => { const k = x.p + "|" + x.subj + "|" + pageKind(x); by[k] = (by[k] || 0) + 1; });
+  const rowsHTML = Object.keys(by).map(k => { const [pid, subj, kind] = k.split("|"); return `<tr><td>${nameCell(profile(pid))}</td><td>${esc(SUBJ[subj] || subj)}${kind !== "nb" ? ` <span class="small muted">· ${PAGE_KINDS[kind].n}</span>` : ""}</td><td class="num">${by[k]}</td></tr>`; });
   const foot = `${done.length ? `<p class="small faint">נכנסו לאחרונה: ${done.map(x => `${esc(profile(x.p).name)}, ${esc(SUBJ[x.subj] || x.subj)} (${x.n} שאלות)`).join(" · ")}</p>` : ""}
     ${FAM.pagesUrl ? `<a class="link" style="align-self:flex-start" href="${esc(FAM.pagesUrl)}" target="_blank" rel="noopener">לתיקייה ב־Drive</a>` : ""}`;
   // pages that wait are a card among what waits for him; with none, a fold at the foot of his Today (2026-12-01)
   if (!wait.length) return pfold("today.pages", `<b class="plabel">דפים מהמחברת</b><span class="pgist small muted">אין דפים שמחכים</span>`,
-    `<p class="small muted">כשאחת הבנות מצלמת דף מהמחברת (״דף״ במסך הבית שלה), הוא מופיע בראש המסך הזה ונשמר ב־Drive שלך.</p>${foot}`, false);
+    `<p class="small muted">כשאחת הבנות מצלמת דף מהמחברת, שיעורי בית או דף שקיבלה (בלשונית ״כיתה״ שלה), הוא מופיע בראש המסך הזה ונשמר ב־Drive שלך.</p>${foot}`, false);
   return `<section class="glass pad stack"><div class="row"><b class="plabel">דפים מהמחברת</b><span class="small muted">${wait.length} מחכים</span></div>
     ${table(["", "מקצוע", "דפים"], rowsHTML)}<p class="small">כדי שיהפכו לשאלות, אומרים ל־Claude: <b>״יש דפים חדשים מהמחברות״</b>.</p>
     ${foot}</section>`;
+}
+
+/* ---------- the class tab: what she shares of school (Avsha, 2026-12-01) ----------
+ * "right now they can add screenshots for tests but I want them to add homework or papers they received that will help
+ * us shape their questions accordingly and get a clearer idea of their current progress in each subject. the test
+ * additions and now homework sharing should have its own tab and easy access, maybe even offering growth points when
+ * done, I really think encouraging them to share with us as much as possible is the key for keeping the app relevant
+ * and synced to their currently learned subjects". (A notebook page could be sent since 2026-11-26, from a small
+ * button at the foot of her home screen: he had not seen it there, which is the case for a tab.) So her exams and
+ * everything she photographs are one tab: five large buttons (a notebook page, homework, a paper she was handed, an
+ * exam that is coming, an exam that came back), what waits for her there (a grade to enter), her exams, and what
+ * became of what she sent.
+ * What a photo is (PAGE_KINDS) is written at the head of the row's note, in words: the script of api 7 keeps a note
+ * as it comes, so nothing is pasted and the row reads right in the Sheet. An exam that came back and was never
+ * entered can be entered with its past date (the script always took any date; the form asked for today or later).
+ * Sharing is growth for her creature (PET.page a photo, the first PET.pages of a day; PET.exam an exam entered and
+ * PET.grade a grade, each once a day). Growth and not points: the board still counts only what she knew. */
+const PAGE_KINDS = {
+  nb: { n: "דף מהמחברת", tag: "", what: "מה שלמדתן בשיעור", ask: "צלמי דף מהמחברת: מה שלמדתן בשיעורים האחרונים.", hint: "למשל: שיעור על אחוזים",
+        d: '<path d="M7 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5v17M4.5 7.5H7M4.5 12H7M4.5 16.5H7M10.5 8.5h5M10.5 12h5"/>' },
+  hw: { n: "שיעורי בית", tag: "שיעורי בית", what: "מה שקיבלתן להכין", ask: "צלמי את שיעורי הבית: המשימה, וגם מה שכבר פתרת. ככה רואים מה כבר יושב ומה עוד לא.", hint: "למשל: עמוד 42, תרגילים 1 עד 6",
+        d: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3M12 20h8"/>' },
+  ws: { n: "דף שקיבלנו", tag: "דף עבודה", what: "דף עבודה, סיכום או חוברת", ask: "צלמי דף שקיבלתן מהמורה: דף עבודה, סיכום, עמוד מחוברת או רשימת נושאים למבחן.", hint: "למשל: דף חזרה למבחן",
+        d: '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4M9.5 12h6M9.5 15.5h6"/>' }
+};
+const pageKind = x => { const n = String((x || {}).note || ""); return Object.keys(PAGE_KINDS).find(k => PAGE_KINDS[k].tag && n.startsWith(PAGE_KINDS[k].tag)) || "nb"; };
+const pageNote = x => { const t = PAGE_KINDS[pageKind(x)].tag, n = String((x || {}).note || ""); return t ? n.slice(t.length).replace(/^[:\s]+/, "") : n; };
+/* What sharing gives her creature at the moment it is done: an exam entered (X), a grade (G), each once a day. (A
+ * page sent is read off the Pages rows by petCredit, D, so that another phone of hers counts it too.) The growth. */
+function petGive(p, ch) {
+  const pet = p && petOn() ? petOf(p.id) : null;
+  if (!pet || !PET_PTS[ch]) return 0;
+  pet.c = pet.c || {};
+  const have = String(pet.c[TODAY] || "");
+  if (have.includes(ch)) return 0;
+  pet.c[TODAY] = have + ch; petEarn(pet); petSave(p.id, pet);
+  return PET_PTS[ch];
+}
+/* said after something was shared: the thanks, and what it gave her creature */
+const sharedToast = (p, text, grew) => { const pet = grew > 0 && petOn() ? petOf(p.id) : null; toast(pet ? `${text} ⁦+${grew}⁩ ל${pet.n}` : text); };   // the number is kept left to right inside the Hebrew
+/* Her home screen's quiet line to the class tab, when she has sent nothing for a week. */
+function shareNudge(p) {
+  if (!canPage() || pages().some(x => x.p === p.id && x.d >= addDays(TODAY, -6))) return "";
+  const pet = petOn() ? petOf(p.id) : null;
+  return `<button type="button" class="glass shnudge" data-act="tab" data-to="share"><span class="shico">${TAB_ICON.share}</span>
+    <span class="stack"><b>מה למדתן השבוע?</b><span class="small muted">דף מהמחברת או שיעורי בית מכוונים את השאלות שלך${pet ? ` ומגדלים את ${esc(pet.n)}` : ""}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
+}
+const examRow = e => `<div class="exrow"><span class="exwhat">${emb(e.subj)}<span><b>${esc(SUBJ[e.subj] || e.subj)}</b><span class="small muted">${dateHe(e.date)}${e.note ? ` · ${esc(e.note)}` : ""}</span></span></span>
+  <span class="exend">${hasGrade(e) ? `<b class="big num">${+e.grade}</b>` : ""}${examChip(e)}${canGrade() ? `<button type="button" class="${hasGrade(e) ? "link" : "btn btn-ghost btn-sm"}" data-act="gradeOpen" data-p="${esc(e.p)}" data-date="${esc(e.date)}" data-subj="${esc(e.subj)}">${hasGrade(e) ? "לתקן" : "להזין ציון"}</button>` : ""}</span></div>`;
+function renderShare() {
+  petCredit(me());
+  const p = me(), pet = petOn() ? petOf(p.id) : null, have = pet ? String((pet.c || {})[TODAY] || "") : "";
+  const due = gradeDue(p), up = tests().filter(t => t.p === p.id && t.date >= TODAY).sort((a, b) => a.date < b.date ? -1 : 1), past = pastExams().filter(e => e.p === p.id).slice(0, 12);
+  const mine = pages().filter(x => x.p === p.id).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i), counted = new Set(pagesCounted(p.id).map(x => x.i));
+  // what a tile gives her creature today: the growth, with its face; a check once today's is taken
+  const gain = (ch, most) => { if (!pet) return ""; const used = [...have].filter(c => c === ch).length >= most;
+    return `<span class="shgain ${used ? "done" : ""}">${petPic(pet.k)}${used ? I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="2.6"') : `<bdi dir="ltr">+${PET_PTS[ch]}</bdi>`}</span>`; };
+  const tile = (act, attrs, d, name, what, g, wide) => `<button type="button" class="glass shtile ${wide ? "wide" : ""}" data-act="${act}" ${attrs}><span class="shico">${I(d)}</span><span class="stack"><b>${name}</b><span class="small muted">${what}</span></span>${g}</button>`;
+  const tiles = `<div class="shgrid">${canPage() ? Object.keys(PAGE_KINDS).map(k => tile("addPage", `data-k="${k}"`, PAGE_KINDS[k].d, PAGE_KINDS[k].n, PAGE_KINDS[k].what, gain("D", PET.pages))).join("") : ""}
+    ${tile("addTest", "", '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/><path d="M12 12.5v4.5M9.8 14.8h4.4"/>', "מבחן בדרך", "שבוע לפניו, השאלות ממנו", gain("X", 1))}
+    ${canGrade() ? tile("examBack", "", '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.3 14.2l2.1 2.1 3.6-4.1"/>', "מבחן שחזר", canProve() ? "הציון, וצילום של המבחן הבדוק" : "הציון שקיבלת", gain("G", 1), canPage()) : ""}</div>
+    <p class="small muted">בתוך יום־יומיים יהיו שאלות ממה ששלחת${pet ? `, וכל שיתוף מגדל את ${esc(pet.n)}` : ""}.</p>`;
+  const wait = due.map(t => `<section class="glass pad stack"><div class="row"><b class="fixname">איך היה המבחן ב${esc(SUBJ[t.subj] || t.subj)}?</b><span class="small muted">${dateHe(t.date)}</span></div>
+    <p class="small muted">כשמגיע הציון מזינים אותו כאן.${canProve() ? ` עם צילום של המבחן הבדוק, ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min} שווים אסימון.` : ""}</p>
+    <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-aura" data-act="gradeOpen" data-p="${esc(t.p)}" data-date="${esc(t.date)}" data-subj="${esc(t.subj)}">להזין ציון</button>
+      <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("");
+  const exams = `<section class="glass pad stack"><div class="row"><b class="plabel">בקרוב</b><button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button></div>
+      ${up.length ? up.map(t => `<div class="trow"><span>${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` · ${esc(t.note)}` : ""}</span><span class="muted">${DAYS_FULL[parseYmd(t.date).getDay()]} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}</span>${delTest(t)}</div>`).join("")
+        : `<p class="small muted">אין מבחן ברשימה. יש מבחן בקרוב? שבוע לפניו, רוב השאלות יהיו מהמקצוע שלו.</p>`}</section>
+    ${past.length ? `<section class="glass pad stack"><div class="row"><b class="plabel">מבחנים שעברו</b>${canProve() ? `<span class="small muted" style="display:inline-flex;align-items:center;gap:8px">מעל ${EXAMTOK.min} ${examDots(p.id)}</span>` : ""}</div>
+      ${past.slice(0, 3).map(examRow).join("")}${past.length > 3 ? pmore("share.past", `עוד ${past.length - 3} מבחנים`, past.slice(3).map(examRow).join("")) : ""}
+      ${canProve() ? `<p class="small faint">כל ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min} שווים אסימון: מזינים את הציון, מצרפים צילום של המבחן הבדוק, ואבא מאשר.</p>` : ""}</section>` : ""}`;
+  const pageRow = x => `<div class="trow pgrow"><span><b>${PAGE_KINDS[pageKind(x)].n}</b> · ${esc(SUBJ[x.subj] || x.subj)}${pageNote(x) ? ` · ${esc(pageNote(x))}` : ""}</span><span class="muted">${+x.d.slice(8)}.${+x.d.slice(5, 7)}</span>${pageChip(x, counted.has(x.i))}</div>`;
+  const shared = !canPage() ? "" : `<section class="glass pad stack">${mine.length ? mine.slice(0, 4).map(pageRow).join("") + (mine.length > 4 ? pmore("share.pages", `עוד ${mine.length - 4}`, mine.slice(4, 30).map(pageRow).join("")) : "")
+      : `<p class="small muted">עוד לא שיתפת כלום. צילום אחד מספיק כדי להתחיל.</p>`}
+    ${pmore("share.how", "מי רואה, ומה זה נותן", `<ul class="shhow"><li>הצילומים נשמרים אצל אבא. רואים אותם רק הוא ומי שכותב איתו את השאלות.</li>
+      <li>דף שנהפך לשאלות שווה ${POINTS.page} נקודות בטבלה, עד ${PAGE.week} בשבוע.</li>${pet ? `
+      <li>כל צילום מגדל את ${esc(pet.n)} ב־<bdi dir="ltr">${PET.page}</bdi> (עד ${PET.pages} ביום), מבחן שהוספת ב־<bdi dir="ltr">${PET.exam}</bdi> וציון ב־<bdi dir="ltr">${PET.grade}</bdi>.</li>` : ""}${canProve() ? `
+      <li>${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min}, עם צילום ואישור של אבא, שווים אסימון.</li>` : ""}</ul>`)}</section>`;
+  return gpage(ghead("מהכיתה", "מה שאת משתפת מכוון את השאלות שלך למה שלומדים עכשיו"), [
+    psec("share", "לשתף", "מה לומדים עכשיו?", tiles),
+    psec("call", "מחכה לך", "מחכה לך", wait, "", due.length),
+    psec("exams", "מבחנים", "המבחנים שלך", exams),
+    psec("shared", "ששיתפתי", "מה ששיתפתי", shared, mine.length ? `<span class="small muted num">${mine.length}</span>` : "")]);
+}
+/* "An exam that came back": the exams of hers that have passed and have no grade, to pick from, and the way to enter
+ * one that was never on the list. */
+function examBackSheet() {
+  const p = me(), open = pastExams().filter(e => e.p === p.id && !hasGrade(e) && daysBetween(e.date, TODAY) <= 2 * GRADE.days).slice(0, 5);
+  if (!open.length) { testSheet(null, null, true); return; }
+  sheet(`<h3>מבחן שחזר</h3><p class="small muted">איזה מבחן חזר? מזינים את הציון${canProve() ? " ומצרפים צילום של המבחן הבדוק" : ""}.</p>
+    ${open.map(e => `<button type="button" class="glass exrow" data-act="gradeOpen" data-p="${esc(e.p)}" data-date="${esc(e.date)}" data-subj="${esc(e.subj)}"><span class="exwhat">${emb(e.subj)}<span><b>${esc(SUBJ[e.subj] || e.subj)}</b><span class="small muted">${dateHe(e.date)}${e.note ? ` · ${esc(e.note)}` : ""}</span></span></span><span class="chev" aria-hidden="true">‹</span></button>`).join("")}
+    <button type="button" class="btn btn-ghost wide" data-act="addTest" data-past="1">מבחן אחר, שלא ברשימה</button>`);
 }
 
 /* ---------- how fast she answers (Avsha, 2026-11-14) ----------
@@ -1470,7 +1557,7 @@ function auraStart() {
     if (!GLA.gl) return;
     requestAnimationFrame(frame);
     odd = !odd;
-    if (document.hidden || odd) return;
+    if (document.hidden || odd || GLA.off) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     // A phone that cannot keep up (under 20 frames a second over its first 60) gets a smaller picture, and if that
     // is still too much, the drifting discs it had before.
@@ -1761,6 +1848,7 @@ const pic = (rel, cls) => `<img class="${cls || ""}" data-pic src="${ART}${rel}"
 document.addEventListener("error", e => {
   const t = e.target;
   if (!t || t.tagName !== "IMG" || t.dataset.pic == null) return;
+  if (t.classList.contains("world-img")) { const w = t.closest(".world"), scr = t.closest(".petscr"); if (w) w.remove(); worldMark(scr); return; }   // a world whose painting did not come: the aura, as before
   const par = t.parentNode; t.remove(); if (par && par.classList) par.classList.remove("pic");
 }, true);
 const emb = subj => SUBJ[subj] ? pic(`em/${subj}.webp`, "emb") : "";
@@ -1975,8 +2063,10 @@ const PET_KINDS = { fox: "שועל", dragon: "דרקון", axolotl: "אקסול�
 const PET_LIVE = !(window.FQ_TEST && window.FQ_TEST.petOff);
 const petOn = () => PET_LIVE || !LIVE || !!SANDBOX;
 const petReview = () => LIVE && !!SANDBOX && !PET_LIVE;
-const PET = { per: 5, max: 7, care: 3, five: 5, perfect: 3, lesson: 6, practice: 2, rounds: 2, wish: 4, heart: 2, first: 100, step: 30, keep: 45, name: 16, fps: 12 };
-const PET_PTS = { e: PET.care, p: PET.care, w: PET.care, k: PET.care, s: PET.care, F: PET.five, P: PET.perfect, L: PET.lesson, R: PET.practice, W: PET.wish, h: PET.heart };
+const PET = { per: 5, max: 7, care: 3, five: 5, perfect: 3, lesson: 6, practice: 2, rounds: 2, wish: 4, heart: 2, first: 100, step: 30, keep: 45, name: 16, fps: 12,
+  page: 4, pages: 2, exam: 3, grade: 4 };   // what she shares of school (2026-12-01): a photo (D, the first two of a day), an exam entered (X), a grade (G)
+const PET_PTS = { e: PET.care, p: PET.care, w: PET.care, k: PET.care, s: PET.care, F: PET.five, P: PET.perfect, L: PET.lesson, R: PET.practice, W: PET.wish, h: PET.heart,
+  D: PET.page, X: PET.exam, G: PET.grade };
 /* The frames of each motion's sheet, eight a row, the same for every creature (tools/spin/pets.py prints them). */
 const PET_CLIPS = { rest: 1, blink: 1, smile: 1, look: 48, hop: 23, eat: 48, play: 67, wash: 54, sit: 30, asleep: 1, abed: 1, stroll: 24, flip: 26 };
 /* A layer's frame is larger than the creature's by these shares of it: on each side, and above. */
@@ -2019,28 +2109,40 @@ const PET_WEAR = {
 };
 /* The milestones, in the order she is likely to reach them; `of` gives how far she is, [has, needs]. `sis`: one that
  * needs sisters ("shared": and the Sheet carrying creatures, for the gifts). */
+/* `bg`: a milestone whose choice is a world for it to live in (PET_WORLDS) and not a thing to wear (2026-12-01). Two
+ * of the four are for what she shares of school, which is what he most wants more of. Fewer than the worlds there
+ * are, as with the things: the first is her pick of five everyday worlds, then three choices among the four left, and
+ * two among the three special ones. */
 const PET_MILES = [
-  { k: "lv2",    tier: 1, how: "להגיע לרמה 2", of: x => [x.lv, 2] },
-  { k: "gifts",  tier: 1, how: "לשלוח 5 מתנות לחיות של האחיות", of: x => [x.sent, 5], sis: "shared" },
-  { k: "five5",  tier: 1, how: "5 ימים של חמש השאלות", of: x => [x.F, 5] },
-  { k: "perf3",  tier: 1, how: "3 ימים מושלמים", of: x => [x.P, 3] },
-  { k: "prac8",  tier: 1, how: "8 סבבי תרגול", of: x => [x.R, 8] },
-  { k: "care60", tier: 1, how: "60 טיפולים", of: x => [x.care, 60] },
-  { k: "lv4",    tier: 2, how: "להגיע לרמה 4", of: x => [x.lv, 4] },
-  { k: "sis",    tier: 2, how: "שבוע מלא של כל האחיות", of: x => [x.sis, 1], sis: "any" },
-  { k: "lv7",    tier: 2, how: "להגיע לרמה 7", of: x => [x.lv, 7] }
+  { k: "lv2",     tier: 1, how: "להגיע לרמה 2", of: x => [x.lv, 2] },
+  { k: "share3",  tier: 1, bg: 1, how: "לשתף 3 צילומים מהכיתה", of: x => [x.D, 3], page: 1 },
+  { k: "gifts",   tier: 1, how: "לשלוח 5 מתנות לחיות של האחיות", of: x => [x.sent, 5], sis: "shared" },
+  { k: "five5",   tier: 1, how: "5 ימים של חמש השאלות", of: x => [x.F, 5] },
+  { k: "perf3",   tier: 1, how: "3 ימים מושלמים", of: x => [x.P, 3] },
+  { k: "lv3",     tier: 1, bg: 1, how: "להגיע לרמה 3", of: x => [x.lv, 3] },
+  { k: "prac8",   tier: 1, how: "8 סבבי תרגול", of: x => [x.R, 8] },
+  { k: "care60",  tier: 1, how: "60 טיפולים", of: x => [x.care, 60] },
+  { k: "lv4",     tier: 2, how: "להגיע לרמה 4", of: x => [x.lv, 4] },
+  { k: "lv5",     tier: 1, bg: 1, how: "להגיע לרמה 5", of: x => [x.lv, 5] },
+  { k: "sis",     tier: 2, how: "שבוע מלא של כל האחיות", of: x => [x.sis, 1], sis: "any" },
+  { k: "share10", tier: 2, bg: 1, how: "לשתף 10 צילומים מהכיתה", of: x => [x.D, 10], page: 1 },
+  { k: "lv6",     tier: 2, bg: 1, how: "להגיע לרמה 6", of: x => [x.lv, 6] },
+  { k: "lv7",     tier: 2, how: "להגיע לרמה 7", of: x => [x.lv, 7] }
 ];
 const petItems = () => Object.keys(PET_WEAR);
-/* an only child has no sisters to send gifts to or to share a week with; and gifts need the Sheet to carry creatures */
-const petMiles = () => PET_MILES.filter(m => !m.sis || (!!FAM && FAM.profiles.length > 1 && (m.sis !== "shared" || petShared())));
-/* the choices that wait: milestones reached whose thing she has not yet chosen */
-const petPending = pet => petItems().some(k => !(pet.o || {})[k]) ? petMiles().filter(m => (pet.m || {})[m.k] && !(pet.pm || {})[m.k]) : [];
-/* What a milestone offers her: up to three things of its tier that she does not have (of any tier, if that tier is
- * all hers), in an order drawn once for the girl and the milestone, so it is the same each time she looks. */
+/* an only child has no sisters to send gifts to or to share a week with; and gifts need the Sheet to carry creatures.
+ * A world's milestone is there once worlds are, and one for sharing where she can share. */
+const petMiles = () => PET_MILES.filter(m => (!m.sis || (!!FAM && FAM.profiles.length > 1 && (m.sis !== "shared" || petShared()))) && (!m.bg || worldKeys().length > 0) && (!m.page || canPage()));
+/* the choices that wait: milestones reached whose thing, or world, she has not yet chosen (while one is left to choose) */
+const petPending = pet => { const things = petItems().some(k => !(pet.o || {})[k]), worlds = worldKeys().some(k => !(pet.bo || {})[k]);
+  return petMiles().filter(m => (pet.m || {})[m.k] && !(pet.pm || {})[m.k] && (m.bg ? worlds : things)); };
+/* What a milestone offers her: up to three things (or worlds) of its tier that she does not have (of any tier, if that
+ * tier is all hers), in an order drawn once for the girl and the milestone, so it is the same each time she looks. */
 function petOptions(pet, pid, mile) {
-  const free = petItems().filter(k => !(pet.o || {})[k]), tier = free.filter(k => PET_WEAR[k].tier === mile.tier), pool = tier.length ? tier : free;
+  const all = mile.bg ? worldKeys() : petItems(), has = (mile.bg ? pet.bo : pet.o) || {}, T = mile.bg ? PET_WORLDS : PET_WEAR;
+  const free = all.filter(k => !has[k]), tier = free.filter(k => T[k].tier === mile.tier), pool = tier.length ? tier : free;
   const r = rng(hash(pid + "|" + mile.k)), key = {};
-  petItems().forEach(k => { key[k] = r(); });   // one draw an item, whatever she owns: the order holds as her wardrobe fills
+  all.forEach(k => { key[k] = r(); });   // one draw an item, whatever she owns: the order holds as her wardrobe fills
   return pool.sort((a, b) => key[a] - key[b]).slice(0, 3);
 }
 /* What a sister can leave a creature: one a day, her pick of three. It is growth all the same; what differs is what
@@ -2087,7 +2189,7 @@ const petGrowth = pet => (+pet.g0 || 0) + Object.values(pet.c || {}).reduce((t, 
 function petLevel(g) { let lv = 1, need = PET.first; while (g >= need) { g -= need; lv++; need = PET.first + PET.step * (lv - 1); } return { lv, have: g, need }; }
 /* How many times it was given something, over all its days: the letters still held by day and the folded ones (t). */
 const petCount = (pet, chars) => [...chars].reduce((t, ch) => t + (+((pet.t || {})[ch]) || 0), 0) + Object.values(pet.c || {}).reduce((t, s) => t + [...String(s)].filter(ch => chars.includes(ch)).length, 0);
-const petTally = pet => ({ lv: petLevel(petGrowth(pet)).lv, F: petCount(pet, "F"), P: petCount(pet, "P"), R: petCount(pet, "R"), W: petCount(pet, "W"), care: petCount(pet, "epwks"), sent: +pet.hs || 0, sis: pet.sw ? 1 : 0 });
+const petTally = pet => ({ lv: petLevel(petGrowth(pet)).lv, F: petCount(pet, "F"), P: petCount(pet, "P"), R: petCount(pet, "R"), W: petCount(pet, "W"), D: petCount(pet, "D"), care: petCount(pet, "epwks"), sent: +pet.hs || 0, sis: pet.sw ? 1 : 0 });
 /* Has there been a week, since the day it was chosen, in which every sister played five days. */
 function petSisWeek(d0) {
   const girls = FAM ? FAM.profiles : [];
@@ -2103,7 +2205,7 @@ function petEarn(pet) {
   const x = petTally(pet), fresh = [];
   pet.o = pet.o || {}; pet.pm = pet.pm || {};
   if (!pet.m) { pet.m = {}; const had = Object.keys(pet.o); let i = 0;
-    petMiles().forEach(m => { const [h, n] = m.of(x); if (h >= n) { pet.m[m.k] = TODAY; if (i < had.length) pet.pm[m.k] = had[i++]; else fresh.push(m.k); } }); }
+    petMiles().forEach(m => { const [h, n] = m.of(x); if (h >= n) { pet.m[m.k] = TODAY; if (!m.bg && i < had.length) pet.pm[m.k] = had[i++]; else fresh.push(m.k); } }); }
   else petMiles().forEach(m => { if (pet.m[m.k]) return; const [h, n] = m.of(x); if (h >= n) { pet.m[m.k] = TODAY; fresh.push(m.k); } });
   if (fresh.length) pet.nw = (pet.nw || []).concat(fresh);
   return fresh;
@@ -2113,7 +2215,8 @@ function petTake(pid, mileKey, item) {
   const pet = petOf(pid), mile = PET_MILES.find(m => m.k === mileKey);
   if (!pet || !mile || !(pet.m || {})[mileKey] || (pet.pm || {})[mileKey] || !petOptions(pet, pid, mile).includes(item)) return false;
   pet.o = pet.o || {}; pet.pm = pet.pm || {}; pet.w = pet.w || {};
-  pet.o[item] = TODAY; pet.pm[mileKey] = item; pet.w[PET_WEAR[item].slot] = item; pet.wv = Date.now();
+  if (mile.bg) { pet.bo = pet.bo || {}; pet.bo[item] = TODAY; pet.b = item; pet.bv = Date.now(); pet.pm[mileKey] = item; }   // a world: hers, and it moves in
+  else { pet.o[item] = TODAY; pet.pm[mileKey] = item; pet.w[PET_WEAR[item].slot] = item; pet.wv = Date.now(); }
   pet.nw = (pet.nw || []).filter(k => k !== mileKey);
   petSave(pid, pet);
   return true;
@@ -2146,7 +2249,7 @@ function petWish(p) {
 function petCredit(p) {
   const pet = petOf(p.id);
   if (!pet) return 0;
-  const all = rows().filter(r => r.p === p.id), was = petGrowth(pet), sisters = petShared() ? petSisters(p) : [];
+  const all = rows().filter(r => r.p === p.id), was = petGrowth(pet), sisters = petShared() ? petSisters(p) : [], sent = canPage() ? pages().filter(x => x.p === p.id) : [];
   let changed = false;
   pet.c = pet.c || {};
   for (let i = 0; i <= 10; i++) {
@@ -2159,6 +2262,7 @@ function petCredit(p) {
     if (day.filter(r => r.r === 3).length >= FIX.n && !have.includes("L")) add += "L";
     add += "R".repeat(Math.max(0, Math.min(PET.rounds, Math.floor(day.filter(r => r.r === 2).length / PRACTICE.n)) - [...have].filter(ch => ch === "R").length));
     if (d === TODAY && !have.includes("W") && petWish(p).done) add += "W";
+    add += "D".repeat(Math.max(0, Math.min(PET.pages, sent.filter(x => x.d === d).length) - [...have].filter(ch => ch === "D").length));   // what she photographed of school that day
     const known = (pet.hf || {})[d] || [], gifts = sisters.map(s => ({ id: s.p.id, g: s.pet && ((s.pet.h || {})[p.id] || []).find(x => String(x).slice(0, 10) === d) })).filter(x => x.g && !known.includes(x.id));
     if (gifts.length) { add += "h".repeat(gifts.length); pet.hf = pet.hf || {}; pet.hf[d] = known.concat(gifts.map(x => x.id)); pet.hn = (pet.hn || []).concat(gifts.map(x => x.id + ":" + petGiftOf(x.g))); }
     if (add) { pet.c[d] = have + add; changed = true; }
@@ -2178,7 +2282,7 @@ function petSave(pid, pet) { pet.v = Date.now(); L.pet[pid] = pet; save(); petSe
 const canPetSync = () => LIVE && PET_LIVE && !SANDBOX && !!FAM && (FAM.api | 0) >= 9;
 /* what of a creature the Sheet keeps, in one fixed order, to tell whether two copies say the same */
 const petCanon = x => { const sorted = o => Array.isArray(o) ? o.map(sorted) : o && typeof o === "object" ? Object.keys(o).sort().reduce((a, k) => (a[k] = sorted(o[k]), a), {}) : o;
-  return JSON.stringify(sorted([x.k, x.n, x.d, +x.g0 || 0, x.c || {}, x.t || {}, x.o || {}, x.w || {}, +x.wv || 0, x.h || {}, +x.hs || 0, x.hf || {}, x.sw ? 1 : 0, x.m || {}, x.pm || {}])); };
+  return JSON.stringify(sorted([x.k, x.n, x.d, +x.g0 || 0, x.c || {}, x.t || {}, x.o || {}, x.w || {}, +x.wv || 0, x.h || {}, +x.hs || 0, x.hf || {}, x.sw ? 1 : 0, x.m || {}, x.pm || {}, x.b || "", x.bo || {}, +x.bv || 0])); };
 function petSync() {
   const p = me();
   if (!p || !canPetSync()) return;
@@ -2206,6 +2310,8 @@ function petSync() {
   const dressed = (+older.wv || 0) > (+newer.wv || 0) ? older : newer; out.w = Object.assign({}, dressed.w || {}); out.wv = +dressed.wv || 0;   // what it wears: as it was last dressed
   out.h = both("h", lists); out.hf = both("hf", lists); out.hs = Math.max(+newer.hs || 0, +older.hs || 0); out.sw = newer.sw || older.sw ? 1 : 0;
   if (newer.m || older.m) { out.m = both("m", (a, b) => a < b ? a : b); out.pm = both("pm", a => a); }   // a milestone is reached once; its choice is the newer copy's
+  if (newer.bo || older.bo) { out.bo = both("bo", (a, b) => a < b ? a : b);   // her worlds: every one either phone has; the one it is in is where she last moved it
+    const housed = (+older.bv || 0) > (+newer.bv || 0) ? older : newer, here = housed.b || newer.b || older.b; if (here) out.b = here; out.bv = +housed.bv || 0; }
   const same = petCanon(out) === petCanon(far);
   out.v = same ? far.v : Date.now(); out.sent = same ? far.v : 0; out.s = near.s; out.hn = near.hn;
   out.nw = near.nw || [];
@@ -2232,7 +2338,8 @@ function petDemo() {
   if (review) L.petSandDay = TODAY; else L.petDemo = 1;
   const looks = [{ k: "dragon", n: "אש", g0: 262, w: { head: "wizard", neck: "bow" }, o: { bow: 1, beanie: 1, wizard: 1 } }, { k: "bunny", n: "שלג", g0: 131, w: { face: "glasses", head: "flowers" }, o: { bow: 1, glasses: 1, flowers: 1 } }];
   FAM.profiles.filter(q => q.id !== p.id && !store[q.id]).slice(0, looks.length).forEach((q, i) => { const x = looks[i];
-    store[q.id] = { k: x.k, n: x.n, d: addDays(TODAY, -14), g0: x.g0, c: {}, w: x.w, o: Object.fromEntries(Object.keys(x.o).map(k => [k, addDays(TODAY, -3)])), h: i ? {} : { [p.id]: [TODAY + ":t"] }, v: 1, demo: 1 }; });
+    const home = worldKeys()[(i * 3 + 1) % Math.max(1, worldKeys().length)];   // a made-up creature lives somewhere too
+    store[q.id] = Object.assign({ k: x.k, n: x.n, d: addDays(TODAY, -14), g0: x.g0, c: {}, w: x.w, o: Object.fromEntries(Object.keys(x.o).map(k => [k, addDays(TODAY, -3)])), h: i ? {} : { [p.id]: [TODAY + ":t"] }, v: 1, demo: 1 }, home ? { b: home, bo: { [home]: addDays(TODAY, -3) } } : {}); });
   save();
 }
 
@@ -2421,17 +2528,11 @@ const petFit = (stage, kind, worn, lv) => { if (stage) stage.style.setProperty("
  * Until she has played, the invitation's button is the quiet kind: the day's own Start is the screen's one loud
  * button (the design review of 2026-11-27). */
 function petCard(p) {
-  if (!petOn()) return "";
-  const pet = petOf(p.id);
-  if (!pet) return `<section class="glass pad stack petcard new"><div class="petfaces" aria-hidden="true">${["fox", "axolotl", "spirit", "bunny"].map(k => petPic(k)).join("")}</div>
+  if (!petOn() || petOf(p.id)) return "";   // once she has one it is a tab of its own (2026-12-01), with a dot on it when something waits there
+  return `<section class="glass pad stack petcard new"><div class="petfaces" aria-hidden="true">${["fox", "axolotl", "spirit", "bunny"].map(k => petPic(k)).join("")}</div>
     <span class="eyebrow">New</span><b class="fixname">חיה משלך</b>
     <p class="small muted">בוחרים חיה, נותנים לה שם ומטפלים בה. כל יום של שאלות נותן לה טיפולים, והיא גדלה יחד איתך.</p>
     <button type="button" class="btn ${playedOn(p.id, TODAY) ? "btn-aura" : "btn-ghost"} wide" data-act="petOpen">לבחור חיה</button></section>`;
-  const g = petLevel(petGrowth(pet)), care = petCare(p.id), fresh = petPending(pet).length, gifts = (pet.hn || []).length;
-  const line = fresh ? "בחירה חדשה מחכה" : gifts ? "מתנה מאחות מחכה" : !care.played ? "חמש השאלות של היום נותנות טיפולים" : care.left ? (care.left === 1 ? "טיפול אחד מחכה" : `${care.left} טיפולים מחכים`) : "כל הטיפולים של היום ניתנו";
-  return `<button type="button" class="glass petcard has ${care.left || fresh || gifts ? "due" : ""}" data-act="petOpen">${petPic(pet.k, petWorn(pet))}
-    <span class="stack"><span class="row"><b class="petname">${esc(pet.n)}</b><span class="small muted">רמה <b class="num" style="color:var(--text)">${g.lv}</b></span></span>
-      <span class="bar"><i style="width:${Math.min(100, g.have / g.need * 100)}%"></i></span><span class="small ${care.left || fresh || gifts ? "" : "muted"}">${line}</span></span></button>`;
 }
 /* The creature's screen. With no creature yet it is the choice: the six, one of them alive, and a name. */
 let PETUI = null;
@@ -2442,6 +2543,11 @@ function openPet() {
   const pet = petOf(p.id);
   if (!pet) { renderPetPick("fox"); return; }
   petCredit(p);
+  const T = window.FQ_TEST;   // a walk's creature is housed without the choice (FQ_TEST.world), as petLive is set for a walk
+  if (T && T.world && worldDue(pet) && PET_WORLDS[T.world]) { pet.bo = { [T.world]: TODAY }; pet.b = T.world; pet.bv = 1; save(); }
+  // her first world is still to choose: its choice opens by itself, once a day (its card stays on her creature's screen)
+  L.worldAsked = L.worldAsked || {};
+  if (worldDue(pet) && L.worldAsked[p.id] !== TODAY) { L.worldAsked[p.id] = TODAY; save(); renderWorlds("first"); return; }
   const g = petGrowth(pet), seen = pet.s == null ? g : Math.min(g, +pet.s || 0), wasLv = petLevel(seen).lv;
   pet.s = g; save();
   renderPet();
@@ -2468,7 +2574,7 @@ function renderPetPick(kind) {
   sndWarm(["adopt"]);
   const typed = ($("#petname", layer) || {}).value || "";
   layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="בחירת חיה"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">
-    <div class="row"><span class="eyebrow">Your creature</span><button type="button" class="round" data-act="closeQuiz" aria-label="סגירה">${ICON.close}</button></div>
+    <div class="row"><span class="eyebrow">Your creature</span><button type="button" class="round" data-act="closeQuiz" data-to="home" aria-label="סגירה">${ICON.close}</button></div>
     <h2 class="display" style="font-size:44px">איזו חיה תהיה שלך?</h2>
     <div class="petstage pick"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
     <div class="petopts">${Object.keys(PET_KINDS).map(k => `<button type="button" class="petopt" data-act="petPick" data-k="${k}" aria-pressed="${k === kind}">${petPic(k)}<span>${PET_KINDS[k]}</span></button>`).join("")}</div>
@@ -2501,7 +2607,7 @@ function petGiftCard(pet) {
   const wait = petPending(pet);
   if (!wait.length) return "";
   return `<button type="button" class="glass petgift" data-act="petChoose" data-m="${wait[0].k}">${I('<path d="M4 11h16v9H4z"/><path d="M3 7.5h18V11H3z"/><path d="M12 7.5V20"/><path d="M12 7.5c-1.5-3-5-3.5-5-1.2 0 1.4 2.5 1.2 5 1.2zM12 7.5c1.5-3 5-3.5 5-1.2 0 1.4-2.5 1.2-5 1.2z"/>')}
-    <span class="stack"><b>${wait.length > 1 ? `${wait.length} בחירות מחכות ל${esc(pet.n)}` : `בחירה חדשה ל${esc(pet.n)}`}</b><span class="small">${wait[0].how}: בוחרים פריט אחד</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
+    <span class="stack"><b>${wait.length > 1 ? `${wait.length} בחירות מחכות ל${esc(pet.n)}` : `בחירה חדשה ל${esc(pet.n)}`}</b><span class="small">${wait[0].how}: בוחרים ${wait[0].bg ? "עולם אחד" : "פריט אחד"}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
 }
 const petGiftShow = pet => { const box = $("#petgiftbox", layer), ln = $("#petwardline", layer); if (box) box.innerHTML = petGiftCard(pet); if (ln) ln.innerHTML = petWardLine(pet); };
 /* Today's care in words, beside its hearts (which say it by their look alone). */
@@ -2526,9 +2632,9 @@ function renderPet(fresh) {
   const hearts = Array.from({ length: Math.max(care.max, 1) }, (_, i) => `<svg viewBox="0 0 24 24" fill="currentColor" class="${i < care.left ? "" : "off"}" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.5a4.8 4.8 0 0 1 9 2.3c0 3.2-2 6.7-9 11.7z"/></svg>`).join("");
   const act = (k, label, d) => `<button type="button" class="petact" data-act="petAct" data-k="${k}" ${(k === "s" ? (!asleep && !have.includes("s") && !care.left) : (asleep || !care.left)) ? "disabled" : ""}>${I(d)}<span>${label}</span></button>`;
   const task = (done, label, pts, extra) => `<div class="pettask ${done ? "done" : ""}"><span class="ck">${I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"')}</span><span>${label}</span>${extra || ""}<small dir="ltr">+${pts}</small></div>`;
-  const rounds = [...have].filter(ch => ch === "R").length;
-  layer.innerHTML = `<div class="quiz petscr ${asleep ? "night" : ""}" role="dialog" aria-modal="true" aria-label="${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">
-    <div class="row"><span class="petbtns"><button type="button" class="round" data-act="closeQuiz" aria-label="סגירה">${ICON.close}</button>${sndHas("pet_theme") && L.sound ? `<button type="button" class="round petmusic ${L.petMusic === false ? "off" : ""}" data-act="petMusic" aria-label="מוזיקה" aria-pressed="${L.petMusic !== false}">${I('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>')}</button>` : ""}</span>
+  const rounds = [...have].filter(ch => ch === "R").length, shares = [...have].filter(ch => ch === "D").length;
+  layer.innerHTML = `<div class="quiz petscr ${asleep ? "night" : ""}" role="dialog" aria-modal="true" aria-label="${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${worldHTML(worldOf(pet))}
+    <div class="row"><span class="petbtns">${view === "pet" ? "" : `<button type="button" class="round" data-act="closeQuiz" aria-label="סגירה">${ICON.close}</button>`}${sndHas("pet_theme") && L.sound ? `<button type="button" class="round petmusic ${L.petMusic === false ? "off" : ""}" data-act="petMusic" aria-label="מוזיקה" aria-pressed="${L.petMusic !== false}">${I('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>')}</button>` : ""}</span>
       <button type="button" class="petnamepill" data-act="petRename" aria-label="שינוי השם">${esc(pet.n)} ${I('<path d="M4 20l1-4L16 5l3 3L8 19z"/>')}</button><span class="petlv"><span class="eyebrow">רמה</span> <b class="num" id="petlv">${g.lv}</b></span></div>
     <div id="petrename" hidden><div class="row" style="flex-wrap:nowrap"><input id="petname" maxlength="${PET.name}" autocomplete="off" enterkeyhint="done" value="${esc(pet.n)}"><button type="button" class="btn btn-primary btn-sm" data-act="petRenameSave">שמירה</button></div></div>
     <div class="petstage" id="petstage" style="--grow:${petGrowCss(g.lv)};--rise:${petRise(pet.k, worn, g.lv)}"><div class="petfloor"></div>
@@ -2537,12 +2643,13 @@ function renderPet(fresh) {
       <div class="petzzz" dir="ltr" aria-hidden="true"><span>z</span><span>z</span><span>z</span></div><div class="petgain" id="petgain" dir="ltr" aria-hidden="true"></div></div>
     <div class="petgrow"><div class="bar"><i id="petbar" style="width:${Math.min(100, g.have / g.need * 100)}%"></i></div>
       <div class="row small muted"><span><b class="num" id="petgp" dir="ltr" style="color:var(--text)">${g.have} / ${g.need}</b> נקודות גדילה</span><span id="petleft">עוד ${g.need - g.have} לרמה ${g.lv + 1}</span></div></div>
-    <div id="petgiftbox">${petGiftCard(pet)}</div>
+    <div id="petgiftbox">${petGiftCard(pet)}</div>${worldDue(pet) ? worldCard(pet) : ""}
     <div class="row petcare"><span><span class="eyebrow">Today's care</span><br><span class="small muted" id="petcareline">${petCareLine(care)}</span></span><span class="pethearts" id="pethearts" aria-hidden="true">${care.played ? hearts : ""}</span></div>
     ${care.played ? "" : `<button type="button" class="btn btn-aura wide" data-act="start" ${waitAttr()}>${waiting() ? WAIT_TEXT : "לשאלות של היום"}</button>`}
     <div class="petacts">${act("e", "האכלה", '<path d="M12 7c-4-3-8 0-7 5s4 8 7 7c3 1 6-2 7-7s-3-8-7-5z"/><path d="M12 7c0-2 1-3.5 3-4"/>')}${act("p", "משחק", '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>')}${act("w", "רחצה", '<circle cx="9" cy="14" r="5"/><circle cx="16.5" cy="8" r="3"/><circle cx="18" cy="16.5" r="1.6"/>')}${act("k", "טיול", '<path d="M7 20c1.5-1 2-3 2-5 0-2-2-2.5-2-5a3 3 0 0 1 6 0c0 2-1 3-1 5s1 4 3 5"/><path d="M15.5 9.5a2 2 0 1 1 3 2.5"/>')}${act("s", asleep ? "להעיר" : "שינה", '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')}</div>
     <button type="button" class="glass petward" data-act="petWardrobe">${I('<path d="M12 8.5V7.4a2 2 0 1 0-2-2"/><path d="M12 8.5 3.6 15a1.5 1.5 0 0 0 .9 2.7h15a1.5 1.5 0 0 0 .9-2.7z"/>')}
       <span class="stack"><b>הארון של ${esc(pet.n)}</b><span class="small muted" id="petwardline">${petWardLine(pet)}</span></span><span class="chev" aria-hidden="true">‹</span></button>
+    ${worldDue(pet) ? "" : worldCard(pet)}
     <section class="glass pad petwish ${w.done ? "done" : ""}"><div class="row"><span class="eyebrow">Wish of the day</span><span class="chip ${w.done ? "good" : ""}"><bdi dir="ltr">+${PET.wish}</bdi></span></div>
       <div class="row" style="flex-wrap:nowrap;justify-content:flex-start">${fx ? emb(subjOf(w.pool)) : ""}<b>ל${esc(pet.n)} מתחשק: ${wishText}</b></div>
       ${w.done ? `<p class="small muted">המשאלה של היום התגשמה.</p>` : w.kind === "five" && !care.played ? `<p class="small muted">הכפתור שלמעלה מגשים אותה.</p>` : canGo ? `<button type="button" class="btn btn-ghost wide" data-act="${wishAct}" ${waitAttr()}>${waiting() ? WAIT_TEXT : "להגשים"}</button>` : `<p class="small muted">${w.kind === "practice" ? "אחרי חמש השאלות של היום אפשר לתרגל." : "מחכה במסך הבית."}</p>`}</section>
@@ -2551,13 +2658,14 @@ function renderPet(fresh) {
       ${task(have.includes("F"), "חמש השאלות של היום", PET.five)}${task(have.includes("P"), "יום מושלם, חמש מחמש", PET.perfect)}
       ${fx || have.includes("L") ? task(have.includes("L"), "החיזוק של היום", PET.lesson) : ""}${task(rounds >= PET.rounds, "סבב תרגול", PET.practice, `<span class="small muted num" dir="ltr">${rounds}/${PET.rounds}</span>`)}
       ${task(have.includes("W"), "המשאלה של היום", PET.wish)}${task(care.max > 0 && !care.left, "כל טיפול", PET.care, care.max ? `<span class="small muted num" dir="ltr">${care.used}/${care.max}</span>` : "")}
+      ${canPage() ? task(shares >= PET.pages, "צילום מהכיתה: דף, שיעורי בית", PET.page, `<span class="small muted num" dir="ltr">${shares}/${PET.pages}</span>`) : ""}${have.includes("X") ? task(true, "מבחן שהוספת", PET.exam) : ""}${have.includes("G") ? task(true, "ציון שהזנת", PET.grade) : ""}
       ${have.includes("h") ? task(true, "מתנה מאחות", PET.heart) : ""}
       <p class="small muted">ל${esc(pet.n)} לא קורה כלום כשלא באים. יום בלי שאלות הוא פשוט יום בלי טיפולים.</p></section>
     ${SANDBOX ? `<section class="glass pad stack"><span class="eyebrow">For your review</span>
       <p class="small muted">רק בפרופיל הבדיקה, כדי לראות הכול בלי לחכות שבועות. הבנות לא רואות את זה.</p>
-      <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="grow"><bdi dir="ltr">+100</bdi> גדילה</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="pick">עוד בחירה</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="all">כל הפריטים</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="new">חיה אחרת</button></div></section>` : ""}</div></div>`;
+      <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="grow"><bdi dir="ltr">+100</bdi> גדילה</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="pick">עוד בחירה</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="all">כל הפריטים</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="worlds">כל העולמות</button><button type="button" class="btn btn-ghost btn-sm" data-act="petTry" data-k="new">חיה אחרת</button></div></section>` : ""}</div></div>`;
   const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
-  PETUI = { E, kind: pet.k, pid: p.id, strokes: 0, pets: 0, at: null }; petTheme();
+  PETUI = { E, kind: pet.k, pid: p.id, strokes: 0, pets: 0, at: null }; petTheme(); worldStart(layer);
   sndWarm();
   $("#petname", layer).addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const b = $("[data-act=petRenameSave]", layer); if (b) b.click(); } });
   E.asleep = asleep;
@@ -2860,8 +2968,9 @@ const PET_SCENES = {
 function petSceneRun(k, E, stage, turn, done) {
   const s = PET_SCENES[k](turn), mine = PETUI;
   E.lock = true;   // from the tap: nothing else begins while its pictures are fetched
-  propsHave(s.keys).then(() => { if (PETUI !== mine || !stage.isConnected) return; s.run(E, stage, done); },
-    () => { if (PETUI !== mine || !stage.isConnected) return; E.unlock(); s.plain(E); setTimeout(done, 800); });
+  stage.classList.add("inscene"); const end = () => { stage.classList.remove("inscene"); done(); };   // (a scene lifts and tilts the creature by CSS, which a reflection in its world's floor would follow the wrong way)
+  propsHave(s.keys).then(() => { if (PETUI !== mine || !stage.isConnected) return; s.run(E, stage, end); },
+    () => { if (PETUI !== mine || !stage.isConnected) return; E.unlock(); s.plain(E); setTimeout(end, 800); });
 }
 
 /* The bed. It comes down round the creature, which hops in and lies down in it, curled up on its side ("abed": Avsha,
@@ -2923,24 +3032,24 @@ function renderWardrobe() {
     return `<button type="button" class="pwi ${has ? "" : "locked"}" data-act="petWear" data-k="${k}" aria-pressed="${on}">${petPic(pet.k, [k])}${has ? "" : `<span class="pwlock" aria-hidden="true">${ICON.lock}</span>`}
       <b>${it.n}</b><span class="small muted">${has ? (on ? "לבוש עכשיו" : "להלביש") : it.tier > 1 ? "פריט מיוחד" : "באחת הבחירות"}</span></button>`; };
   const wait = petPending(pet), mile = m => { const done = !!(pet.m || {})[m.k], got = (pet.pm || {})[m.k], [have, need] = m.of(tally);
-    return `<div class="pettask ${done ? "done" : ""}" data-tier="${m.tier}"><span class="ck">${I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"')}</span><span>${m.how}${m.tier > 1 ? ` <span class="chip">מיוחד</span>` : ""}</span>${got ? `<span class="small muted">${PET_WEAR[got] ? PET_WEAR[got].n : ""}</span>`
+    return `<div class="pettask ${done ? "done" : ""}" data-tier="${m.tier}"${m.bg ? ' data-bg="1"' : ""}><span class="ck">${I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"')}</span><span>${m.how}${m.bg ? ` <span class="chip">${m.tier > 1 ? "עולם מיוחד" : "עולם"}</span>` : m.tier > 1 ? ` <span class="chip">מיוחד</span>` : ""}</span>${got ? `<span class="small muted">${PET_WEAR[got] ? PET_WEAR[got].n : PET_WORLDS[got] ? PET_WORLDS[got].n : ""}</span>`
       : wait.includes(m) ? `<button type="button" class="btn btn-primary btn-sm" data-act="petChoose" data-m="${m.k}">לבחור</button>` : done ? "" : need > 1 ? `<span class="small muted num" dir="ltr">${Math.min(have, need)}/${need}</span>` : ""}</div>`; };
-  layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="הארון של ${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">
+  layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="הארון של ${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${worldHTML(worldOf(pet))}
     <div class="row"><button type="button" class="round" data-act="petBack" aria-label="חזרה">${ICON.back}</button><b class="petname">הארון של ${esc(pet.n)}</b><span class="small muted num" dir="ltr">${own.length}/${items.length}</span></div>
     <div class="petstage pick" id="petstage" style="--grow:${petGrowCss(tally.lv)};--rise:${petRise(pet.k, worn, tally.lv)}"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
     ${own.length ? `<div class="petwear">${own.map(tile).join("")}</div>` : `<p class="small muted" style="text-align:center">עוד אין כאן פריטים. כל יעד שמגיעים אליו נותן בחירה.</p>`}
-    <section class="glass pad"><div class="row"><span class="eyebrow">Choices</span><span class="small muted">כל יעד: פריט אחד, לבחירתך</span></div>${petMiles().map(mile).join("")}</section>
+    <section class="glass pad"><div class="row"><span class="eyebrow">Choices</span><span class="small muted">כל יעד: פריט או עולם, לבחירתך</span></div>${petMiles().map(mile).join("")}</section>
     ${rest.length ? `<section class="glass pad stack"><span class="eyebrow">Still to choose from</span><div class="petwear">${rest.map(tile).join("")}</div></section>` : ""}
     <p class="small muted" style="text-align:center">כל פריט מגיע מלמידה או מטיפול. שום דבר לא נקנה, ושום דבר לא נלקח בחזרה.</p></div></div>`;
   const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
-  PETUI = { E, kind: pet.k, pid: p.id, mode: "wardrobe", strokes: 0, pets: 0, at: null }; petTheme();
+  PETUI = { E, kind: pet.k, pid: p.id, mode: "wardrobe", strokes: 0, pets: 0, at: null }; petTheme(); worldStart(layer);
   petStroke(stage, E);
 }
 function petWear(k) {
   const p = me(), pet = p && petOf(p.id), E = PETUI && PETUI.E, it = PET_WEAR[k];
   if (!pet || !E || !it || PETUI.mode !== "wardrobe") return;
   if (!(pet.o || {})[k]) {   // not hers yet: it shakes, and the choices that can give it glow
-    const el = $(`.pwi[data-k="${k}"]`, layer), from = $$(`.pettask[data-tier="${it.tier}"]:not(.done)`, layer);
+    const el = $(`.pwi[data-k="${k}"]`, layer), from = $$(`.pettask[data-tier="${it.tier}"]:not(.done):not([data-bg])`, layer);
     if (!nope(el) || !from.map(x => cue(x, "arrived", 2400)).some(Boolean)) toast(`${it.n}: ${it.tier > 1 ? "פריט מיוחד, מגיע בבחירות הגדולות" : "אפשר לבחור אותו באחת הבחירות"}`);
     else if (from[0].scrollIntoView) from[0].scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" });
     return; }
@@ -2961,15 +3070,16 @@ function renderChoose(mileKey) {
   if (!pet) return;
   const wait = petPending(pet), mile = wait.find(m => m.k === mileKey) || wait[0];
   if (!mile) { renderPet(); return; }
+  if (mile.bg) { renderWorlds("mile", mile.k); return; }   // this one's choice is a world
   const opts = petOptions(pet, p.id, mile), lv = petLevel(petGrowth(pet)).lv, worn = petWorn(pet);
-  layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="בחירת פריט"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">
+  layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="בחירת פריט"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${worldHTML(worldOf(pet))}
     <div class="row"><button type="button" class="round" data-act="petBack" aria-label="חזרה">${ICON.back}</button><b class="petname">בחירה ל${esc(pet.n)}</b><span class="small muted">${wait.length > 1 ? `ועוד ${wait.length - 1}` : ""}</span></div>
     <p class="small muted" style="text-align:center">${mile.how}. ${opts.length > 1 ? "נוגעים בפריט כדי למדוד אותו, ולוקחים אחד. האחרים יחזרו בבחירות הבאות." : "זה הפריט שנשאר לבחירה הזאת."}</p>
     <div class="petstage pick" id="petstage" style="--grow:${petGrowCss(lv)};--rise:${petRise(pet.k, worn, lv)}"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
     <div class="petwear n${opts.length}">${opts.map(k => `<button type="button" class="pwi" data-act="petTryOn" data-k="${k}" aria-pressed="false">${petPic(pet.k, [k])}<b>${PET_WEAR[k].n}</b>${PET_WEAR[k].tier > 1 ? `<span class="small muted">פריט מיוחד</span>` : ""}</button>`).join("")}</div>
     <div class="petfoot"><button type="button" class="btn btn-primary wide" data-act="petTake" data-m="${mile.k}" disabled>בוחרים פריט</button></div></div></div>`;
   const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
-  PETUI = { E, kind: pet.k, pid: p.id, mode: "choose", mile: mile.k, pick: null, strokes: 0, pets: 0, at: null }; petTheme();
+  PETUI = { E, kind: pet.k, pid: p.id, mode: "choose", mile: mile.k, pick: null, strokes: 0, pets: 0, at: null }; petTheme(); worldStart(layer);
   petStroke(stage, E);
   if (opts.length === 1) petTryOn(opts[0]);
 }
@@ -3009,10 +3119,10 @@ function renderVisit(id, dad) {
     : sent ? `<p class="small good-t" style="text-align:center" id="petsent">שלחת היום ${PET_GIFTS[petGiftOf(sent)].n} ל${esc(pet.n)}</p>`
     : `<div class="petgifts" id="petgifts">${Object.keys(PET_GIFTS).map(k => `<button type="button" class="petact" data-act="petHeart" data-id="${esc(id)}" data-g="${k}" ${played ? "" : "disabled"}>${I(PET_GIFTS[k].d)}<span>${PET_GIFTS[k].n}</span></button>`).join("")}</div>
       <p class="small muted" style="text-align:center" id="petgiftnote">${played ? `מתנה אחת ביום ל${esc(pet.n)}: מה לשלוח?` : "אחרי חמש השאלות של היום אפשר לשלוח מתנה."}</p>`;
-  layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">
+  layer.innerHTML = `<div class="quiz petscr" role="dialog" aria-modal="true" aria-label="${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${worldHTML(worldOf(pet))}
     <div class="row">${dad ? `<button type="button" class="round" data-act="closeQuiz" data-to="parent" aria-label="סגירה">${ICON.close}</button>` : `<button type="button" class="round" data-act="petBack" aria-label="חזרה">${ICON.back}</button>`}
       <span class="petnamepill still">${esc(pet.n)}</span><span class="petlv"><span class="eyebrow">רמה</span> <b class="num">${g.lv}</b></span></div>
-    <p class="small muted" style="text-align:center">${PET_KINDS[pet.k]} · של ${esc(who.name)}</p>
+    <p class="small muted" style="text-align:center">${PET_KINDS[pet.k]} · של ${esc(who.name)}${worldOf(pet) ? ` · ${PET_WORLDS[worldOf(pet)].n}` : ""}</p>
     <div class="petstage" id="petstage" style="--grow:${petGrowCss(g.lv)};--rise:${petRise(pet.k, worn, g.lv)}"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
     <div class="petgrow"><div class="bar"><i style="width:${Math.min(100, g.have / g.need * 100)}%"></i></div>
       <div class="row small muted"><span><b class="num" dir="ltr" style="color:var(--text)">${g.have} / ${g.need}</b> נקודות גדילה</span><span>עוד ${g.need - g.have} לרמה ${g.lv + 1}</span></div></div>
@@ -3021,7 +3131,7 @@ function renderVisit(id, dad) {
       ${worn.length ? `<div class="row" style="justify-content:flex-start;gap:8px">${worn.slice().reverse().map(k => `<span class="chip">${PET_WEAR[k].n}</span>`).join("")}</div>` : `<p class="small muted">עוד בלי בגדים.</p>`}
       ${dad ? `<p class="small muted">${care.played ? `היום: ${care.used} טיפולים מתוך ${care.max}.` : "היום עוד לא שיחקה, אז עוד אין טיפולים."} נבחר ב־${dateHe(pet.d)}.</p>` : ""}</section></div></div>`;
   const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
-  PETUI = { E, kind: pet.k, pid: id, mode: "visit", strokes: 0, pets: 0, at: null }; petTheme();
+  PETUI = { E, kind: pet.k, pid: id, mode: "visit", strokes: 0, pets: 0, at: null }; petTheme(); worldStart(layer);
   auraMood({ calm: 0.15, energy: 0.4 });
   setTimeout(() => { if (PETUI && PETUI.E === E && !E.busy) E.play([{ name: "hop" }], null, true); }, 350);
   const idle = setInterval(() => { if (!PETUI || PETUI.E !== E || !stage.isConnected) return clearInterval(idle); if (!E.busy && !PETUI.at) E.play([{ name: "look" }], null, true); }, 12000);
@@ -3046,6 +3156,244 @@ function petHeart(id, g) {
   if (box) box.outerHTML = `<p class="small good-t" style="text-align:center" id="petsent">שלחת היום ${PET_GIFTS[g].n} ל${esc(far.n)}</p>`;
   if (got.length) setTimeout(() => toast(`הגעת ליעד: בחירה חדשה ל${pet.n}`), 1800);
 }
+/* ---------- the creature's world (Avsha, 2026-12-01) ----------
+ * "they should have a tab for the pet, as if they enter their environment or world when clicking that tab, the music
+ * starts playing, now thinking about it, can we add animated backgrounds? only shown in the pet's tab, they'll be able
+ * to choose the 1st background out of a few options as with the creatures, then they can be offered as milestone
+ * rewards and switched whenever they'd like"; and, before any was painted: "I don't want it too childish". He chose
+ * the look (a real-feeling place at dusk or at night, painted as for a film) and the eight places.
+ * On the first three, painted to fill the screen with the horizon a third of the way down: "the pets seem to be
+ * floating in their background, I want it to feel as they're really there so they should be standing on the bg's
+ * surface". The creatures are drawn from their own eye level, so a horizon behind their feet made them giants on
+ * the far shore. Now a world is a 3:4 painting made from a camera at the creature's eye level (art/world/<key>.webp,
+ * 720 x 960, from Meshy; tools/art.py world), its ground running to the viewer; it lies at the head of the creature's
+ * screen and is set where its ground line belongs for a creature standing there (worldPlace: behind its head for a
+ * horizon, a little over its feet for the foot of a wall), so its feet are on the near ground. It has the creature's
+ * own shadow, no glowing disc under it, and on ice or a wet floor its reflection. The painting is part of what
+ * scrolls, so the creature never leaves its ground.
+ * Over the painting a canvas draws what moves there: lights that waver, snow, rain on a window, stars (worldStart;
+ * WORLD_FX: a list of effects a world, each with its place in the painting, u across and v down, as shares of it).
+ * The painting swells a little about the creature's feet, as breathing. In a world a card is not glass: a blur over
+ * a picture that moves is drawn again every frame, which the oldest phone cannot afford; and the aura is not drawn
+ * under a world's screen. With reduced motion the painting is still; one that does not come leaves the aura.
+ * Her first world is her pick of the everyday ones (tier 1); the others are milestones' choices (PET_MILES, bg: two or
+ * three offered each time, as with what it wears), and she moves between the ones that are hers whenever she likes.
+ * The creature carries it (b: the world it is in; bo: the worlds that are hers, each with its day; bv: when she last
+ * moved), so her sisters and Dad see it on a visit.
+ * A world's line: n its name; tier; line: its ground line, as a share down the painting; rise: how far over the
+ * creature's feet that line belongs, in creature frames (WORLD.rise where not given); ground "mirror": a floor that
+ * reflects; fx: what moves. */
+const WORLD = { w: 720, h: 960, foot: 0.12, rise: 0.55, under: 205 };   // foot: the creature's feet over its stage's bottom, in frames; under: how far the ground runs on below them, px
+/* WORLDS:begin */
+const PET_WORLDS = {
+  loft:   { n: "חלון בגשם", tier: 1, line: 0.52, rise: 0.2, fx: [["rain", { box: [0.135, 0.07, 1, 0.435] }], ["bokeh", { n: 12, box: [0.17, 0.16, 0.98, 0.42], size: 0.04 }],
+            ["lights", { at: [[0.132, 0.158], [0.136, 0.253], [0.154, 0.077], [0.221, 0.09], [0.241, 0.103], [0.489, 0.108], [0.554, 0.065], [0.594, 0.087], [0.75, 0.11], [0.846, 0.112], [0.866, 0.103], [0.938, 0.098], [0.953, 0.083], [0.978, 0.083]] }]] },
+  beach:  { n: "חוף בשקיעה", tier: 1, line: 0.378, fx: [["stars", { n: 12, box: [0, 0, 1, 0.16] }], ["shoot", { box: [0, 0.01, 1, 0.14], every: 16 }], ["glints", { n: 34, box: [0, 0.385, 1, 0.47], a: 0.5 }],
+            ["glints", { n: 10, box: [0.1, 0.48, 0.9, 0.55], a: 0.3, c: "rgb(255,214,190)" }]] },
+  forest: { n: "קרחת יער", tier: 1, line: 0.427, rise: 0.45, fx: [["flies", { n: 18, box: [0.04, 0.1, 0.96, 0.42] }], ["flies", { n: 6, box: [0.08, 0.46, 0.92, 0.66], a: 0.8, size: 6 }], ["mist", { n: 3, box: [0, 0.36, 1, 0.43], c: "170,210,255", a: 0.07 }]] },
+  desert: { n: "מדבר בלילה", tier: 1, line: 0.42, fx: [["stars", { n: 30, box: [0, 0, 1, 0.33] }], ["shoot", { box: [0, 0.02, 1, 0.26], every: 12 }], ["embers", { at: [0.045, 0.45], glow: 0.07, rise: 0.05, n: 6 }]] },
+  roof:   { n: "גג בעיר", tier: 1, line: 0.464, rise: 0.2, ground: "mirror", fx: [
+            ["lights", { r: 0.02, at: [[0.186, 0.39], [0.22, 0.392], [0.282, 0.382], [0.323, 0.372], [0.385, 0.383], [0.425, 0.385], [0.474, 0.38], [0.541, 0.378], [0.575, 0.385], [0.628, 0.387], [0.662, 0.383], [0.811, 0.398], [0.869, 0.38], [0.896, 0.372], [0.905, 0.398], [0.97, 0.395]] }],
+            ["windows", { at: [[0.011, 0.193], [0.047, 0.265], [0.219, 0.155], [0.219, 0.248], [0.237, 0.21], [0.246, 0.258], [0.259, 0.18], [0.259, 0.308], [0.275, 0.268], [0.283, 0.19], [0.283, 0.215], [0.286, 0.153], [0.449, 0.25], [0.839, 0.318], [0.942, 0.318], [0.949, 0.11], [0.967, 0.31], [0.975, 0.22], [0.978, 0.177], [0.989, 0.262]] }],
+            ["plane", { v: 0.07, every: 44 }], ["stars", { n: 8, box: [0, 0, 1, 0.1] }]] },
+  aurora: { n: "אורות הצפון", tier: 2, line: 0.42, ground: "mirror", fx: [["aurora", { box: [0, 0, 1, 0.4] }], ["stars", { n: 20, box: [0, 0, 1, 0.3] }], ["fall", { n: 30, v: 0.03, size: 1.4, a: 0.7 }], ["mist", { n: 3, box: [0, 0.43, 1, 0.48], a: 0.06 }]] },
+  sea:    { n: "מתחת לים", tier: 2, line: 0.489, rise: 0.4, fx: [["rays", { n: 5, h: 0.62, a: 0.075 }], ["rise", { n: 14, v: 0.045 }], ["flies", { n: 14, box: [0, 0.08, 1, 0.5], c: "150,255,225", size: 4.5, a: 0.8, roam: 0.05 }]] },
+  moon:   { n: "הירח", tier: 2, line: 0.42, rise: 0.3, fx: [["stars", { n: 30, box: [0, 0, 1, 0.36], out: [0.488, 0.17, 0.085] }], ["glow", { at: [0.488, 0.17, 0.052] }], ["shoot", { box: [0, 0.02, 1, 0.28], every: 14 }],
+            ["flies", { n: 8, box: [0, 0.5, 1, 0.66], c: "225,230,240", size: 3, a: 0.4, roam: 0.05 }]] }
+};
+/* WORLDS:end */
+const worldKeys = () => Object.keys(PET_WORLDS);
+const worldOf = pet => pet && PET_WORLDS[pet.b] ? pet.b : "";
+const worldDue = pet => !!pet && worldKeys().length > 0 && !worldOf(pet);   // her first world is not chosen yet
+/* A world's picture, for the head of a creature's screen (the first thing inside its scrolled part). `how`: "swap",
+ * one that fades in over the one before it; else it comes in as a place stepped into when she has just come from
+ * another tab (WORLD_IN, set by the tab), and is simply there when her creature's own screens follow each other. */
+let WORLD_IN = false;
+function worldHTML(key, how) {
+  const cls = how || (WORLD_IN ? "in" : ""); WORLD_IN = false;
+  // (its place is said in its own style too: an app.css of the version before, for one opening, must not lay a painting over her screen)
+  const fill = 'style="position:absolute;top:0;left:0;width:100%;height:100%"';
+  return PET_WORLDS[key] ? `<div class="world ${cls}" data-world="${key}" aria-hidden="true" style="position:absolute;z-index:-1;top:0;left:0;right:0;overflow:hidden;pointer-events:none"><div class="world-in"><img class="world-img" data-pic src="${ART}world/${key}.webp" alt="" decoding="async" ${fill}><canvas class="world-fx" ${fill}></canvas></div><i class="world-dusk"></i><i class="world-scrim"></i></div>` : "";
+}
+/* Each effect: (its settings, the tools) => a function that draws one frame (ctx, seconds, the canvas's width and
+ * height). X, Y turn a share of the painting into the canvas's px, R a share of its width; r is a seeded draw. */
+const WORLD_FX = {
+  stars: (o, { r, X, Y }) => { const s = Array.from({ length: o.n || 24 }, () => ({ u: o.box[0] + r() * (o.box[2] - o.box[0]), v: o.box[1] + r() * (o.box[3] - o.box[1]), p: r() * 7, f: 0.5 + r() * 1.7, z: 0.7 + r() * 1.1 }))
+      .filter(a => !o.out || Math.hypot(a.u - o.out[0], (a.v - o.out[1]) * WORLD.h / WORLD.w) > o.out[2]);
+    return (c, t) => { c.fillStyle = o.c || "#fff"; s.forEach(a => { const tw = 0.5 + 0.5 * Math.sin(t * a.f + a.p); c.globalAlpha = 0.12 + 0.85 * tw * tw; c.beginPath(); c.arc(X(a.u), Y(a.v), a.z * (0.65 + 0.55 * tw), 0, 7); c.fill(); }); }; },
+  shoot: (o, { X, Y }) => { let next = 5 + Math.random() * 6, s = null;
+    return (c, t) => { if (!s && t > next) s = { t0: t, u: o.box[0] + Math.random() * (o.box[2] - o.box[0]), v: o.box[1] + Math.random() * (o.box[3] - o.box[1]) * 0.6, dir: Math.random() < 0.5 ? -1 : 1 };
+      if (!s) return;
+      const p = (t - s.t0) / 0.9; if (p >= 1) { s = null; next = t + (o.every || 11) + Math.random() * 9; return; }
+      const x = X(s.u) + s.dir * p * 160, y = Y(s.v) + p * 72, a = Math.sin(p * Math.PI), g = c.createLinearGradient(x, y, x - s.dir * 64, y - 29);
+      g.addColorStop(0, `rgba(255,255,255,${0.95 * a})`); g.addColorStop(1, "rgba(255,255,255,0)");
+      c.globalAlpha = 1; c.strokeStyle = g; c.lineWidth = 1.7; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y); c.lineTo(x - s.dir * 64, y - 29); c.stroke(); }; },
+  /* curtains of light that sway and pass through each other: the northern lights */
+  aurora: (o, { Y }) => (c, t, cw) => { const y0 = Y(o.box[1]), y1 = Y(o.box[3]), n = 20, w = cw / n; c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < n; i++) { const ph = i * 0.44, a = 0.5 + 0.5 * Math.sin(t * 0.55 + ph + Math.sin(t * 0.19 + i * 0.9) * 1.7), top = y0 + (y1 - y0) * (0.14 + 0.2 * Math.sin(t * 0.23 + ph * 1.3)), len = (y1 - y0) * (0.5 + 0.28 * Math.sin(t * 0.31 + i));
+      const g = c.createLinearGradient(0, top, 0, top + len); g.addColorStop(0, "rgba(120,255,190,0)"); g.addColorStop(0.35, `rgba(${o.c || "110,255,180"},${(o.a || 0.13) * a})`); g.addColorStop(1, "rgba(150,110,255,0)");
+      c.fillStyle = g; c.fillRect(i * w - 1, top, w + 2, len); }
+    c.globalCompositeOperation = "source-over"; },
+  /* things that come down the whole screen: snow, petals, dust */
+  fall: (o, { r }) => { const s = Array.from({ length: o.n || 34 }, () => ({ x: r(), y: r(), z: 0.5 + r(), p: r() * 7 }));
+    return (c, t, cw, ch) => { c.fillStyle = o.c || "#fff"; s.forEach(a => { const y = ((a.y + t * (o.v || 0.03) * a.z) % 1) * ch, x = (((a.x + Math.sin(t * 0.4 + a.p) * 0.02 + t * (o.wind || 0) * a.z) % 1) + 1) % 1 * cw;
+      c.globalAlpha = (o.a || 0.7) * (0.35 + 0.43 * a.z); c.beginPath(); c.arc(x, y, (o.size || 1.5) * a.z, 0, 7); c.fill(); }); }; },
+  /* drops that run down a window */
+  rain: (o, { r, X, Y }) => { const s = Array.from({ length: o.n || 46 }, () => ({ x: r(), y: r(), z: 0.5 + r(), len: 0.025 + r() * 0.05 }));
+    return (c, t) => { const x0 = X(o.box[0]), y0 = Y(o.box[1]), w = X(o.box[2]) - x0, h = Y(o.box[3]) - y0; c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); c.strokeStyle = "rgb(205,225,255)"; c.lineWidth = 1.1; c.lineCap = "round";
+      s.forEach(a => { const y = y0 + ((a.y + t * 0.085 * a.z * a.z) % 1) * h * 1.1 - h * 0.08, x = x0 + a.x * w; c.globalAlpha = 0.16 + 0.24 * a.z; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + a.len * h); c.stroke(); }); c.restore(); }; },
+  /* small lights at named places that twinkle: a string of bulbs, lamps */
+  lights: (o, { X, Y, R }) => (c, t) => { c.globalCompositeOperation = "lighter"; const col = o.c || "255,214,140";
+    o.at.forEach((p, i) => { const a = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * (1.1 + (i % 5) * 0.27) + i * 2.1), 2), x = X(p[0]), y = Y(p[1]), rad = R(o.r || 0.016), g = c.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(${col},${0.8 * a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); });
+    c.globalCompositeOperation = "source-over"; },
+  /* soft discs of light that come and go: a city out of focus, windows far off */
+  bokeh: (o, { r, X, Y, R }) => { const cs = o.cs || ["255,200,120", "120,190,255"], s = Array.from({ length: o.n || 12 }, () => ({ u: o.box[0] + r() * (o.box[2] - o.box[0]), v: o.box[1] + r() * (o.box[3] - o.box[1]), z: (o.size || 0.03) * (0.6 + r()), p: r() * 7, f: 0.25 + r() * 0.6, c: cs[Math.floor(r() * cs.length)] }));
+    return (c, t) => { c.globalCompositeOperation = "lighter"; s.forEach(a => { const al = (o.a || 0.2) * Math.pow(0.5 + 0.5 * Math.sin(t * a.f + a.p), 2), x = X(a.u), y = Y(a.v), rad = R(a.z), g = c.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(${a.c},${al})`); g.addColorStop(0.6, `rgba(${a.c},${al * 0.7})`); g.addColorStop(1, `rgba(${a.c},0)`); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); }); c.globalCompositeOperation = "source-over"; }; },
+  /* points of light that wander: fireflies, glowing plankton, dust in a beam */
+  flies: (o, { r, X, Y }) => { const col = o.c || "210,255,140", s = Array.from({ length: o.n || 16 }, () => ({ u: o.box[0] + r() * (o.box[2] - o.box[0]), v: o.box[1] + r() * (o.box[3] - o.box[1]), p: r() * 7, q: r() * 7, f: 0.14 + r() * 0.24, g: 0.5 + r() }));
+    return (c, t) => { c.globalCompositeOperation = "lighter"; s.forEach(a => { const al = Math.max(0, Math.sin(t * a.g + a.p)) * (o.a || 1); if (al < 0.03) return;
+      const x = X(a.u + (o.roam || 0.06) * Math.sin(t * a.f + a.p) + 0.03 * Math.sin(t * a.f * 2.3 + a.q)), y = Y(a.v + (o.roam || 0.06) * 0.55 * Math.cos(t * a.f * 1.3 + a.q)), rad = o.size || 7, g = c.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(${col},${0.9 * al})`); g.addColorStop(0.25, `rgba(${col},${0.35 * al})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); }); c.globalCompositeOperation = "source-over"; }; },
+  /* low bands of mist that drift across */
+  mist: (o, { r, Y }) => { const col = o.c || "200,220,255", s = Array.from({ length: o.n || 4 }, (_, i) => ({ x: r(), v: o.box[1] + r() * (o.box[3] - o.box[1]), w: 0.7 + r() * 0.6, sp: (0.006 + r() * 0.008) * (i % 2 ? 1 : -1) }));
+    return (c, t, cw) => { s.forEach(a => { const x = ((((a.x + t * a.sp) % 1.6) + 1.6) % 1.6 - 0.3) * cw, y = Y(a.v), rw = a.w * cw * 0.5, g = c.createRadialGradient(x, y, 0, x, y, rw);
+      g.addColorStop(0, `rgba(${col},${o.a || 0.1})`); g.addColorStop(1, `rgba(${col},0)`); c.save(); c.translate(0, y); c.scale(1, 0.2); c.translate(0, -y); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(x - rw, y - rw, rw * 2, rw * 2); c.restore(); }); }; },
+  /* short glints on water */
+  glints: (o, { r, X, Y, R }) => { const s = Array.from({ length: o.n || 30 }, () => ({ u: o.box[0] + r() * (o.box[2] - o.box[0]), v: o.box[1] + r() * (o.box[3] - o.box[1]), p: r() * 7, f: 0.8 + r() * 1.6, w: 0.012 + r() * 0.03 }));
+    return (c, t) => { c.strokeStyle = o.c || "rgb(255,236,214)"; c.lineWidth = 1.2; c.lineCap = "round"; s.forEach(a => { const al = Math.max(0, Math.sin(t * a.f + a.p)); if (al < 0.05) return;
+      c.globalAlpha = al * (o.a || 0.55); const x = X(a.u + 0.012 * Math.sin(t * 0.3 + a.p)), y = Y(a.v), w = R(a.w) * (0.4 + (a.v - o.box[1]) / Math.max(0.01, o.box[3] - o.box[1])); c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.stroke(); }); }; },
+  /* a small fire: its glow wavers and sparks rise from it */
+  embers: (o, { r, X, Y, R }) => { const s = Array.from({ length: o.n || 10 }, () => ({ p: r(), dx: (r() - 0.5) * 0.09, sp: 0.1 + r() * 0.1, w: r() * 7 }));
+    return (c, t) => { c.globalCompositeOperation = "lighter"; const fl = 0.75 + 0.25 * Math.sin(t * 9) * Math.sin(t * 5.3), x = X(o.at[0]), y = Y(o.at[1]), rad = R(o.glow || 0.2), g = c.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(255,150,60,${0.2 * fl})`); g.addColorStop(1, "rgba(255,120,40,0)"); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); c.fillStyle = "#ffb060";
+      s.forEach(a => { const q = (a.p + t * a.sp) % 1; c.globalAlpha = (1 - q) * 0.9; c.beginPath(); c.arc(X(o.at[0] + a.dx * q + 0.008 * Math.sin(t * 2 + a.w)), Y(o.at[1] - q * (o.rise || 0.13)), 1.3, 0, 7); c.fill(); });
+      c.globalCompositeOperation = "source-over"; }; },
+  /* the lit windows of a far city, at the places they are painted: now and then one goes dark, and is lit again */
+  windows: (o, { r, X, Y, R }) => { const s = o.at.map(p => ({ u: p[0], v: p[1], p: r() * 60, d: 9 + r() * 22, k: 0.22 + r() * 0.2 }));
+    return (c, t) => { c.fillStyle = o.c || "#0b1220"; s.forEach(a => { const ph = ((t + a.p) % a.d) / a.d; if (ph > a.k) return;
+      const al = Math.min(1, ph * 25, (a.k - ph) * 25), z = R(o.size || 0.0065); c.globalAlpha = al * 0.9; c.fillRect(X(a.u) - z, Y(a.v) - z, z * 2, z * 2); }); }; },
+  /* a plane far off, crossing with its blinking light */
+  plane: (o, { X, Y }) => (c, t) => { const d = o.every || 40, q = (t % d) / d; if (q > 0.55) return;
+    const u = -0.08 + q / 0.55 * 1.16, x = X(o.dir < 0 ? 1 - u : u), y = Y(o.v - 0.03 * q); c.globalAlpha = 0.85; c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 1.1, 0, 7); c.fill();
+    if ((t * 1.2) % 1 < 0.16) { c.fillStyle = "#ff5a5a"; c.beginPath(); c.arc(x - 3 * (o.dir < 0 ? -1 : 1), y + 0.5, 1.7, 0, 7); c.fill(); } },
+  /* shafts of light from above that sway: under water */
+  rays: o => (c, t, cw, ch) => { const col = o.c || "150,230,255"; c.globalCompositeOperation = "lighter";
+    for (let i = 0; i < (o.n || 5); i++) { const x = cw * (0.08 + 0.2 * i + 0.05 * Math.sin(t * 0.2 + i * 1.7)), w = cw * (0.07 + 0.03 * Math.sin(t * 0.33 + i)), sl = cw * (0.22 + 0.05 * Math.sin(t * 0.15 + i * 2)), h = ch * (o.h || 0.6), a = (o.a || 0.07) * (0.6 + 0.4 * Math.sin(t * 0.5 + i * 2.2)), g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(x - w * 0.3, 0); c.lineTo(x + w * 0.3, 0); c.lineTo(x + sl + w, h); c.lineTo(x + sl - w, h); c.fill(); }
+    c.globalCompositeOperation = "source-over"; },
+  /* things that rise the whole screen: bubbles */
+  rise: (o, { r }) => { const s = Array.from({ length: o.n || 16 }, () => ({ x: r(), p: r(), z: 0.5 + r(), w: r() * 7 }));
+    return (c, t, cw, ch) => { c.strokeStyle = o.c || "rgb(210,240,255)"; c.lineWidth = 1; s.forEach(a => { const q = (a.p + t * (o.v || 0.05) * a.z) % 1, x = (a.x + 0.015 * Math.sin(t * 1.3 + a.w)) * cw, y = (1 - q) * ch * (o.h || 0.9);
+      c.globalAlpha = 0.5 * Math.min(1, q * 6, (1 - q) * 3); c.beginPath(); c.arc(x, y, (o.size || 2.4) * a.z, 0, 7); c.stroke(); }); }; },
+  /* a soft ring of light round something that breathes: the Earth over the moon */
+  glow: (o, { X, Y, R }) => (c, t) => { const col = o.c || "120,180,255", x = X(o.at[0]), y = Y(o.at[1]), r0 = R(o.at[2]), a = (o.a || 0.14) * (0.65 + 0.35 * Math.sin(t * 0.6)), g = c.createRadialGradient(x, y, r0 * 0.92, x, y, r0 * 1.55);
+    c.globalCompositeOperation = "lighter"; g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(x - r0 * 1.6, y - r0 * 1.6, r0 * 3.2, r0 * 3.2); c.globalCompositeOperation = "source-over"; }
+};
+/* Sets a painting where its ground meets the creature. The creature stands WORLD.foot frames over its stage's bottom;
+ * the painting's ground line belongs `rise` frames over that. The painting is as wide as the screen at least, and
+ * larger where its top must reach the screen's top or its ground must run on under the cards (WORLD.under). */
+function worldPlace(box) {
+  const W = PET_WORLDS[box.dataset.world], inn = box.parentElement, st = inn && $(".petstage", inn), wi = $(".world-in", box);
+  if (!W || !st || !wi) return;
+  const ir = inn.getBoundingClientRect(), sr = st.getBoundingClientRect(), pw = parseFloat(getComputedStyle(st).getPropertyValue("--pw")) || 340, R = WORLD.h / WORLD.w;
+  const cw = ir.width, feet = sr.bottom - ir.top + inn.scrollTop - WORLD.foot * pw, lineY = feet - (W.rise == null ? WORLD.rise : W.rise) * pw;
+  const hd = Math.max(cw * R, lineY / W.line, (feet + WORLD.under - lineY) / (1 - W.line)), wd = hd / R, top = lineY - W.line * hd;
+  box.style.height = Math.round(feet + WORLD.under) + "px";
+  wi.style.cssText = `position:absolute;right:auto;bottom:auto;left:${((cw - wd) / 2).toFixed(1)}px;top:${top.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${hd.toFixed(1)}px;transform-origin:50% ${((feet - top) / hd * 100).toFixed(1)}%`;   // it breathes about the creature's feet, which stay where they stand
+}
+/* a screen with a world on it says so (its cards are not glass, its ground may reflect), and the aura rests under it */
+function worldMark(scr) {
+  const w = scr && $(".world", scr);
+  if (scr) { scr.classList.toggle("inw", !!w); scr.dataset.ground = w && PET_WORLDS[w.dataset.world] ? PET_WORLDS[w.dataset.world].ground || "" : ""; }
+  GLA.off = !!$(".petscr.inw", layer);
+}
+/* Starts what moves in the world that is on the screen. The canvas is the painting's own box, so a share of the
+ * painting is the same share of the canvas. */
+function worldStart(root) {
+  $$(".world", root || layer).forEach(box => {
+    worldPlace(box);
+    const key = box.dataset.world, W = PET_WORLDS[key], cv = $(".world-fx", box);
+    if (!W || !cv || REDUCED || box.dataset.on) return;
+    box.dataset.on = "1";
+    const ctx = cv.getContext("2d");
+    let cw = 0, ch = 0;
+    const fit = () => { cw = cv.width = Math.max(1, cv.clientWidth); ch = cv.height = Math.max(1, cv.clientHeight); };
+    fit();
+    const tools = { r: rng(hash("world|" + key)), X: u => u * cw, Y: v => v * ch, R: z => z * cw };
+    const draws = (W.fx || []).map(f => WORLD_FX[f[0]] ? WORLD_FX[f[0]](f[1] || {}, tools) : null).filter(Boolean);
+    animate(cv, t => { if (cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) fit(); ctx.clearRect(0, 0, cw, ch);
+      draws.forEach(d => { d(ctx, t, cw, ch); }); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }, 24);
+  });
+  worldMark($(".petscr", layer));
+}
+window.addEventListener("resize", () => { $$(".petscr .world", layer).forEach(worldPlace); });
+/* Puts another world behind the screen that is open: the new one fades in over the old, which then goes. */
+function worldSwap(key) {
+  const scr = $(".petscr", layer), inn = scr && $(".quiz-in", scr), old = scr ? $$(".world", scr) : [];
+  if (!inn) return;
+  if (PET_WORLDS[key]) { inn.insertAdjacentHTML("afterbegin", worldHTML(key, "swap")); if (old.length) inn.insertBefore($(".world", inn), old[old.length - 1].nextSibling); worldStart(scr); }
+  setTimeout(() => { old.forEach(x => x.remove()); worldMark(scr); }, PET_WORLDS[key] ? 650 : 0);
+}
+/* Her worlds' screen, in three uses: the first choice (mode "first": the everyday worlds, one of which becomes hers),
+ * a milestone's choice ("mile": the two or three it offers), and moving between the worlds that are hers ("move":
+ * all of them, the ones not yet hers shown locked, to look at). A tap on a world puts it behind her creature. */
+function renderWorlds(mode, mileKey) {
+  const p = me(), pet = p && petOf(p.id);
+  if (!pet) return;
+  const wait = petPending(pet), mile = mode === "mile" ? (wait.find(m => m.k === mileKey && m.bg) || wait.find(m => m.bg)) : null;
+  if (mode === "mile" && !mile) { renderPet(); return; }
+  if (mode === "first" && !worldDue(pet)) mode = "move";
+  const own = k => !!(pet.bo || {})[k], lv = petLevel(petGrowth(pet)).lv, worn = petWorn(pet);
+  const opts = mode === "mile" ? petOptions(pet, p.id, mile) : mode === "first" ? worldKeys().filter(k => PET_WORLDS[k].tier === 1) : worldKeys().sort((a, b) => (own(b) ? 1 : 0) - (own(a) ? 1 : 0));
+  const cur = mode === "move" ? worldOf(pet) : "";
+  const lead = mode === "first" ? `איפה ${esc(pet.n)} גר/ה? נוגעים בעולם כדי לראות אותו, ובוחרים אחד. עולמות נוספים מגיעים בבחירות הבאות.`
+    : mode === "mile" ? `${mile.how}. ${opts.length > 1 ? "נוגעים בעולם כדי לראות אותו, ולוקחים אחד. האחרים יחזרו בבחירות הבאות." : "זה העולם שנשאר לבחירה הזאת."}`
+    : "נוגעים בעולם כדי לראות אותו. בין העולמות שלך אפשר לעבור מתי שרוצים; האחרים מגיעים בבחירות.";
+  layer.innerHTML = `<div class="quiz petscr worldscr" role="dialog" aria-modal="true" aria-label="העולם של ${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${worldHTML(cur)}
+    <div class="row"><button type="button" class="round" data-act="petBack" aria-label="חזרה">${ICON.back}</button><b class="petname">${mode === "mile" ? `עולם חדש ל${esc(pet.n)}` : `העולם של ${esc(pet.n)}`}</b><span class="small muted num" dir="ltr">${mode === "move" ? `${worldKeys().filter(own).length}/${worldKeys().length}` : ""}</span></div>
+    <div class="petstage pick" id="petstage" style="--grow:${petGrowCss(lv)};--rise:${petRise(pet.k, worn, lv)}"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
+    <p class="small worldlead">${lead}</p>
+    <div class="worldopts n${opts.length}">${opts.map(k => `<button type="button" class="worldopt ${mode === "move" && !own(k) ? "locked" : ""}" data-act="worldTry" data-k="${k}" aria-pressed="${k === cur}"><span class="worldthumb" style="background-image:url('${ART}world/${k}-s.webp')">${mode === "move" && !own(k) ? `<span class="pwlock" aria-hidden="true">${ICON.lock}</span>` : ""}</span><b>${PET_WORLDS[k].n}</b>${PET_WORLDS[k].tier > 1 && mode !== "move" ? `<span class="small muted">עולם מיוחד</span>` : ""}</button>`).join("")}</div>
+    <div class="petfoot"><button type="button" class="btn btn-primary wide" data-act="worldTake" disabled>${mode === "move" ? "כאן עכשיו" : "בוחרים עולם"}</button></div></div></div>`;
+  const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
+  PETUI = { E, kind: pet.k, pid: p.id, mode: "worlds", use: mode, mile: mile ? mile.k : "", pick: cur, strokes: 0, pets: 0, at: null }; petTheme();
+  petStroke(stage, E); worldStart(layer);
+  if (opts.length === 1 && mode !== "move") worldTry(opts[0]);
+}
+function worldTry(k) {
+  const p = me(), pet = p && petOf(p.id), E = PETUI && PETUI.E, W = PET_WORLDS[k];
+  if (!pet || !E || !W || PETUI.mode !== "worlds" || PETUI.took) return;
+  const was = PETUI.pick; PETUI.pick = k;
+  if (was !== k) { worldSwap(k); SFX.tap(); if (!E.busy || E.soft) E.play([{ name: "look" }], null, true); }
+  $$(".worldopt", layer).forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+  const go = $("[data-act=worldTake]", layer), mine = !!(pet.bo || {})[k];
+  if (!go) return;
+  if (PETUI.use === "move") { go.disabled = !mine || worldOf(pet) === k; go.textContent = !mine ? `${W.n}: מגיע באחת הבחירות` : worldOf(pet) === k ? `${W.n}: כאן עכשיו` : `לעבור ל${W.n}`; }
+  else { go.disabled = false; go.textContent = `${W.n}: זה העולם`; }
+}
+function worldTake() {
+  const p = me(), pet = p && petOf(p.id), E = PETUI && PETUI.E, k = PETUI && PETUI.pick;
+  if (!pet || !E || PETUI.mode !== "worlds" || !PET_WORLDS[k] || PETUI.took) return;
+  if (PETUI.use === "mile") { if (!petTake(p.id, PETUI.mile, k)) return; }
+  else if (PETUI.use === "first") { if (!worldDue(pet) || PET_WORLDS[k].tier !== 1) return; pet.bo = pet.bo || {}; pet.bo[k] = TODAY; pet.b = k; pet.bv = Date.now(); petSave(p.id, pet); }
+  else { if (!(pet.bo || {})[k] || worldOf(pet) === k) return; pet.b = k; pet.bv = Date.now(); petSave(p.id, pet); }
+  PETUI.took = true;
+  $$(".worldopt, [data-act=worldTake]", layer).forEach(b => { b.disabled = true; });
+  if (PETUI.use === "move") { SFX.tap(); renderPet(); return; }
+  if (!snd("new_item")) SFX.done();
+  buzz([20, 60, 20]); E.spawn("spark", ...E.pt(0.5, 0.3), 30); E.play([{ name: "flip" }]);
+  setTimeout(() => { if (!PETUI || PETUI.E !== E) return; if (petPending(pet).length) renderChoose(); else renderPet(); }, 2300);   // (no banner: she is in it)
+}
+/* The way to her worlds, on her creature's screen: glowing while her first is still to choose. */
+function worldCard(pet) {
+  if (!worldKeys().length) return "";
+  const due = worldDue(pet), mine = worldKeys().filter(k => (pet.bo || {})[k]).length;
+  return `<button type="button" class="glass petward ${due ? "due worlddue" : ""}" data-act="petWorlds">${I('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5s1.3-6.1 3.9-8.5z"/>')}
+    <span class="stack"><b>העולם של ${esc(pet.n)}</b><span class="small ${due ? "" : "muted"}">${due ? "בוחרים איפה גרים" : `${PET_WORLDS[worldOf(pet)].n} · <span class="num" dir="ltr">${mine}/${worldKeys().length}</span> עולמות`}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
+}
+
 /* Dad's look at the creatures, on his Today tab: each girl's, with its level and today's care. */
 function petsCard() {
   if (!petShared() || (LIVE && !PET_LIVE)) return "";
@@ -3197,14 +3545,40 @@ function weekStrip(pid) {
   }
   return { html: `<div class="week" role="img" aria-label="השבוע: ${n} ימים">${cells.join("")}</div>`, n };
 }
+/* ---------- the girls' tab bar (Avsha, 2026-12-01) ----------
+ * "do the same for the girls' tabs with a few updates ... the test additions and now homework sharing should have its
+ * own tab and easy access ... they should have a tab for the pet, as if they enter their environment or world when
+ * clicking that tab". Six tabs: today, her creature (its face and its name are the tab), the class (what she shares
+ * of school), the map, the board, the vault. Her own screen is behind the round button at the head of each tab. A dot
+ * on a tab says that something waits there: care, a choice or a gift for her creature; a grade to enter.
+ * The bar is built here and not in index.html: the two files can be of two versions for one opening (sw.js), and the
+ * page's own five buttons are what an older page had. */
+const GIRL_TABS = ["home", "pet", "share", "know", "board", "vault"], GIRL_VIEWS = GIRL_TABS.concat("me");
+const TAB_ICON = {
+  home: ICON.home, board: ICON.board, vault: ICON.vault,
+  know: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+  pet: I('<circle cx="6.8" cy="10.4" r="1.7"/><circle cx="10.3" cy="6.6" r="1.7"/><circle cx="14.6" cy="6.6" r="1.7"/><circle cx="18" cy="10.4" r="1.7"/><path d="M12.4 12c-2.7 0-5 2.3-5 4.6 0 1.4 1 2.4 2.4 2.4 1 0 1.7-.5 2.6-.5s1.6.5 2.6.5c1.4 0 2.4-1 2.4-2.4 0-2.3-2.3-4.6-5-4.6z"/>'),
+  share: I('<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M12.5 11v6M9.5 14h6"/>')
+};
+const TAB_NAME = { home: "היום", pet: "חיה", share: "כיתה", know: "מפה", board: "טבלה", vault: "כספת" };
+function tabBar(v) {
+  const p = me(), pet = p && petOn() ? petOf(p.id) : null, tabs = GIRL_TABS.filter(t => t !== "pet" || petOn());
+  const due = { pet: !!pet && v !== "pet" && (petCare(p.id).left > 0 || petPending(pet).length > 0 || (pet.hn || []).length > 0 || worldDue(pet)), share: !!p && v !== "share" && gradeDue(p).length > 0 };
+  tabsEl.innerHTML = `<div class="tabs-in"><div class="tabbar n${tabs.length}" style="grid-template-columns:repeat(${tabs.length},minmax(0,1fr))">${tabs.map(t => { const face = t === "pet" && pet;
+    return `<button type="button" data-act="tab" data-to="${t}" aria-current="${t === v ? "page" : "false"}"${face ? ' class="tabpet"' : ""}>${face ? petPic(pet.k) : TAB_ICON[t]}<span>${face ? esc(pet.n) : TAB_NAME[t]}</span>${due[t] ? '<i class="tdot" aria-hidden="true"></i>' : ""}</button>`; }).join("")}</div></div>`;
+}
 function show(v, quiet) {
+  if (v === "pet" && (!petOn() || !me())) v = "home";
   view = v;
   layer.innerHTML = "";
-  const girlTabs = ["home", "know", "board", "vault", "me"].includes(v);
+  const girlTabs = GIRL_VIEWS.includes(v);
   tabsEl.hidden = !girlTabs;
-  $$("button", tabsEl).forEach(b => b.setAttribute("aria-current", b.dataset.to === v ? "page" : "false"));
-  const html = ({ home: renderHome, know: renderKnow, board: renderBoard, vault: renderVault, me: renderMe, parent: renderParent,
+  if (v === "pet") {   // her creature's world is a screen over the page (the layer); the tab bar stays over it (body.inworld)
+    app.innerHTML = ""; tabBar(v); window.scrollTo(0, 0); WORLD_IN = true; openPet(); WORLD_IN = false; return;
+  }
+  const html = ({ home: renderHome, share: renderShare, know: renderKnow, board: renderBoard, vault: renderVault, me: renderMe, parent: renderParent,
                   code: renderCode, who: renderWho, aura: renderAuraPick, error: renderError })[v]();
+  if (girlTabs) tabBar(v);   // after the screen: drawing it credits her creature, which the pet tab's dot reads
   app.innerHTML = (SANDBOX && girlTabs ? `<div class="sandbar"><span><b>פרופיל ניסיון</b><br><span class="small">נשאר בטלפון הזה. לא נשמר בגיליון ולא נספר לבנות.</span></span>
     <span class="sandbtns"><button type="button" class="btn btn-ghost btn-sm" data-act="sandReset">איפוס</button><button type="button" class="btn btn-primary btn-sm" data-act="sandExit">חזרה</button></span></div>` : "") + html;
   if (!quiet) { app.classList.remove("enter"); void app.offsetWidth; app.classList.add("enter"); }
@@ -3212,6 +3586,7 @@ function show(v, quiet) {
   if (!quiet) window.scrollTo(0, 0);
   auraMood({ calm: 0, energy: v === "parent" ? 0.15 : v === "know" ? 0.2 : 0.32 });
   if (v === "home") setTimeout(tokenCheck, 500);
+  if (girlTabs) pspy();
 }
 const flavorTitle = p => ({ portfolio: "Portfolio", routine: "The season", stage: "Setlist" })[p.flavor] || "החודש";
 
@@ -3258,44 +3633,40 @@ function renderHome() {
     else if (on) inner = `<i class="lvl" style="height:${20 + e.ok * 16}%"></i>`;
     tiles.push(`<div class="${cls}">${inner}<span class="num">${d}</span></div>`);
   }
-  const upcoming = tests().filter(t => t.p === p.id && t.date >= TODAY).sort((a, b) => a.date < b.date ? -1 : 1);
   const [py, pm] = prevMonth(Y, M), showRecap = stats(p.id, py, pm).played > 0 && (D <= 10 || !LIVE);
   const fx = fixOffer(p);
   const fixCard = fx ? `<section class="glass pad stack fixcard"><div class="row"><span class="eyebrow">Focus · ${SUBJ[subjOf(fx.st.pool)]}</span>${POINTS.lesson ? `<span class="chip"><bdi dir="ltr">+${POINTS.lesson}</bdi></span>` : ""}</div>
     <b class="fixname">חיזוק: ${esc(fx.st.topic)}</b>
     <p class="small muted">בנושא הזה היו לך ${fx.st.miss} טעויות מתוך ${fx.st.n} שאלות בחודש האחרון. שלוש דקות: ${fx.idea ? "הרעיון, " : ""}דוגמה פתורה ו${fx.set.length === 1 ? "שאלה אחת" : `־${fx.set.length} שאלות`}, מהקלה לקשה.</p>
     <button type="button" class="btn btn-aura wide" data-act="fix" ${waitAttr()}>${waiting() ? WAIT_TEXT : "לחיזוק"}</button></section>` : "";
-  return `
-  <header class="top"><div class="hello">${avatar(p, "ring")}<div><b>${hi}, ${esc(p.name)}</b><span>${esc((TRACKS[p.track] || TRACKS.g7).grade)}</span></div></div>
-    <button type="button" class="round" data-act="tab" data-to="me" aria-label="ההגדרות שלי">${ICON.me}</button></header>
-  ${hero}
-  ${petCard(p)}
-  ${fixCard}
-  ${gradeDue(p).slice(0, 1).map(t => `<section class="glass pad stack"><div class="row"><span class="eyebrow">After the exam</span><span class="small muted">${dateHe(t.date)}</span></div>
+  const grade = gradeDue(p).slice(0, 1).map(t => `<section class="glass pad stack"><div class="row"><span class="eyebrow">After the exam</span><span class="small muted">${dateHe(t.date)}</span></div>
     <b class="fixname">איך היה המבחן ב${esc(SUBJ[t.subj] || t.subj)}?</b>
     <p class="small muted">כשמגיע הציון אפשר להזין אותו כאן. אבא יראה אותו, ליד מה שתרגלת בשבוע שלפני המבחן. לא חובה.${canProve() ? ` עם צילום של המבחן, ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min} שווים אסימון.` : ""}</p>
     <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-aura" data-act="gradeOpen" data-p="${esc(t.p)}" data-date="${esc(t.date)}" data-subj="${esc(t.subj)}">להזין ציון</button>
-      <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("")}
-  <section class="glass pad stack"><div class="row"><span class="eyebrow">This week</span><span class="small muted"><b class="num" style="color:var(--text)">${Math.min(wk.n, 5)}/5</b> ימים · שבוע מלא = 15 נק׳</span></div>${wk.html}
+      <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("");
+  // the day's own cards, with no title over them: the five, her lesson, a grade that waits, the line to the class tab,
+  // and, until she has a creature, its invitation (her creature is a tab of its own; so are her exams and her pages)
+  const today = `${hero}${fixCard}${grade}${petOn() && !petOf(p.id) ? petCard(p) : ""}${shareNudge(p)}`;
+  const week = `<section class="glass pad stack">${wk.html}
     <div class="streak"><span class="flame ${ws.streak ? "on" : ""}">${ICON.flame}</span><b class="n num">${ws.streak}</b>
       <span class="small muted">${ws.streak === 1 ? "שבוע מלא" : "שבועות מלאים ברצף"}</span>${pathDots(ws)}</div>
     <p class="small faint">חמישה ימים בשבוע מספיקים. אימון או שבת בלי משימה לא שוברים כלום. כל ${PATH.every} שבועות מלאים שווים אסימון: עוד ${ws.left}.</p>
-    ${homeExtras(p)}</section>
-  ${factRow()}
-  <div class="stats">
-    <div class="glass stat"><b class="num">${st.points}</b><span>נקודות ב${MONTHS[M - 1]}</span></div>
-    <div class="glass stat"><b class="num">#${place}</b><span>בטבלה</span></div>
-    <div class="glass stat"><b class="num">${FAM.tokens[p.id] || 0}</b><span>אסימונים</span></div>
+    ${homeExtras(p)}</section>`;
+  const month = `<div class="stats">
+    <button type="button" class="glass stat" data-act="tab" data-to="board"><b class="num">${st.points}</b><span>נקודות</span></button>
+    <button type="button" class="glass stat" data-act="tab" data-to="board"><b class="num">#${place}</b><span>בטבלה</span></button>
+    <button type="button" class="glass stat" data-act="tab" data-to="vault"><b class="num">${FAM.tokens[p.id] || 0}</b><span>אסימונים</span></button>
   </div>
-  ${showRecap ? `<button type="button" class="glass pad row" data-act="recap" style="text-align:start"><span><span class="eyebrow">Recap</span><br><b style="font-size:18px">הסיכום שלך ל${MONTHS[pm - 1]}</b></span>${ICON.back.replace("<svg", '<svg width="20" height="20" style="transform:scaleX(-1)"')}</button>` : ""}
-  <section class="glass pad"><div class="row"><span class="eyebrow pieceline">${pieceCv(p, "xs", 'data-turn="0.07"')}${flavorTitle(p)} · ${MONTHS[M - 1]}</span><span class="small muted">${st.played} ימים</span></div>
+  <section class="glass pad"><div class="row"><span class="eyebrow pieceline">${pieceCv(p, "xs", 'data-turn="0.07"')}${flavorTitle(p)}</span><span class="small muted">${st.played} ימים</span></div>
     <div class="grid">${tiles.join("")}</div></section>
-  <section class="glass pad stack"><div class="row"><span class="eyebrow">Tests</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button></div>
-    ${upcoming.length ? upcoming.map(t => `<div class="trow"><span>${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` · ${esc(t.note)}` : ""}</span><span class="muted">${DAYS_FULL[parseYmd(t.date).getDay()]} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}</span>${delTest(t)}</div>`).join("")
-      : `<p class="small muted">יש מבחן בקרוב? שבוע לפניו, רוב השאלות יהיו מהמקצוע שלו.</p>`}</section>
-  ${pagesCard(p)}
-  ${LIVE ? "" : `<p class="demo">תצוגה לדוגמה: ההיסטוריה עד היום היא נתוני דוגמה.</p>`}`;
+  ${showRecap ? `<button type="button" class="glass pad row" data-act="recap" style="text-align:start"><span><b class="plabel">הסיכום שלך ל${MONTHS[pm - 1]}</b></span>${ICON.back.replace("<svg", '<svg width="20" height="20" style="transform:scaleX(-1)"')}</button>` : ""}`;
+  return gpage(`<header class="top"><div class="hello">${avatar(p, "ring")}<div><b>${hi}, ${esc(p.name)}</b><span>${esc((TRACKS[p.track] || TRACKS.g7).grade)}</span></div></div>
+    <button type="button" class="round" data-act="tab" data-to="me" aria-label="ההגדרות שלי">${ICON.me}</button></header>`, [
+    { html: today },
+    psec("week", "השבוע", "השבוע", week, `<span class="small muted"><b class="num" style="color:var(--text)">${Math.min(wk.n, 5)}/5</b> ימים · שבוע מלא = 15 נק׳</span>`),
+    { html: factRow() },
+    psec("month", "החודש", MONTHS[M - 1], month, `<span class="small muted">${st.played} ימים</span>`)
+  ]) + (LIVE ? "" : `<p class="demo">תצוגה לדוגמה: ההיסטוריה עד היום היא נתוני דוגמה.</p>`);
 }
 
 /* Under her week on the home screen: where she stands against her own last week, the sisters' week, and any stars
@@ -3322,17 +3693,19 @@ function renderKnow() {
     : left ? `<button type="button" class="btn btn-aura wide" data-act="practice" ${waitAttr()}>${waiting() ? WAIT_TEXT : "לתרגל עכשיו"}</button>
       <p class="small faint">לא חובה. חמש שאלות ממה שעוד לא מלא, בלי נקודות לטבלה; נספר למפה וליעד המשפחתי.</p>`
     : `<p class="small faint">זה מספיק תרגול להיום. מחר יש עוד.</p>`;
-  return `
-  <header><span class="eyebrow">What I know</span><h1 class="display" style="font-size:52px">מה אני יודעת</h1></header>
-  <section class="glass pad stack skybox"><canvas class="sky" role="img" aria-label="${known} נושאים שאת יודעת מתוך ${all}"></canvas>
+  // a subject is a fold: its emblem, how much of it she knows, an exam that is near, stars that fade; its topics inside.
+  // (Every subject open, the map was more than five screens long. A tap on a subject's tile above opens its fold.)
+  const fold = x => { const s = subjOf(x.pool);
+    return `<div class="subjbox" id="subj-${esc(x.pool)}">${pfold("know." + x.pool, `<b class="subjname">${emb(s)}${SUBJ[s]}</b><span class="pgist small muted">${x.test ? `<span class="chip warn">מבחן ${inDays(daysBetween(TODAY, x.test.date))}</span>` : ""}${x.fading ? `<span class="chip warn">${x.fading === 1 ? "כוכב דוהה" : `${x.fading} דוהים`}</span>` : ""}<span class="num" dir="ltr"><b>${x.known}</b>/${x.topics.length}</span></span>`,
+      `<div class="kts">${x.topics.map(t => ktRow(t.t, t.n, t.fade)).join("")}</div>`, false)}</div>`; };
+  return gpage(ghead("מה אני יודעת", "", 46), [
+    { html: `<section class="glass pad stack skybox"><canvas class="sky" role="img" aria-label="${known} נושאים שאת יודעת מתוך ${all}"></canvas>
     <div class="row"><span><b class="display num" style="font-size:34px">${known}</b> <span class="muted">מתוך ${all} נושאים</span></span></div>
     <div class="bar"><i style="width:${all ? known / all * 100 : 0}%"></i></div>
     <p class="small muted">נושא מתמלא אחרי ${KNOW} תשובות נכונות, בשלושה ימים שונים.</p>
     ${fading ? `<p class="small"><span class="chip warn">${fading === 1 ? "כוכב אחד דוהה" : `${fading} כוכבים דוהים`}</span> נושא שלא ענית עליו נכון ארבעה שבועות דוהה. תשובה נכונה אחת מדליקה אותו מחדש, והתרגול מביא אותם קודם.</p>` : ""}${cta}</section>
-  <div class="embgrid">${map.map((x, i) => { const s = subjOf(x.pool); return `<button type="button" class="embtile ${x.known ? "" : "dim"}" data-act="toSubj" data-k="${esc(x.pool)}" style="animation-delay:${i * 0.05}s">${emb(s)}<span>${SUBJ[s] || ""}</span><b class="num" dir="ltr">${x.known}/${x.topics.length}</b></button>`; }).join("")}</div>
-  ${map.map(x => `<section class="glass pad" id="subj-${esc(x.pool)}"><div class="row"><b class="subjname">${emb(subjOf(x.pool))}${SUBJ[subjOf(x.pool)]}</b>
-      <span class="small muted">${x.test ? `<span class="chip warn">מבחן ${inDays(daysBetween(TODAY, x.test.date))}</span> ` : ""}<b class="num" style="color:var(--text)" dir="ltr">${x.known}/${x.topics.length}</b></span></div>
-    <div class="kts">${x.topics.map(t => ktRow(t.t, t.n, t.fade)).join("")}</div></section>`).join("")}`;
+  <div class="embgrid">${map.map((x, i) => { const s = subjOf(x.pool); return `<button type="button" class="embtile ${x.known ? "" : "dim"}" data-act="toSubj" data-k="${esc(x.pool)}" style="animation-delay:${i * 0.05}s">${emb(s)}<span>${SUBJ[s] || ""}</span><b class="num" dir="ltr">${x.known}/${x.topics.length}</b></button>`; }).join("")}</div>` },
+    psec("subj", "מקצועות", "לפי מקצוע", map.map(fold).join(""), `<span class="small muted">${map.length} מקצועות</span>`)]);
 }
 
 function renderBoard() {
@@ -3350,18 +3723,10 @@ function renderBoard() {
   const rules = P => `${P.day} על יום עם משימה, ${P.right} על תשובה נכונה${P.perfect ? `, ${P.perfect} על יום מושלם (חמש מחמש)` : ""}, ${P.revenge} על סיבוב נקמה מוצלח`;
   const [py, pm] = prevMonth(Y, M), last = ranking(py, pm), imp = improved(py, pm);
   const champs = last.filter(r => r.points && placeOf(last, r.id) === 1).map(r => profile(r.id));
-  return `
-  <header class="month-head"><div><span class="eyebrow">Standings</span><h1 class="display">${MONTHS[M - 1]}</h1></div>
-    <span class="small muted">${left > 0 ? `עוד ${left} ימים. ב־1 לחודש המובילה מקבלת אסימון והכול מתאפס.` : "היום האחרון. מחר מתחילים מאפס."}</span></header>
-  <ol class="standings">${rowsHTML}</ol>
-  ${SANDBOX ? "" : sisCard()}
-  ${SANDBOX ? "" : selfCard()}
-  <section class="glass pad stack"><div class="row"><span class="eyebrow">Family goal</span><span class="num small" dir="ltr"><b>${fam}</b> / ${goal}</span></div>
-    <div class="bar"><i style="width:${Math.min(100, fam / goal * 100)}%"></i></div>
-    <p class="small muted">${goal} תשובות נכונות של שלושתכן יחד החודש${canPractice() ? ", גם בתרגול" : ""}: ${esc(s.goalReward || "")}.</p></section>
-  ${N !== pointsOf(THIS_MONTH) ? `<section class="glass pad stack"><span class="eyebrow">From ${nm}.${ny}</span>
+  const board = `<ol class="standings">${rowsHTML}</ol>
+  ${N !== pointsOf(THIS_MONTH) ? `<section class="glass pad stack"><b class="plabel">מ־${nm}.${ny}</b>
     <p class="small"><b>מ־1 ב${MONTHS[nm - 1]} הניקוד משתנה:</b> ${rules(N)}. לדעת שווה יותר, ולהגיע בלי לענות נכון שווה פחות.</p></section>` : ""}
-  ${champs.length ? `<section class="glass pad stack"><span class="eyebrow">${MONTHS[pm - 1]}</span>
+  ${champs.length ? `<section class="glass pad stack"><b class="plabel">${MONTHS[pm - 1]}</b>
     <div class="row"><span>${champs.length > 1 ? "האלופות" : "האלופה"}: <b>${champs.map(c => esc(c.name)).join(" ו")}</b></span>${imp ? `<span>השתפרה הכי הרבה: <b>${esc(profile(imp.id).name)}</b> <span class="muted">(+${imp.gain}% דיוק)</span></span>` : ""}</div></section>` : ""}
   <details class="glass pad how"><summary>איך סופרים נקודות <span class="muted">+</span></summary>
     <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>${canFix() && POINTS.lesson ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה</li>
@@ -3369,6 +3734,14 @@ function renderBoard() {
     <li>הכי שווה לדעת בפעם הראשונה: יום מושלם שווה ${POINTS.day + 5 * POINTS.right + POINTS.perfect}, ויום של ארבע מחמש עם סיבוב נקמה מוצלח ${POINTS.day + 4 * POINTS.right + POINTS.revenge}.</li>` : ""}${canFix() && !POINTS.lesson ? `
     <li>חיזוק ותרגול הם בלי נקודות לטבלה: הם מדליקים את המפה${petOn() ? " ומגדלים את החיה" : ""}.</li>` : ""}
     <li>כל אחת עונה ברמה של הכיתה שלה, אז הניקוד הוגן בין ז׳ לי׳.</li>${s.improvedReward ? `<li>מי שמשתפרת הכי הרבה בדיוק לעומת החודש הקודם: ${esc(s.improvedReward)}.</li>` : ""}</ul></details>`;
+  const together = `${SANDBOX ? "" : sisCard(true)}
+  <section class="glass pad stack"><div class="row"><b class="plabel">היעד המשפחתי</b><span class="num small" dir="ltr"><b>${fam}</b> / ${goal}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, fam / goal * 100)}%"></i></div>
+    <p class="small muted">${goal} תשובות נכונות של שלושתכן יחד החודש${canPractice() ? ", גם בתרגול" : ""}: ${esc(s.goalReward || "")}.</p></section>`;
+  return gpage(ghead(MONTHS[M - 1], left > 0 ? `עוד ${left} ימים. ב־1 לחודש המובילה מקבלת אסימון והכול מתאפס.` : "היום האחרון. מחר מתחילים מאפס.", 58), [
+    psec("board", "הטבלה", "הטבלה", board),
+    psec("girls", "ביחד", "ביחד", together),
+    psec("self", "מול עצמך", "מול עצמך", SANDBOX ? "" : selfCard(true))]);
 }
 
 function renderVault() {
@@ -3378,20 +3751,23 @@ function renderVault() {
     : `<span class="coin empty num">${i + 1}</span>`).join("");
   const tier = (k, label, text) => `<div class="glass tier ${n >= k ? "reached" : ""}"><span class="n num">${k}</span>
     <div><b>${esc(text)}</b><div class="small muted">${label}</div></div><span class="small ${n >= k ? "" : "muted"}" style="${n >= k ? "color:var(--gold)" : ""}">${n >= k ? "פתוח" : `עוד ${k - n}`}</span></div>`;
-  return `
-  <header><span class="eyebrow">Vault</span><h1 class="display" style="font-size:58px">${n} <span class="muted" style="font-size:24px">אסימונים</span></h1></header>
-  <section class="glass pad"><div class="coins">${coins}</div></section>
-  <section class="glass pad stack"><div class="row"><span class="eyebrow">Your path</span>${pathDots(ws)}</div>
+  const mine = `<section class="glass pad"><div class="coins">${coins}</div></section>
+  <button type="button" class="btn btn-aura wide" data-act="redeem" ${n ? "" : "disabled"}>לפדות אסימון ב־${val} ₪</button>`;
+  const how = `<section class="glass pad stack"><div class="row"><b class="plabel">שבועות מלאים</b>${pathDots(ws)}</div>
     <p class="small muted">כל ${PATH.every} שבועות מלאים (חמישה ימים עם משימה בשבוע) שווים אסימון, גם אם הם לא ברצף. יש לך ${ws.full % PATH.every} מתוך ${PATH.every}.</p></section>
-  ${canProve() ? `<section class="glass pad stack"><div class="row"><span class="eyebrow">Exams above ${EXAMTOK.min}</span>${examDots(p.id)}</div>
-    <p class="small muted">כל ${EXAMTOK.n} מבחנים עם ציון מעל ${EXAMTOK.min} שווים אסימון. מזינים את הציון אחרי המבחן, מצרפים צילום של המבחן הבדוק, ואבא מאשר. יש לך ${examCount(p.id) % EXAMTOK.n} מתוך ${EXAMTOK.n}.</p></section>` : ""}
-  ${tier(1, "אפשר לפדות כל אסימון מתי שרוצים", `${val} ₪`)}
+  ${canProve() ? `<section class="glass pad stack"><div class="row"><b class="plabel">מבחנים מעל ${EXAMTOK.min}</b>${examDots(p.id)}</div>
+    <p class="small muted">כל ${EXAMTOK.n} מבחנים עם ציון מעל ${EXAMTOK.min} שווים אסימון. מזינים את הציון אחרי המבחן, מצרפים צילום של המבחן הבדוק, ואבא מאשר. יש לך ${examCount(p.id) % EXAMTOK.n} מתוך ${EXAMTOK.n}.</p>
+    <button type="button" class="link" style="align-self:flex-start;min-height:0" data-act="tab" data-to="share">למבחנים שלך</button></section>` : ""}
+  <p class="small muted">אלופת החודש מקבלת אסימון ב־1 לחודש הבא, וכל אחת מקבלת אחד על כל ${PATH.every} שבועות מלאים${canProve() ? ` ועל כל ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min}` : ""}.</p>`;
+  const prizes = `${tier(1, "אפשר לפדות כל אסימון מתי שרוצים", `${val} ₪`)}
   ${tier(5, "חמישה אסימונים שמורים", s.prize5 || "פרס גדול (אבא עוד מחליט)")}
   <section class="glass bcard ${n >= 10 ? "open" : "locked"}"><div class="bcard-fig pic" aria-hidden="true"><div class="bcard-in pic">${pic("card.webp")}<i class="sheen" style="-webkit-mask-image:url('${ART}card.webp');mask-image:url('${ART}card.webp')"></i></div></div>
     <div class="tier ${n >= 10 ? "reached" : ""}"><span class="n num">10</span><div><span class="eyebrow" style="color:var(--gold)">Black card</span><br><b>${esc(s.prize10 || "פרס ענק (אבא עוד מחליט)")}</b><div class="small muted">עשרה אסימונים שמורים</div></div>
-      <span class="small ${n >= 10 ? "" : "muted"}" style="${n >= 10 ? "color:var(--gold)" : ""}">${n >= 10 ? "פתוח" : `עוד ${10 - n}`}</span></div></section>
-  <button type="button" class="btn btn-aura wide" data-act="redeem" ${n ? "" : "disabled"}>לפדות אסימון ב־${val} ₪</button>
-  <p class="small muted" style="text-align:center">אלופת החודש מקבלת אסימון ב־1 לחודש הבא, וכל אחת מקבלת אחד על כל ${PATH.every} שבועות מלאים${canProve() ? ` ועל כל ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min}` : ""}.</p>`;
+      <span class="small ${n >= 10 ? "" : "muted"}" style="${n >= 10 ? "color:var(--gold)" : ""}">${n >= 10 ? "פתוח" : `עוד ${10 - n}`}</span></div></section>`;
+  return gpage(ghead(`${n} <span class="muted" style="font-size:24px">אסימונים</span>`, "", 58), [
+    psec("coin", "שלך", "האסימונים שלך", mine),
+    psec("prize", "פרסים", "מה הם שווים", prizes),
+    psec("path", "איך מקבלים", "איך מקבלים אסימון", how)]);
 }
 
 /* Which way her new questions lean in math and English, in words, or "" when they come in the pool's own order. */
@@ -3417,36 +3793,41 @@ function renderMe() {
   const sw = Object.entries(AURAS).map(([k, a]) => `<button type="button" class="sw" data-act="aura" data-k="${k}" aria-pressed="${k === cur}">
     <i style="background:radial-gradient(circle at 30% 30%,${a.c[2]},${a.c[0]} 45%,${a.c[1]})"></i>${a.name}</button>`).join("");
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-  const others = LIVE || SANDBOX ? "" : `<section class="glass pad stack"><span class="eyebrow">Demo</span><p class="small muted">בתצוגה לדוגמה אפשר לעבור בין הבנות ולראות את המסך של אבא.</p>
+  const others = LIVE || SANDBOX ? "" : `<section class="glass pad stack"><b class="plabel">תצוגה לדוגמה</b><p class="small muted">בתצוגה לדוגמה אפשר לעבור בין הבנות ולראות את המסך של אבא.</p>
     <div class="chips">${FAM.profiles.map(q => `<button type="button" class="chip" data-act="become" data-id="${q.id}">${esc(q.name)}</button>`).join("")}
     <button type="button" class="chip" data-act="parent">${ICON.lock.replace("<svg", '<svg width="14" height="14"')} אבא</button></div></section>`;
-  return `
-  <header class="top"><span class="eyebrow">Me</span></header>
+  const weeks = overTime(p, false, true);
+  const look = `${pieceOf(p) ? `<section class="glass pad mypiece"><div class="pieceglow">${pieceCv(p, "lg", 'data-drag="1" data-in="1" data-turn="0.08"')}</div>
+    <div class="stack"><b class="plabel">הפסלון שלך</b><b>${PIECE_HE[pieceOf(p)]}</b><p class="small muted">הוא מופיע ביום טוב, וכשאת זוכה. אפשר לסובב אותו באצבע.</p></div></section>` : ""}
+  <section class="glass pad stack"><b class="plabel">הצבעים שלך</b><div class="swatches">${sw}</div></section>`;
+  const dad = `<section class="glass pad stack"><div class="row"><b class="plabel">החודש</b><span class="small muted">${st.played} ימים · ${st.acc}% דיוק</span></div>
+    ${subjectBars(st)}
+    ${st.weak.length ? `<p class="small"><span class="muted">כדאי לחזק:</span> ${st.weak.map(esc).join(", ")}</p>` : ""}
+    ${levelLine(p, true)}
+    <p class="small faint">אבא רואה את זה, אילו שאלות קיבלת ובמה טעית, כמה זמן לקח לך לענות, את השבועות שלך, את הציונים שהזנת${petOn() ? ", את מה שצילמת מהכיתה ואת החיה שלך" : " ואת מה שצילמת מהכיתה"}. לא יותר.</p></section>`;
+  const time = `<section class="glass pad stack"><div class="row"><b class="plabel">הדיוק שלך לפי שבוע</b></div>
+    ${trendChart([p])}${weeks ? pmore("me.weeks", "השבועות במספרים", weeks) : ""}
+    <p class="small faint">המבחנים והציונים שלך נמצאים בלשונית ״כיתה״.</p></section>
+  <button type="button" class="glass pad row" data-act="recap" style="text-align:start"><span>הסיכום של ${MONTHS[prevMonth(Y, M)[1] - 1]}</span>${ICON.back.replace("<svg", '<svg width="18" height="18" style="transform:scaleX(-1)"')}</button>`;
+  const set = `<section class="glass pad">
+    <div class="toggle" style="border-top:0"><span>צלילים</span><button type="button" class="switch" role="switch" aria-checked="${L.sound}" data-act="toggle" data-k="sound" aria-label="צלילים"></button></div>
+    <div class="toggle"><span>רטט <span class="small faint">(באנדרואיד)</span></span><button type="button" class="switch" role="switch" aria-checked="${L.haptics}" data-act="toggle" data-k="haptics" aria-label="רטט"></button></div>
+  </section>
+  ${!standalone && ios ? `<section class="glass pad stack"><b class="plabel">מסך הבית</b><p class="small muted">באייפון: כפתור השיתוף בספארי ואז ״הוספה למסך הבית״. ככה זה נפתח כמו אפליקציה.</p></section>` : ""}
+  ${!standalone && deferredInstall ? `<button type="button" class="btn btn-ghost wide" data-act="install">להוסיף למסך הבית</button>` : ""}
+  ${others}
+  ${LIVE && !SANDBOX ? `<button type="button" class="link" style="align-self:center" data-act="forget">זה לא הטלפון שלי</button>` : ""}`;
+  return gpage(`<header class="top"><button type="button" class="round" data-act="tab" data-to="home" aria-label="חזרה">${ICON.back}</button><span class="eyebrow">Me</span><span style="width:44px"></span></header>
   <section class="stack" style="align-items:center;text-align:center">
     <button type="button" data-act="photo" aria-label="החלפת תמונה">${avatar(p, "lg ring")}</button>
     <h1 class="display" style="font-size:44px">${esc(p.name)}</h1>
     <button type="button" class="link" data-act="photo">${L.avatars[p.id] ? "להחליף תמונה" : "להוסיף תמונה או ציור שלך"}</button>
     ${canShare() ? `<p class="small faint" style="margin-top:-8px">האחיות שלך ואבא רואים את התמונה ואת הצבעים שלך.${L.avatars[p.id] ? ` <button type="button" class="link" style="min-height:0;font-size:13px" data-act="photoOff">להסיר את התמונה</button>` : ""}</p>` : ""}
-    <input type="file" id="photoFile" accept="image/*" hidden></section>
-  ${pieceOf(p) ? `<section class="glass pad mypiece"><div class="pieceglow">${pieceCv(p, "lg", 'data-drag="1" data-in="1" data-turn="0.08"')}</div>
-    <div class="stack"><span class="eyebrow">Your piece</span><b>${PIECE_HE[pieceOf(p)]}</b><p class="small muted">הפסלון שלך. הוא מופיע ביום טוב, וכשאת זוכה. אפשר לסובב אותו באצבע.</p></div></section>` : ""}
-  <section class="glass pad stack"><span class="eyebrow">Your aura</span><div class="swatches">${sw}</div></section>
-  <section class="glass pad stack"><div class="row"><span class="eyebrow">What Dad sees</span><span class="small muted">${st.played} ימים · ${st.acc}% דיוק</span></div>
-    ${subjectBars(st)}
-    ${st.weak.length ? `<p class="small"><span class="muted">כדאי לחזק:</span> ${st.weak.map(esc).join(", ")}</p>` : ""}
-    ${levelLine(p, true)}
-    <p class="small faint">אבא רואה את זה, אילו שאלות קיבלת ובמה טעית, כמה זמן לקח לך לענות, את השבועות שלמטה, את הציונים שהזנת${petOn() ? ", את דפי המחברת שצילמת ואת החיה שלך" : " ואת דפי המחברת שצילמת"}. לא יותר.</p></section>
-  <section class="glass pad stack"><div class="row"><span class="eyebrow">Over time</span><span class="small muted">הדיוק שלך לפי שבוע</span></div>
-    ${trendChart([p])}${overTime(p, false)}</section>
-  <button type="button" class="glass pad row" data-act="recap" style="text-align:start"><span>הסיכום של ${MONTHS[prevMonth(Y, M)[1] - 1]}</span>${ICON.back.replace("<svg", '<svg width="18" height="18" style="transform:scaleX(-1)"')}</button>
-  <section class="glass pad">
-    <div class="toggle" style="border-top:0"><span>צלילים</span><button type="button" class="switch" role="switch" aria-checked="${L.sound}" data-act="toggle" data-k="sound" aria-label="צלילים"></button></div>
-    <div class="toggle"><span>רטט <span class="small faint">(באנדרואיד)</span></span><button type="button" class="switch" role="switch" aria-checked="${L.haptics}" data-act="toggle" data-k="haptics" aria-label="רטט"></button></div>
-  </section>
-  ${!standalone && ios ? `<section class="glass pad stack"><span class="eyebrow">Home screen</span><p class="small muted">באייפון: כפתור השיתוף בספארי ואז ״הוספה למסך הבית״. ככה זה נפתח כמו אפליקציה.</p></section>` : ""}
-  ${!standalone && deferredInstall ? `<button type="button" class="btn btn-ghost wide" data-act="install">להוסיף למסך הבית</button>` : ""}
-  ${others}
-  ${LIVE && !SANDBOX ? `<button type="button" class="link" style="align-self:center" data-act="forget">זה לא הטלפון שלי</button>` : ""}`;
+    <input type="file" id="photoFile" accept="image/*" hidden></section>`, [
+    psec("look", "המראה", "המראה שלך", look),
+    psec("dad", "אבא רואה", "מה אבא רואה", dad),
+    psec("time", "לאורך זמן", "לאורך זמן", time),
+    psec("set", "הגדרות", "הגדרות", set)]);
 }
 
 /* ---------- Dad's screen ---------- */
@@ -3526,7 +3907,25 @@ function pspy() {
     b.setAttribute("aria-current", on ? "true" : "false");
     if (on) { const r = b.getBoundingClientRect(), jr = jump.getBoundingClientRect(); if (r.left < jr.left + 12 || r.right > jr.right - 12) jump.scrollBy({ left: r.left - jr.left - (jr.width - r.width) / 2 }); } });
 }
-window.addEventListener("scroll", () => { if (!PSPY && view === "parent") PSPY = requestAnimationFrame(() => { PSPY = 0; pspy(); }); }, { passive: true });
+window.addEventListener("scroll", () => { if (!PSPY && (view === "parent" || GIRL_VIEWS.includes(view))) PSPY = requestAnimationFrame(() => { PSPY = 0; pspy(); }); }, { passive: true });
+/* ---------- the girls' tabs, laid out as his (Avsha, 2026-12-01: "do the same for the girls' tabs") ----------
+ * A girl's tab is a head (ghead: its title, and the round button to her own screen) and a list of sections as on
+ * Dad's screen (psec; `{ html }` is a thing with no title). With more than two named sections their row stays at the
+ * top of the screen (gpage, .gnav: the same row as his, without his tabs over it: hers are the bar at the foot).
+ * What is long is a fold with its gist on it: each subject of her map, the weeks behind her chart, the older exams
+ * and pages. On a copy of the family's rows her map was 5.2 screens and is 1.7. */
+Object.assign(PICON, {
+  week: ICON.flame, month: ICON.cal, subj: TAB_ICON.know, self: PICON.time, path: ICON.flame,
+  prize: PICON.gift, share: ICON.cam, shared: ICON.image, look: ICON.star, set: I('<path d="M5 7h7M16.5 7H19M5 12h2M11.5 12H19M5 17h8M17.5 17H19"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="9.2" cy="12" r="2.1"/><circle cx="15.2" cy="17" r="2.1"/>'),
+  dad: I('<path d="M2.8 12s3.4-6.3 9.2-6.3 9.2 6.3 9.2 6.3-3.4 6.3-9.2 6.3S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>')
+});
+const ghead = (title, sub, size) => `<header class="ghead"><div><h1 class="display"${size ? ` style="font-size:${size}px"` : ""}>${title}</h1>${sub ? `<span class="small muted">${sub}</span>` : ""}</div>
+  <button type="button" class="round" data-act="tab" data-to="me" aria-label="המסך שלי">${ICON.me}</button></header>`;
+function gpage(head, secs) {
+  secs = secs.filter(Boolean);
+  const named = secs.filter(x => x.id);
+  return `${head}${named.length > 2 ? `<nav class="pnav gnav" aria-label="חלקי המסך"><div class="pjump">${named.map(x => `<button type="button" data-act="pjump" data-to="ps-${x.id}"${x.n ? ' class="has"' : ""}>${PICON[x.id] || ""}<span>${x.name}</span>${x.n ? `<b class="num">${x.n}</b>` : ""}</button>`).join("")}</div></nav>` : ""}${secs.map(psecHTML).join("")}`;
+}
 
 /* ---------- Dad's tabs: the same tables as the evening email ---------- */
 const dot = p => `<i class="dot" style="background:${AURAS[auraOf(p)].c[0]}"></i>`;
@@ -3604,6 +4003,34 @@ const canUnflag = () => !LIVE || (FAM.api | 0) >= 7;
 const canDecide = () => !LIVE || (FAM.api | 0) >= 8;
 const marksWaiting = () => rows().filter(r => r.f && profile(r.p) && daysBetween(r.d, TODAY) <= FLAG.days)
   .sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : (a.q < b.q ? -1 : 1));
+/* Beside a mark, what the rows already say of whether the thing was learned (Avsha, 2026-12-01: "another addition to the
+ * 'didn't learn yet' section, if they answered a similar question/s before and the results of those answers. in the
+ * case of the twins, also adding if the other answered the exact or similar questions with outcomes"). A similar
+ * question is one of the same topic of the same pool. Her own answers there, other than the marked one; the same
+ * question again, if she met it another time; and her classmate's (the girl of her pair): the very question, and the
+ * topic. Each as a count and a row of ✓ and ✗, the oldest first, with the questions themselves in a fold. From the rows
+ * his phone holds, two months of them; "none" is said too, since a topic never asked before is news as well. */
+function markPast(r) {
+  const q = QIDX[r.q], topic = q ? q.topic : r.t, p = profile(r.p);
+  const inTopic = rows().filter(x => x.pool === r.pool && (QIDX[x.q] ? QIDX[x.q].topic : x.t) === topic && !(x.p === r.p && x.d === r.d && x.q === r.q && (x.r || 0) === (r.r || 0)))
+    .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  const pips = list => `<span class="mpips" dir="ltr" role="img" aria-label="${list.filter(x => x.ok).length} נכון מתוך ${list.length}">${list.slice(-10).map(x => `<i class="${x.ok ? "ok" : "no"}">${x.ok ? "✓" : "✗"}</i>`).join("")}</span>`;
+  const tally = list => { const k = list.filter(x => x.ok).length; return list.length === 1 ? (k ? "ענתה נכון" : "טעתה") : k === list.length ? `<b class="num">${list.length}</b>, כולן נכון` : k ? `<b class="num">${list.length}</b>, מהן <b class="num">${k}</b> נכון` : `<b class="num">${list.length}</b>, אף אחת לא נכון`; };
+  const line = (label, list, none) => `<div class="mpast"><span class="small">${label}: ${list.length ? tally(list) : `<span class="faint">${none}</span>`}</span>${list.length ? pips(list) : ""}</div>`;
+  const kind = x => x.r === 1 ? " · נקמה" : x.r === 2 ? " · תרגול" : x.r === 3 ? " · חיזוק" : "";
+  const item = (x, who) => { const z = QIDX[x.q]; return `<div class="mpq"><i class="${x.ok ? "ok" : "no"}">${x.ok ? "✓" : "✗"}</i><span><span class="small faint">${who ? esc(who) + " · " : ""}${+x.d.slice(8)}.${+x.d.slice(5, 7)}${z ? ` · רמה ${z.level}` : ""}${kind(x)}${x.q === r.q ? " · אותה שאלה" : ""}</span><br><span class="small muted" dir="${optDir(z ? z.q : "")}">${z ? fmt(z.q) : "שאלה שכבר לא בבנק"}</span></span></div>`; };
+  const mine = inTopic.filter(x => x.p === r.p), again = mine.filter(x => x.q === r.q), alike = mine.filter(x => x.q !== r.q);
+  const mates = p.pair ? FAM.profiles.filter(x => x.pair === p.pair && x.id !== p.id) : [];
+  let html = line("שאלות דומות שענתה (אותו נושא)", alike, "עוד לא היו לה");
+  if (again.length) html += line("אותה שאלה, בפעם אחרת", again, "");
+  const all = alike.concat(again).map(x => [x, ""]);
+  mates.forEach(m => { const hers = inTopic.filter(x => x.p === m.id), same = hers.filter(x => x.q === r.q), other = hers.filter(x => x.q !== r.q);
+    html += `<div class="mpwho small">${dot(m)}<b>${esc(m.name)}</b><span class="faint">מאותה כיתה</span></div>` + line("אותה שאלה", same, "לא קיבלה אותה") + line("שאלות דומות", other, "עוד לא היו לה");
+    hers.forEach(x => all.push([x, m.name])); });
+  const list = all.sort((a, b) => a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : 0).slice(0, 12);
+  return `<div class="mhist"><b class="small">מה כבר נענה בנושא הזה <span class="faint" style="font-weight:400">· חודשיים אחרונים</span></b>${html}
+    ${list.length ? `<details class="pmore"><summary><span>השאלות עצמן</span><span class="pchev">${PCHEV}</span></summary><div class="stack">${list.map(([x, who]) => item(x, who)).join("")}</div></details>` : ""}</div>`;
+}
 function markRow(r) {
   const q = QIDX[r.q], p = profile(r.p), topic = q ? q.topic : r.t, n = q ? (BANKS[q.pool] || []).filter(x => x.topic === topic).length : 0;
   const data = `data-p="${esc(r.p)}" data-d="${esc(r.d)}" data-q="${esc(r.q)}" data-pool="${esc(r.pool)}" data-t="${esc(topic)}"`;
@@ -3611,6 +4038,7 @@ function markRow(r) {
   return `<div class="markrow"><div class="rv mq"><span class="mk flagmk">${ICON.flag}</span><span class="t"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span> <span class="small faint">${+r.d.slice(8)}.${+r.d.slice(5, 7)} · ${r.ok ? "ענתה נכון" : "טעתה"}</span>
       <br><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(topic)}</b>${q ? ` <span class="small faint">רמה ${q.level} מתוך 3</span>` : ""}<br><span class="muted" dir="${optDir(q ? q.q : r.f)}">${fmt(q ? q.q : r.f)}</span>
       ${q ? `<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>` : ""}</span></div>
+    ${markPast(r)}
     <div class="markacts">${canUnflag() ? `<button type="button" class="btn btn-ghost btn-sm" data-act="unflag" ${data}>זה נלמד: להסיר</button>` : ""}
       ${canDecide() ? `<button type="button" class="btn btn-ghost btn-sm" data-act="block" data-kind="q" ${data}>לעצור רק את השאלה</button>
       <button type="button" class="btn btn-ghost btn-sm" data-act="block" data-kind="t" ${data}>לעצור את כל הנושא${n ? ` (${n} שאלות)` : ""}</button>` : ""}</div>
@@ -4747,25 +5175,25 @@ function arrived(el) { for (let d = el && el.closest && el.closest("details:not(
   if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); return cue(el, "arrived", 2400); }
 const waitCue = () => { const els = $$("[data-wait]"); els.forEach(el => cue(el, "waitcue", 1300)); return els.length > 0; };
 /* an exam's row on the screen now, found by a button that carries it (its grade, its delete) */
-const examEl = (p, date, subj) => { const b = $$(`[data-date="${date}"][data-subj="${subj}"]`, app).find(x => x.dataset.p === p); return b ? (b.closest("tr, .trow, .markrow") || b) : null; };
+const examEl = (p, date, subj) => { const b = $$(`[data-date="${date}"][data-subj="${subj}"]`, app).find(x => x.dataset.p === p); return b ? (b.closest("tr, .trow, .markrow, .exrow") || b) : null; };
 function toast(msg) {
   const t = document.createElement("div"); t.className = "toast" + ($(".petscr", layer) ? " high" : ""); t.setAttribute("role", "status"); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 2800);
 }
 let TS = null;
-function testSheet(pid, keep) {
+function testSheet(pid, keep, past) {   // past: an exam that came back and was never entered, hers to enter with its date
   const dad = view === "parent";
-  TS = { p: pid || (dad ? FAM.profiles[0].id : me().id) };
+  TS = { p: pid || (dad ? FAM.profiles[0].id : me().id), past: !!past && !dad };
   const p = profile(TS.p), subs = subjectsOf(p);
   // An exam one twin enters is her sister's too (2026-11-26: one twin had entered the English exam of 6.12 and the
   // other, in the same class, had none). Hers to switch off, when they sit different exams.
   const mates = SANDBOX || !p.pair ? [] : FAM.profiles.filter(q => q.id !== p.id && q.pair === p.pair);
-  sheet(`<h3>מבחן בקרוב</h3><p class="small muted">שבוע לפני המבחן, רוב השאלות ${dad ? "שלה " : ""}יהיו מהמקצוע הזה.</p>
+  sheet(`<h3>${TS.past ? "מבחן שחזר" : "מבחן בקרוב"}</h3><p class="small muted">${TS.past ? "מתי היה המבחן, ובאיזה מקצוע? מיד אחר כך מזינים את הציון." : `שבוע לפני המבחן, רוב השאלות ${dad ? "שלה " : ""}יהיו מהמקצוע הזה.`}</p>
     ${dad ? `<div class="field"><label>של מי?</label><div class="seg-pick">${FAM.profiles.map(q => `<button type="button" data-act="pickGirl" data-id="${q.id}" aria-pressed="${q.id === TS.p}">${esc(q.name)}</button>`).join("")}</div></div>` : ""}
     <div class="field"><label>מקצוע</label><div class="seg-pick" id="tsub">${subs.map((s, i) => `<button type="button" data-act="pickSub" data-k="${s}" aria-pressed="${i === 0}">${SUBJ[s]}</button>`).join("")}</div></div>
     ${mates.length ? `<div class="field"><div class="seg-pick" id="tmates">${mates.map(q => `<button type="button" data-act="pickMate" data-id="${q.id}" aria-pressed="true">גם ל${esc(q.name)}</button>`).join("")}</div>
       <span class="small faint">אותה כיתה, אותו מבחן: הוא נשמר לשתיהן. אם הוא רק של אחת, מכבים.</span></div>` : ""}
-    <div class="field"><label for="tdate">תאריך</label><input id="tdate" type="date" min="${TODAY}" value="${addDays(TODAY, TEST_LEAD)}"></div>
+    <div class="field"><label for="tdate">תאריך</label><input id="tdate" type="date" ${TS.past ? `min="${addDays(TODAY, -2 * GRADE.days)}" max="${addDays(TODAY, -1)}" value="${addDays(TODAY, -7)}"` : `min="${TODAY}" value="${addDays(TODAY, TEST_LEAD)}"`}></div>
     <div class="field"><label for="tnote">על מה? (לא חובה)</label><input id="tnote" maxlength="40" placeholder="למשל: משוואות"></div>
     <button type="button" class="btn btn-primary wide" data-act="saveTest">שמירה</button>`);
   if (keep) { $("#tdate").value = keep.date; $("#tnote").value = keep.note; }
@@ -4788,7 +5216,10 @@ document.addEventListener("click", async e => {
   if (act === "storyNext" && e.target.closest("[data-act=storyClose]")) return;
   switch (act) {
     case "tab": SFX.tap(); show(b.dataset.to); break;
-    case "petOpen": SFX.tap(); openPet(); break;
+    case "petOpen": SFX.tap(); show("pet"); break;
+    case "petWorlds": { const p = me(), pet = p && petOf(p.id); if (pet) { SFX.tap(); renderWorlds(worldDue(pet) ? "first" : "move"); } break; }
+    case "worldTry": worldTry(b.dataset.k); break;
+    case "worldTake": worldTake(); break;
     case "petPick": SFX.tap(); renderPetPick(b.dataset.k); break;
     case "petAdopt": petAdopt(b.dataset.k); break;
     case "petAct": petAct(b.dataset.k); break;
@@ -4811,13 +5242,15 @@ document.addEventListener("click", async e => {
         if (petPending(pet).length) renderChoose(); else toast("כל הבחירות כבר נבחרו");
         break;
       }
-      petEarn(pet); petItems().forEach(k => { if (!pet.o[k]) pet.o[k] = TODAY; }); petMiles().forEach((m, i) => { pet.m[m.k] = pet.m[m.k] || TODAY; pet.pm[m.k] = pet.pm[m.k] || petItems()[i]; });
+      if (b.dataset.k === "worlds") { pet.bo = pet.bo || {}; worldKeys().forEach(k => { pet.bo[k] = pet.bo[k] || TODAY; }); if (!worldOf(pet) && worldKeys().length) { pet.b = worldKeys()[0]; pet.bv = Date.now(); } petSave(p.id, pet); renderWorlds("move"); break; }
+      petEarn(pet); petItems().forEach(k => { if (!pet.o[k]) pet.o[k] = TODAY; }); let nth = 0; petMiles().forEach(m => { pet.m[m.k] = pet.m[m.k] || TODAY; if (!m.bg) pet.pm[m.k] = pet.pm[m.k] || petItems()[nth++]; });
       petSave(p.id, pet); renderWardrobe(); break;
     }
     case "petBack": { const p = me(); SFX.tap(); if (p && petOf(p.id)) renderPet(); else { layer.innerHTML = ""; show("home"); } break; }
     case "petRename": { const r = $("#petrename", layer); if (r) { r.hidden = !r.hidden; if (!r.hidden) $("#petname", layer).focus(); } break; }
     case "petRenameSave": { const p = me(), pet = p && petOf(p.id), v = String(($("#petname", layer) || {}).value || "").trim().slice(0, PET.name); if (pet && v) { pet.n = v; petSave(p.id, pet); renderPet(); } break; }
-    case "toSubj": { const el = document.getElementById("subj-" + b.dataset.k); if (el) { SFX.tap(); el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); } break; }
+    case "toSubj": { const el = document.getElementById("subj-" + b.dataset.k), fold = el && $("details", el);   // its fold opens, and glows where it lands
+      if (el) { SFX.tap(); if (fold) fold.open = true; el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); cue(fold || el, "arrived", 2400); } break; }
     case "start": { const r = b.getBoundingClientRect(); startQuest(); if (Q) iris(r); break; }
     case "practice": { const r = b.getBoundingClientRect(); startPractice(); if (Q) iris(r); break; }
     case "fix": { const r = b.getBoundingClientRect(); startFix(); if (Q) iris(r); break; }
@@ -4833,8 +5266,9 @@ document.addEventListener("click", async e => {
     case "listen": speak(cur().q.q); break;
     case "next": if (Q.i < Q.queue.length - 1) { Q.locked = false; Q.i++; keepProgress(); renderQuestion(); } else finishQuest(); break;
     // leaving the five keeps them for later; leaving a practice round ends it with what she answered
-    case "quit": if (Q.kind === "day") { keepProgress(); Q = null; layer.innerHTML = ""; show("home"); } else finishQuest(); break;
-    case "closeQuiz": Q = null; layer.innerHTML = ""; show(b.dataset.to || "home"); if (b.dataset.pops && me() && !L.parent) popupsFrom(POP_FACT, me()); break;   // pops: a new token's ceremony, one of the opening's popups
+    case "quit": if (Q.kind === "day") { keepProgress(); Q = null; layer.innerHTML = ""; show(view === "pet" ? "pet" : "home"); } else finishQuest(); break;
+    // a round begun in her creature's world ends back in it
+    case "closeQuiz": Q = null; layer.innerHTML = ""; show(b.dataset.to || (view === "pet" ? "pet" : "home")); if (b.dataset.pops && me() && !L.parent) popupsFrom(POP_FACT, me()); break;   // pops: a new token's ceremony, one of the opening's popups
     case "recap": openRecap(me().id); break;
     case "storyNext": if (STORY.i < STORY.slides.length - 1) { STORY.i++; renderStory(); } else closeStory(); break;
     case "storyClose": closeStory(); break;
@@ -4950,7 +5384,7 @@ document.addEventListener("click", async e => {
     case "sandReset":
       L.sand = { rows: [], tests: [] }; delete L.progress.test; if (L.sky) delete L.sky.test; if (L.seenTok) delete L.seenTok.test;
       save(); show("home"); toast("הפרופיל אופס: אפשר לשחק את היום מחדש"); break;
-    case "addTest": testSheet(); break;
+    case "addTest": testSheet(null, null, !!b.dataset.past); break;
     case "pickGirl": testSheet(b.dataset.id, { date: $("#tdate").value, note: $("#tnote").value }); break;
     case "delTest": {
       const d = b.dataset;
@@ -4991,14 +5425,15 @@ document.addEventListener("click", async e => {
       break;
     }
     case "closeNews": NEWS = null; layer.innerHTML = ""; if (!starCheck(null)) popupsFrom(POP_TOKEN, null); break;
-    case "addPage": pageSheet(); break;
+    case "addPage": pageSheet(b.dataset.k); break;
+    case "examBack": examBackSheet(); break;
     case "pagePickSub": $$("#psub button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); break;
     case "pagePick": $("#pageFile").click(); break;
     case "pageDrop": if (PG && !PG.busy) { const f = PG.files.splice(+b.dataset.i, 1)[0]; if (f) URL.revokeObjectURL(f.url); pageThumbs(); } break;
     case "pageSend": pageSend(); break;
     case "pickMate": b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); break;
     case "gradeOpen": gradeSheet(b.dataset.p, b.dataset.date, b.dataset.subj); break;
-    case "gradeLater": L.gradeLater = L.gradeLater || {}; L.gradeLater[b.dataset.k] = addDays(TODAY, GRADE.later); save(); show("home"); break;
+    case "gradeLater": L.gradeLater = L.gradeLater || {}; L.gradeLater[b.dataset.k] = addDays(TODAY, GRADE.later); save(); show(view); break;
     case "gradePick": $("#gradeFile").click(); break;
     case "gradeSave": {
       const d = b.dataset, dad = view === "parent", clear = !!d.clear, raw = clear ? "" : $("#gval").value.trim(), g = raw === "" ? "" : Math.round(+raw);
@@ -5018,9 +5453,11 @@ document.addEventListener("click", async e => {
       if (GR && GR.url) URL.revokeObjectURL(GR.url);
       GR = null;
       if (dad && g !== "") dadSaw([`grade|${d.p}|${d.date}|${d.subj}|${g}`]);
+      const grew = !dad && g !== "" && me() ? petGive(me(), "G") : 0;   // a grade she entered is growth for her creature, once a day
       show(view);
-      // saved: its row arrives in a glow (the chip by the grade says where it stands); in words only if no row of it is on this screen
-      if (!arrived(examEl(d.p, d.date, d.subj))) toast(g === "" ? "הציון נמחק" : dad ? "הציון נשמר" : photo ? "נשמר. אבא יאשר והמבחן ייספר." : "הציון נשמר");
+      // saved: its row arrives in a glow (the chip by the grade says where it stands); in words if no row of it is on this screen, or to say what it gave her creature
+      const lit = arrived(examEl(d.p, d.date, d.subj)), said = g === "" ? "הציון נמחק" : dad ? "הציון נשמר" : photo ? "נשמר. אבא יאשר והמבחן ייספר." : "הציון נשמר.";
+      if (grew) sharedToast(me(), said, grew); else if (!lit) toast(said);
       if (dad && g !== "") starCheck(null);   // a third exam above 85: the token's popup, at once
       break;
     }
@@ -5034,8 +5471,9 @@ document.addEventListener("click", async e => {
       break;
     }
     case "saveTest": {
-      const sb = $("#tsub [aria-pressed=true]"), date = $("#tdate").value, note = $("#tnote").value.trim();
-      if (!sb || !date || date < TODAY) { const a = !sb && nope($("#tsub")), b2 = (!date || date < TODAY) && nope($("#tdate")); if (!a && !b2) toast("צריך מקצוע ותאריך"); break; }   // what is missing shakes
+      const sb = $("#tsub [aria-pressed=true]"), date = $("#tdate").value, note = $("#tnote").value.trim(), past = !!(TS && TS.past);
+      const badDate = !date || (past ? date >= TODAY || daysBetween(date, TODAY) > 2 * GRADE.days : date < TODAY);   // one that came back: a day behind us, not long ago
+      if (!sb || badDate) { const a = !sb && nope($("#tsub")), b2 = badDate && nope($("#tdate")); if (!a && !b2) toast("צריך מקצוע ותאריך"); break; }   // what is missing shakes
       const t = { p: TS ? TS.p : me().id, date, subj: sb.dataset.k, note };
       // her twin too, if she studies the subject and does not have this exam already
       const also = $$("#tmates [aria-pressed=true]").map(x => profile(x.dataset.id)).filter(q => q && subjectsOf(q).includes(t.subj) && !tests().some(z => z.p === q.id && z.date === date && z.subj === t.subj));
@@ -5044,9 +5482,13 @@ document.addEventListener("click", async e => {
       else if (LIVE) { try { for (const x of all) await api("test", x); await refresh(); } catch (err) { toast("לא נשמר. נסו שוב."); break; } }
       else { L.tests.push(...all); save(); }
       if (view === "parent") dadSaw(newsItems().filter(x => x.k.startsWith(`test|${date}|${t.subj}|`)).map(x => x.k));
-      show(view === "parent" ? "parent" : "home");
-      // saved: its row arrives in a glow (her sister's too, where both are on the screen)
-      if (!all.map(x => arrived(examEl(x.p, x.date, x.subj))).some(Boolean)) toast(also.length && !SANDBOX ? `המבחן נשמר, גם ל${joinHe(also.map(q => q.name))}` : "המבחן נשמר");
+      const girl = view === "parent" ? null : me();
+      if (girl && past) { show(view); gradeSheet(t.p, t.date, t.subj); break; }   // one that came back: straight on to its grade
+      const grew = girl ? petGive(girl, "X") : 0;   // an exam she entered is growth for her creature, once a day
+      show(view === "parent" ? "parent" : GIRL_VIEWS.includes(view) && view !== "pet" ? view : "home");
+      // saved: its row arrives in a glow (her sister's too, where both are on the screen); in words where no row shows, or to say what it gave her creature
+      const lit = all.map(x => arrived(examEl(x.p, x.date, x.subj))).some(Boolean), said = also.length && !SANDBOX ? `המבחן נשמר, גם ל${joinHe(also.map(q => q.name))}.` : "המבחן נשמר.";
+      if (grew) sharedToast(girl, said, grew); else if (!lit) toast(said);
       break;
     }
     case "joinCode": {
@@ -5081,12 +5523,17 @@ document.addEventListener("change", e => {
 });
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
 window.addEventListener("online", () => { if (LIVE) flush(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && ymd(new Date()) !== TODAY && !$(".quiz", layer)) location.reload(); });
+// (her creature's screen is no round: left open on its tab overnight, the app must still start the new day)
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ymd(new Date()) !== TODAY && !$(".quiz:not(.petscr)", layer)) location.reload(); });
 
 /* ---------- start ---------- */
 function allPools() { return [...new Set(FAM.profiles.flatMap(p => trackPools(p.track)))]; }
 new MutationObserver(() => {
   document.body.classList.toggle("deep", !!$(".quiz, .story, .ceremony", layer));
+  const inw = view === "pet" && !!$(".petscr", layer);
+  document.body.classList.toggle("inworld", inw);   // her creature's tab: the tab bar stays over its screens
+  tabsEl.style.zIndex = inw ? "45" : ""; tabsEl.style.visibility = inw ? "visible" : "";   // (said here too: with an older app.css, for one opening, the bar is her only way out)
+  GLA.off = !!$(".petscr.inw", layer);   // a world's screen covers the aura: it is not drawn under it
   if (STALE && !layer.innerHTML) repaint();
 }).observe(layer, { childList: true });
 /* ---------- opening (Avsha, 2026-11-26: "I see the purple screen and about 30 seconds later the app loads") ----------
@@ -5137,7 +5584,7 @@ function greet() {
   if (layer.innerHTML || SANDBOX) return;
   if (L.parent || view === "parent") { if (parentOK && view === "parent") dadPopups(); return; }
   const p = me();
-  if (!p || !["home", "know", "board", "vault", "me"].includes(view)) return;
+  if (!p || !GIRL_VIEWS.includes(view)) return;
   artWarm(p);
   if (monthCheck(p)) { L.seenRecap = THIS_MONTH; save(); return; }   // her recap is the popup's last button
   if (LIVE && L.seenRecap !== THIS_MONTH && D <= 7) {
@@ -5184,7 +5631,7 @@ async function boot() {
 if (window.FQ_TEST) window.FQ_TEST.api = { dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
   round: () => Q, typedOf, matchOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
   shareOf, stuckOf, fixOffer, bandOf, take, pastExams, trendOf, gradeDue, sisOf, versusSelf, pages, pagesCounted, newsItems, blocks, studied, examCount, factOf, otherPool, me, family: () => FAM, bank: p => BANKS[p],
-  petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };
+  petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, PET_WORLDS, PET_MILES, PET, worldOf, worldDue, pageKind, view: () => view, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };
 if (!PREVIEW && "serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }

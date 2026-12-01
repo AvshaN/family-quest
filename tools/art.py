@@ -2,6 +2,7 @@
 
     python3 tools/art.py cut DIR             # DIR/<name>/image_0.png for coin, wreath, card, emblems, emblems2 -> art/
     python3 tools/art.py sheet FRAMES NAME   # a turntable's frames (tools/spin/spin.js) -> art/spin/NAME.webp
+    python3 tools/art.py world PICTURE KEY   # a creature's world, a 3:4 painting -> art/world/KEY.webp and KEY-s.webp
     python3 tools/art.py check               # every picture app.js names is there; sizes
 
 Meshy draws each object on pure black with no text. A solid object (the coin, the card, an emblem) is cut by clearing
@@ -124,6 +125,20 @@ def sheet(frames_dir, name, size=256, quality=80):
     print(f"  {len(files)} frames of {size} px, {COLS} a row: SPIN in app.js wants n: {len(files)}")
 
 
+WORLD = (720, 960)   # a world's painting as the app keeps it (WORLD in app.js), and its small picture for the choice
+
+
+def world(src, key):
+    """A creature's world (2026-12-01): Meshy's 3:4 painting, at the app's size (cut about its middle if it is not 3:4)."""
+    im = Image.open(src).convert("RGB")
+    k = max(WORLD[0] / im.width, WORLD[1] / im.height)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    x, y = (im.width - WORLD[0]) // 2, (im.height - WORLD[1]) // 2
+    im = im.crop((x, y, x + WORLD[0], y + WORLD[1]))
+    save(im, f"world/{key}.webp", 82)
+    save(im.resize((240, 320), Image.LANCZOS), f"world/{key}-s.webp", 78)
+
+
 def check():
     js = open(os.path.join(ROOT, "app.js"), encoding="utf-8").read()
     named = set(re.findall(r'["`/]((?:spin/|em/|prop/)?[a-z0-9-]+\.webp)', js))
@@ -132,6 +147,10 @@ def check():
     m = re.search(r"const SPIN = \{(.*?)\n\};", js, re.S)
     spins = dict(re.findall(r"(\w+):\s*\{ src: \"([^\"]+)\"", m.group(1))) if m else {}
     named |= set(spins.values())
+    # the creatures' worlds: a painting and its small picture for each key of PET_WORLDS
+    m = re.search(r"/\* WORLDS:begin \*/(.*?)/\* WORLDS:end \*/", js, re.S)
+    worlds = re.findall(r"^\s+(\w+):\s*\{ n:", m.group(1), re.M) if m else []
+    named |= {f"world/{k}{s}.webp" for k in worlds for s in ("", "-s")}
     # each creature's motions: art/pet/<kind>/<motion>.webp, the frame counts of PET_CLIPS, eight a row
     kinds = re.findall(r"(\w+):", re.search(r"const PET_KINDS = \{(.*?)\};", js, re.S).group(1)) if "const PET_KINDS" in js else []
     clips = {k: int(v) for k, v in re.findall(r"(\w+): (\d+)", re.search(r"const PET_CLIPS = \{(.*?)\};", js, re.S).group(1))} if kinds else {}
@@ -215,6 +234,8 @@ if __name__ == "__main__":
         cut(sys.argv[2])
     elif cmd == "sheet" and len(sys.argv) >= 4:
         sheet(sys.argv[2], sys.argv[3], *(int(x) for x in sys.argv[4:6]))
+    elif cmd == "world" and len(sys.argv) == 4:
+        world(sys.argv[2], sys.argv[3])
     elif cmd == "check":
         check()
     else:

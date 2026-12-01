@@ -217,15 +217,22 @@ tests with the girls and gives feedback; Claude writes the code.
   has seen (missed first), so the pools last (eight rounds in an exam week). The Sheet sends `path` and
   `know` for what is older than the two months of rows the phones hold.
 - **A page from her notebook** (`pageSheet`, `pageSend`, `fitPage`,
-  `pagesCard`, `syncPages`; `addPage_`, `pageDone_`, `pagesCounted_` in
-  Code.gs; Avsha, 2026-11-26, his option A). She photographs a notebook page
-  or a worksheet from her home screen ("דף"): the app shrinks it (1800 px,
+  `syncPages`; `addPage_`, `pageDone_`, `pagesCounted_` in
+  Code.gs; Avsha, 2026-11-26, his option A). She photographs a notebook page,
+  her homework or a paper she was handed, from her class tab since
+  2026-12-01 (below; until then from a small "דף" button at the foot of her
+  home screen, which he had not noticed was there): the app shrinks it (1800 px,
   JPEG) and the script saves it in a folder of his Drive ("Aura · מחברות",
   its id in the setting `pages_folder`) with a row in the Pages tab (when,
   date, profile, subject, note, file id, status, questions, done). Dad's
   Today and the evening email list what waits.
   **When he says there are new notebook pages:** read `Pages!A1:I` with the
-  Sheets connector and take the rows with an empty status; open each photo
+  Sheets connector and take the rows with an empty status (the head of a
+  row's note says what the photo is: "שיעורי בית" her homework, "דף עבודה"
+  a paper she was handed, nothing a notebook page; homework with her own
+  answers on it also says what she has and has not got: tell him what it
+  shows of each girl, he asked for "a clearer idea of their current
+  progress in each subject"); open each photo
   with the Drive connector's `download_file_content` on its file id (it
   arrives as a picture; tested 2026-11-26); write the questions by his rule
   for every round (what the curriculum states beside what is on the page
@@ -285,6 +292,23 @@ tests with the girls and gives feedback; Claude writes the code.
   tell Avsha what waits, and never switch a topic off in `STUDYING` for a
   mark; that is his word to give in the app. Stopping needs api 8; with
   api 7 he can only remove.
+  **Beside each mark, what was already answered in its topic**
+  (`markPast`; his words, 2026-12-01: "another addition to the 'didn't
+  learn yet' section, if they answered a similar question/s before and the
+  results of those answers. in the case of the twins, also adding if the
+  other answered the exact or similar questions with outcomes"). A similar
+  question is one of the same topic of the same pool. On his Today and in
+  the popup of what waits, under the question: her own answers there (the
+  marked one apart), the same question another time if she met it again (a
+  revenge round), and for a girl of a pair her classmate's, the very
+  question and the topic's others: each a count ("3, מהן 2 נכון") and a
+  row of ✓ and ✗, the oldest first, with the questions themselves in a
+  fold, the newest first. "עוד לא היו לה" is said too: a topic never
+  asked before is news as well. It reads the rows his phone holds (two
+  months). **The evening email does not carry it**: the script does not
+  know a question's topic (the banks are on the site), so it could only
+  say whether her sister had the very question; offer that if he asks.
+  Scratch `t_marks.js` stages the rows and walks it.
 - **What waits for Dad** (`newsItems`, `newsCheck`, `renderNews`,
   `dadPopups`; Avsha, 2026-11-26: "any other changes that require my
   attention to appear as a popup once when opening the app (along with the
@@ -450,6 +474,9 @@ tests with the girls and gives feedback; Claude writes the code.
   her five come from its subject (`activeTest`, `dailySet`), her home screen
   chip says how long is left, and Dad's Today tab (`examsCard`) and the
   evening and monthly emails (`examsSection_`) list every upcoming exam.
+  Since 2026-12-01 her exams are in her class tab (above), not at the
+  foot of her home screen; a grade that waits is still asked on her home
+  screen too.
   From 2026-11-26: an exam a twin enters is saved for her sister too (a
   switch on the sheet, `#tmates`; Avsha, the same day: the twins share every
   class, English and math too, but their major: art for one, "role models",
@@ -615,6 +642,76 @@ tests with the girls and gives feedback; Claude writes the code.
   passes under it), and whether 115 px of bar is too much of a small
   screen: ask. The girls' tabs were not touched: offer the same if he
   likes it.
+- **The girls' tabs are laid out as his** (2026-12-01, the same day: "do
+  the same for the girls' tabs with a few updates"; app.js "the girls' tab
+  bar", "the girls' tabs, laid out as his"). **Six tabs**: today, her
+  creature, the class, the map, the board, the vault (`GIRL_TABS`,
+  `tabBar`); her own screen ("me") is the round button at the head of
+  every tab, with a way back. **The bar is built by app.js, not by
+  index.html** (whose five buttons are what an older page had: the two
+  files can be of two versions for one opening), its columns set in the
+  button's own style so that an older app.css still lays it out. Her
+  creature's face and its name are its tab; a dot on a tab says something
+  waits there (care, a choice, a gift, its first world; a grade to enter).
+  A tab is a head (`ghead`) and a list of sections as on his screen
+  (`gpage`, `psec`; `PICON` has the girls' icons too); with more than two
+  named sections their row is held at the top (`.gnav`: his row, without
+  his tabs over it). The home screen has no row: its first cards are the
+  day's own, untitled (the five, her lesson, a grade that waits, one quiet
+  line to the class tab when she has sent nothing for a week,
+  `shareNudge`; until she has a creature, its invitation), then "this
+  week", the fact, the month. Its three numbers are buttons to the board
+  and the vault. **What is long is a fold**: each subject of her map (the
+  map was 5.2 screens on a copy of the family's rows and is 2.1; a
+  subject's tile opens its fold and brings it into view, `toSubj`), her
+  weeks in numbers on her own screen, the older exams and pages. The
+  cards' small English labels are Hebrew names in ordinary type
+  (`.plabel`), as on his screen; the hero's, the piece's flavour word and
+  the black card's are left. Her exams left her own screen for the class
+  tab (`overTime(p, false, true)`); its line of what Dad sees is still
+  true: keep it so. Scratch `look_girl.js OUT TAG GIRL [WxH]` takes each
+  tab whole with its blocks' heights; `t_share.js` walks the bar at
+  360 x 640 (six tabs of 52 x 56 px), every tab's sections, the row, the
+  folds.
+- **The class tab** (`renderShare`, `PAGE_KINDS`, `pageKind`, `examBackSheet`,
+  `petGive`, `sharedToast`; his words: "right now they can add screenshots
+  for tests but I want them to add homework or papers they received that
+  will help us shape their questions accordingly and get a clearer idea of
+  their current progress in each subject. the test additions and now
+  homework sharing should have its own tab and easy access, maybe even
+  offering growth points when done, I really think encouraging them to
+  share with us as much as possible is the key for keeping the app
+  relevant and synced to their currently learned subjects"). Five large
+  buttons: a notebook page, homework, a paper she was handed, an exam that
+  is coming, an exam that came back; then what waits for her (a grade to
+  enter, in the one warm colour, as his "waits for you"), her exams (the
+  coming ones with their delete; the past ones with grade, chip and the
+  three-exam dots, three shown and the rest in a fold), and what became of
+  what she sent, with a fold of who sees it and what it gives.
+  **What a photo is goes at the head of the row's note, in words**
+  (`PAGE_KINDS[k].tag`: "שיעורי בית: ...", "דף עבודה: ..."; a notebook
+  page has none): the script of api 7 keeps a note as it comes, so nothing
+  was pasted and the row reads right in the Sheet; Dad's card names the
+  kind beside the subject. **An exam that came back** and has no grade is
+  picked from a list; one that was never entered is entered with its past
+  date (`testSheet(null, null, true)`: yesterday to sixty days back; the
+  script always took any date) and its grade is asked at once. A twin's
+  switch saves it for her sister too, as ever: two rows for one exam count
+  twice for the token only if he approves both, and each needs its own
+  photo. Everything saved here returns here (`show(view)`), its row
+  arriving in a glow.
+  **Sharing is growth for her creature**, his "growth points": `D` a photo
+  sent (`PET.page` 4, the day's first `PET.pages` 2: read off the Pages
+  rows by `petCredit`, so another phone of hers counts it too), `X` an
+  exam entered (3) and `G` a grade entered (4), each once a day
+  (`petGive`, at the moment). Growth and not points: the board still
+  counts only what she knew (a page that became questions is still 5
+  points, two a week, as before). Each button shows what it gives, with
+  her creature's face, and a check once the day's is taken; the thanks
+  say it ("נשלח. תודה! +4 ל..."). A photo of nothing is 4 growth, two a
+  day at most, and he sees every photo: he was told. **Dad's test
+  profile keeps its pages on his phone** (`L.sand.pages`; `canPage()` is
+  true there), so he can try the whole tab and nothing is sent.
 - **Dad's screen** has tabs (`parentToday`, `parentMonth`, `parentLife`, `parentSettings`);
   all-time numbers come from `state_().lifetime` and `tokenLog` (all the Answers tab, not just
   the two months of rows the phones get), computed in the demo from what the app holds.
@@ -737,6 +834,25 @@ tests with the girls and gives feedback; Claude writes the code.
   (`t_art_tie.js`), `true` leaves the fact too. The browser's "Blocked
   call to navigator.vibrate" is not counted as a fault: a popup at
   opening buzzes before any tap.
+- **The walks of 2026-12-01** (scratch): `t_share.js` (the bar of six at
+  360 x 640, each tab's sections and row, the map's folds, the class tab:
+  an exam, one that came back, homework photographed, what each gives her
+  creature, Dad's card, his test profile sending nothing), `t_world.js`
+  with `NO_WORLD=1` (the tab bar over the creature's screens, the first
+  choice, what moves, a milestone's world, moving, the Sheet's copy on
+  another phone, a sister's visit and Dad's, a painting that does not
+  come, reduced motion, a round ending back in its world), `t_marks.js`
+  (a mark's history, on staged rows); each also against the script of
+  origin/main. **A walk's creature is housed without the choice**
+  (`FQ_TEST.world`, set by `phone()` in lib.js and in the walks that write
+  their own flags): without it the first choice of a world opens over the
+  creature's screen the first time a walk comes to its tab. In the walks
+  the way home from the creature is the tab (`#tabs [data-to=home]`), the
+  way to it `#tabs [data-to=pet]`, an exam is entered from
+  `.shtile[data-act=addTest]` in the class tab, and her exams' rows are
+  `#ps-exams .exrow`. **Close a popup by its button's own click**
+  (`evaluate(() => b.click())`): a forced tap at the close button's place,
+  in a sheet scrolled past it, took a mark off under it in one walk.
 - With `window.FQ_TEST = {}` set before the app loads, `FQ_TEST.api` gives a
   test the round on screen (`round()`), `typedOf`, `weeksOf`, `knowMap`,
   `ranking` and more, to answer right or wrong through real taps.
@@ -755,6 +871,34 @@ tests with the girls and gives feedback; Claude writes the code.
   version. A new push starts a new run.
 
 ## Asked, waiting on Avsha (2026-11-26)
+
+- **The girls' tabs, the class tab, the creature's tab with its eight
+  worlds and a mark's history are on the branch, not on main**
+  (2026-12-01, fq-49 there). None of it needs a script: the Sheet's is
+  api 11 and stays. **It waits for his "push to main"**; he was sent
+  pictures of each tab before and after and of a creature standing in
+  each world. **Ask**: how six tabs sit on the twins' phones; whether the
+  class tab's five buttons are the right five, and what the girls send
+  first; how a world runs on the old Xiaomi (a painting, a canvas at 24
+  frames a second, the creature's own canvas and on two floors its
+  reflection: none of it was on a real phone); which worlds the girls
+  chose; the astronaut's helmet (39 credits).
+  **The worlds' story, for the next ones**: he chose "three samples
+  first"; the three (9:16) drew his note that the creatures floated;
+  two were painted again from the eye-level camera and shown standing in
+  the app; a spend of 54 credits for the other six was stopped until he
+  said "you have my ok to create the other worlds". Credits: 27 for the
+  first three (none is used now), 18 and 54 for the eight that stand: 99,
+  and 1,218 for the app in all. A painting comes with its ground line
+  lower than the third asked for (0.38 to 0.52): read it off the picture.
+  Tasks (3:4): lake 01a23268-bb34-76f9-a3ce-aabe55630c41, loft
+  01a23268-c117-736f-86e4-8a26feff4498, moon
+  01a23298-88e0-761a-9230-d76ecc7ad980, beach
+  01a23298-8e69-74c7-8fab-d7ae47ebffc5, forest
+  01a23298-9436-729d-abc5-e28172eddef2, desert
+  01a23298-9a65-75bb-87ed-cd0b6c3af906, rooftop
+  01a23298-9f20-72a4-b6f0-e189895d96e7, sea
+  01a23298-a4ac-74fc-ab7b-57c24e498164.
 
 - **The new layout of his screen and the goal's field are live**
   (2026-12-01, fq-48, on his "push to main" after pictures of before and
@@ -1125,8 +1269,102 @@ from the 6 designs ... eventually I'm sure they'll all be used".
 - **His rules**: a creature never gets sick and never dies; a day off costs
   it nothing, as with full weeks. Tokens, the board and the prizes do not
   know it exists, and nothing of it is bought with tokens.
+- **Its tab, and its world** (2026-12-01; app.js "the creature's world",
+  `show("pet")`, `openPet`). His words: "they should have a tab for the
+  pet, as if they enter their environment or world when clicking that tab,
+  the music starts playing, now thinking about it, can we add animated
+  backgrounds? only shown in the pet's tab, they'll be able to choose the
+  1st background out of a few options as with the creatures, then they can
+  be offered as milestone rewards and switched whenever they'd like"; and,
+  before any was painted, "I don't want it too childish".
+  **The tab**: her creature's screens are still drawn in the layer over
+  the page, and while the view is "pet" the tab bar is kept over them
+  (`body.inworld`, set by the layer's observer; `.inworld .petfoot` and the
+  screen's foot leave it room). Its own screen has no X: the tabs are the
+  way out. A round begun there ends back there (`closeQuiz` and `quit`
+  return to "pet"). Her home screen has no card of it any more (the
+  invitation stays until she has one); the tab's dot says what the card
+  said. The music starts with the tab as it did with the card (the tap is
+  what an iPhone needs). Left open on its tab overnight, the app still
+  starts the new day when she comes back (the reload on a new day waits
+  for a round to end, not for the creature's screen).
+  **A world** is a painting and what moves in it. He chose the look from
+  three ("cinematic": a real-feeling place at dusk or at night, painted as
+  for a film; not "hand-painted, lighter" nor "minimal") and the eight
+  places: a loft window in the rain, a beach at dusk, a forest clearing
+  with fireflies, a desert under the Milky Way, a rooftop over a city at
+  night (everyday, tier 1); the northern lights over a frozen lake, under
+  the sea, the moon with the Earth in the sky (special, tier 2). He also
+  said "we can add an astronaut helmet as an accessory but not mandatory":
+  not made; a thing to wear is 39 credits and seven minutes of drawing, and
+  a glass bowl over a bunny's ears wants thought. Offer it.
+  **Standing in it** (his second note, on the first three samples: "the
+  pets seem to be floating in their background, I want it to feel as
+  they're really there so they should be standing on the bg's surface").
+  Those were 9:16, filled the screen, and had the horizon a third of the
+  way down, behind the creature's feet: but the creatures are drawn from
+  their own eye level, so a horizon at their feet made them giants on the
+  far shore. What put it right, and must hold for every world: the
+  painting is made **from a camera at the creature's eye level**, 3:4,
+  its ground running to the viewer with its texture growing (the frame
+  of words, with one sentence of the scene before it: "Camera: very low,
+  at the eye level of a small animal standing on the ground, about 30 cm
+  above it, looking straight ahead and level, not down. Composition: the
+  horizon line [or: the line where the floor meets the back wall] is
+  exactly one third of the way down the image and runs level across it;
+  below it the ground runs toward the viewer in strong perspective and
+  fills the lower two thirds of the image, its texture clearly larger
+  and more detailed toward the bottom edge. The middle of the ground, in
+  the centre of the image, is open and empty ... Style: cinematic concept
+  art for a film, painterly realism, night or deep dusk, deep muted
+  colours, soft atmospheric light, calm and quiet, grown-up, not
+  cartoonish. No characters, no people, no animals, no text ..."); it
+  lies at the
+  head of the creature's screen, **inside what scrolls** (so the creature
+  never leaves its ground), and `worldPlace` sets it so that its ground
+  line (`line`, a share down the painting) is `rise` creature-frames over
+  the creature's feet: behind its head for a horizon (`WORLD.rise` 0.55),
+  a little over its feet for the foot of a wall (the loft and the
+  rooftop, 0.2; the forest's trees 0.45, the reef 0.4; the moon 0.3, lower
+  than a horizon belongs, so that the Earth is in the picture), making
+  the painting larger where its top must reach the screen's top or its
+  ground must run on under the cards. It swells a little about the
+  creature's feet (never about its middle: the feet would slide). The
+  creature has its own shadow and **no glowing disc** under it; on ice or
+  a wet floor (`ground: "mirror"`) its reflection (`-webkit-box-reflect`
+  on its canvas; the mask of a reflection is turned over with it; none
+  asleep, nor in a care scene, which lifts it by CSS).
+  **What moves** (`worldStart`, `WORLD_FX`): a canvas the painting's own
+  size, 24 frames a second, drawing a world's list of effects, each with
+  its place as shares of the painting: `aurora`, `stars`, `shoot`, `fall`
+  (snow), `rain` (on a window), `lights` (a string of bulbs, at places
+  found in the painting), `bokeh`, `flies`, `mist`, `glints`, `embers`,
+  `windows`, `plane`, `rays`, `rise` (bubbles), `glow`. In a world a card
+  is not glass (a blur over a picture that moves is drawn again every
+  frame, which the old Xiaomi cannot afford) and the aura is not drawn
+  under it (`worldMark`, `GLA.off`). Reduced motion: the painting, still.
+  A painting that does not come is taken out and the aura is as before.
+  **Hers**: the first is her pick of the everyday ones (`renderWorlds
+  ("first")`: it opens by itself when she comes to the tab, once a day
+  until chosen, and its card glows on the creature's screen); the others
+  are milestones' choices (`PET_MILES` with `bg`: three shared photos,
+  level 3, level 5 everyday; ten shared photos, level 6 special; two or
+  three offered, as with things, `petOptions`), and she moves between hers
+  from "the world of ..." on its screen (`renderWorlds("move")`: all are
+  shown, the ones not hers locked, to look at). `b` the world it is in,
+  `bo` hers with their days, `bv` when she last moved: in the creature's
+  JSON, so the Sheet's copy carries them with no new script (`petCanon`
+  and the merge in `petSync` know them), and a sister's visit and Dad's
+  are in her world. Dad's test profile has "every world" among its tools.
+  **Making one**: Meshy `text-to-image`, `nano-banana-pro`, `--aspect-ratio
+  3:4`, 9 credits; `python3 tools/art.py world PICTURE KEY` cuts it to
+  720 x 960 and a small one for the choice (30 to 60 KB a world);
+  then its line in `PET_WORLDS` (between the WORLDS marks, which art.py's
+  check reads): look at the painting for `line` and for each effect's
+  place. Scratch `look_ground.js OUT world:kind[:level] ...` takes a
+  creature standing in each, at rest; `look_world.js` the choice.
 - **What is built** (app.js "a creature to care for"; app.css, the last
-  block): a card on her home screen; the choice among the six (fox, dragon,
+  block): its tab (until 2026-12-01 a card on her home screen); the choice among the six (fox, dragon,
   axolotl, bunny, cat, a star spirit: `PET_KINDS`) with a name; its screen.
   **A day's points are that day's care** (`petCare`: an action for every
   `PET.per` points, `PET.max` at most; none until she has played): feeding,
@@ -1143,7 +1381,9 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   letters }, g0, t, v, s }`, and from the second stage `o`, `w`, `wv`,
   `nw`, `h`, `hs`, `hf`, `hn`, `sw`, `m`, `pm` (below). A day's letters are what it
   was given: e p w k s for care, F the five, P a perfect day, L a lesson, R
-  a practice round, W its wish, h a gift from a sister. `petCredit` writes
+  a practice round, W its wish, h a gift from a sister, and from
+  2026-12-01 what she shares of school: D a photo sent (two a day), X an
+  exam entered, G a grade entered (the class tab, above). `petCredit` writes
   the learning letters from the rows of the last ten days (called when her home screen is drawn and when its screen
   opens), and folds days older than `PET.keep` into `g0` and their letters
   into the counts `t` (what an outfit is earned by is counted over all its

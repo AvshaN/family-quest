@@ -894,3 +894,103 @@ details[open]>summary>.pchev{transform:rotate(180deg)}
 .pmore>.stack{padding-bottom:4px}
 @media (prefers-reduced-motion:reduce){.pchev,.pjump button{transition:none}.pjump{scroll-behavior:auto}}
 
+
+/* ---- 2026-12-01: the girls' tabs laid out as Dad's; the class tab; her creature's tab and its worlds ---- */
+/* the bar: six tabs, built by app.js (tabBar); her creature's face is its tab; a dot where something waits */
+.tabbar button{position:relative;min-width:0}
+.tabbar button>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabbar.n6 button{font-size:10.5px;padding-inline:0}
+.tabbar .tabpet .petpic{width:28px;height:28px;margin:-3px 0;background-size:210%;background-position:50% 30%}
+.tdot{position:absolute;top:5px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--a3);box-shadow:0 0 0 2px rgba(20,20,30,.95),0 0 8px var(--a1)}
+/* a tab's head, its row of sections (Dad's, without his tabs over it) */
+.ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:46px}
+.ghead h1{font-size:52px;line-height:1.02;margin:0}
+.ghead .small{display:block;margin-top:6px;max-width:32ch}
+.gnav{margin-block:-4px -2px}
+.gnav~.psec,.subjbox{scroll-margin-top:72px}
+.stats button.stat{color:inherit;text-align:start;align-items:flex-start}
+/* the class tab */
+.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;min-height:126px;text-align:start;color:inherit}
+.shtile .stack{gap:2px;min-width:0}
+.shtile b{font-size:16.5px;line-height:1.2}
+.shtile.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px}
+.shico{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 20px -10px var(--a1)}
+.shico svg{width:22px;height:22px}
+.shgain{position:absolute;top:13px;inset-inline-end:12px;display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.shgain .petpic{width:26px;height:26px;background-size:210%;background-position:50% 30%}
+.shgain svg{width:15px;height:15px}
+.shgain.done{opacity:.5}
+.shtile.wide .shgain{position:static;margin-inline-start:auto}
+.shnudge{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;text-align:start;width:100%;color:inherit}
+.shnudge .shico{width:38px;height:38px;border-radius:12px}
+.shnudge .stack{gap:2px;min-width:0}
+.shnudge .chev,.exrow .chev{font-size:22px;color:var(--text-2);line-height:1}
+.exrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:9px;border-top:1px solid var(--hair);text-align:start;color:inherit;width:100%}
+.row+.exrow{border-top:0;padding-top:2px}
+.exwhat{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.exwhat>span{display:flex;flex-direction:column;min-width:0}
+.exwhat>span>.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exwhat .emb{width:30px;height:33px;flex:none}
+.exend{display:flex;align-items:center;gap:8px;flex:none}
+.exend .big{font-family:var(--f-display);font-size:28px;font-weight:400;line-height:1}
+button.exrow.glass{padding:12px 14px;border-radius:16px;border:1px solid var(--hair)}
+.pgrow>span:first-child{min-width:0;flex:1}
+.shhow{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--text-2)}
+/* her creature's tab: its screens keep the tab bar over them, and leave it room */
+body.inworld .tabs,.gl body.deep.inworld #tabs{z-index:45;visibility:visible}
+.inworld .petscr .quiz-in{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+/* (a sticky foot is held over the scroller's own padding, so .petfoot needs nothing more to clear the bar) */
+/* A world: a 3:4 painting at the head of her creature's screen, inside what scrolls, set by worldPlace so that its
+   ground meets the creature's feet; what moves in it; darker at its top (the names over it) and at its foot (the cards);
+   darker still while it sleeps. It swells a little about the creature's feet. Under a world the screen is plain dark. */
+.quiz.petscr.inw,.gl .quiz.petscr.inw{background:#09090f}
+.petscr.inw>.aura{display:none}
+.world{position:absolute;z-index:-1;top:0;left:0;right:0;height:560px;overflow:hidden;pointer-events:none}
+.world.swap{animation:fade .6s ease both}
+.world.in{animation:worldin .9s cubic-bezier(.2,.7,.2,1) both}
+.world-in{position:absolute;inset:0;animation:worldbreath 30s ease-in-out infinite alternate}
+.world-img,.world-fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+.world-dusk,.world-scrim{position:absolute;inset:0}
+.world-dusk{background:rgba(4,6,24,.6);opacity:0;transition:opacity 1.4s ease}
+.petscr.night .world-dusk{opacity:1}
+.world-scrim{background:linear-gradient(rgba(9,9,15,.5),rgba(9,9,15,0) 112px),linear-gradient(to top,#09090f,rgba(9,9,15,.82) 84px,rgba(9,9,15,0) 215px)}
+@keyframes worldbreath{from{transform:scale(1)}to{transform:scale(1.035)}}
+@keyframes worldin{from{opacity:0;transform:scale(1.07)}}
+/* the creature stands in it: its own shadow on the ground and no glowing disc; on ice or a wet floor, its reflection
+   (not asleep in its bed, nor in a care scene, which lifts it by CSS) */
+.petscr.inw .petfloor{background:none;opacity:1}
+.petscr.inw .petfloor::after{top:14px;width:132px;height:20px;margin-left:-66px;background:rgba(0,0,0,.6);filter:blur(7px)}
+/* (the mask of a reflection is turned over with it: its foot is the side by the creature's feet) */
+.petscr.inw[data-ground="mirror"] .petcv{-webkit-box-reflect:below calc(var(--pw) * -.24) linear-gradient(transparent 64%,rgba(0,0,0,.13) 80%,rgba(0,0,0,.36) 91%)}
+.petscr.inw.night .petcv,.petscr.inw .petstage.inscene .petcv,.petscr.inw #propback:not(:empty)~.petcv{-webkit-box-reflect:none}
+/* in a world a card is not glass: a blur over a picture that moves is drawn again every frame */
+.petscr.inw .glass,.petscr.inw .petact{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(16,16,26,.82)}
+.petscr.inw :is(.petgrow,.petcare,.petlv,.petname),.petscr.inw .quiz-in>p{text-shadow:0 1px 7px rgba(0,0,0,.8)}
+/* choosing a world, and moving between hers */
+.worldlead{text-align:center;color:var(--text);background:rgba(13,13,22,.72);border-radius:14px;padding:9px 12px}
+
+.worldopts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.worldopt{flex:0 0 calc((100% - 24px) / 4);display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 5px 8px;border-radius:16px;border:1.5px solid var(--hair);background:rgba(16,16,26,.78);color:inherit;font-size:12.5px;text-align:center;min-width:0}
+.worldopts.n5 .worldopt,.worldopts.n3 .worldopt,.worldopts.n2 .worldopt,.worldopts.n1 .worldopt{flex-basis:calc((100% - 16px) / 3)}
+.worldopt[aria-pressed="true"]{border-color:var(--a3);box-shadow:0 0 0 1px var(--a3),0 0 22px -6px var(--a1)}
+.worldthumb{position:relative;display:block;width:100%;height:0;padding-top:92%;border-radius:11px;background-size:cover;background-position:50% 30%}
+.worldopt.locked .worldthumb{filter:saturate(.4) brightness(.62)}
+.worldopt b{font-weight:600;line-height:1.15}
+.worldopt:disabled{opacity:1}
+.petward.worlddue{box-shadow:0 0 26px -8px var(--a1);animation:arrivein 2.6s ease-out 1}
+@media (prefers-reduced-motion:reduce){.world,.world.in,.world.swap,.world-in{animation:none}}
+/* beside a "not learned yet" mark: what was already answered in its topic, by her and by her classmate */
+.mhist{display:flex;flex-direction:column;gap:7px;margin:8px 0 2px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--hair)}
+.mpast{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mpips{display:inline-flex;gap:3px;flex:none}
+.mpips i,.mpq>i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;line-height:1}
+.mpips i.ok,.mpq>i.ok{background:rgba(90,214,150,.17);color:#7fe0ae}
+.mpips i.no,.mpq>i.no{background:rgba(255,120,120,.17);color:#ff9a9a}
+.mpwho{display:flex;align-items:center;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--hair)}
+.mpq{display:flex;align-items:flex-start;gap:9px;padding-block:5px}
+.mpq>i{margin-top:2px}
+.mhist .pmore>summary{min-height:44px}
+/* two things a thumb could miss (a walk of the girls' tabs at 360 x 640 found them under 44 px) */
+.sismini{min-height:44px}
+details.how>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
