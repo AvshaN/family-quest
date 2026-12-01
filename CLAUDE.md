@@ -756,11 +756,13 @@ tests with the girls and gives feedback; Claude writes the code.
 
 ## Asked, waiting on Avsha (2026-11-26)
 
-- **The new layout of his screen and the goal's field wait for his
-  word** (2026-12-01, fq-48 on the branch; he was sent pictures of before
-  and after). **The script of api 11 then waits for his paste** (the
-  goal's number from his Settings): until then his Today says the script
-  is behind and the goal's number is shown, not asked for.
+- **The new layout of his screen and the goal's field are live**
+  (2026-12-01, fq-48, on his "push to main" after pictures of before and
+  after). **The script of api 11 waits for his paste** (the goal's number
+  from his Settings): until then his Today says the script is behind and
+  the goal's number is shown, not asked for. **Ask how the held bar and
+  the folds are on his phone**, and whether he wants the girls' longer
+  tabs done the same way.
 
 - **The script of api 10 is in the Sheet** (2026-12-01, an hour after
   fq-47 went to main on his "push to main": "script is updated", and then
