@@ -531,11 +531,11 @@ function sisOf() {
   return { full, streak, now, done };
 }
 const sisDots = n => `<span class="sdots" role="img" aria-label="${Math.min(n, 5)} מתוך 5 ימים">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
-function sisCard() {
+function sisCard(bare) {   // bare: under a title of its own (Dad's month tab), so without its label
   const x = sisOf();
   if (!x) return "";
   const left = x.now.filter(g => g.n < POINTS.weekDays);
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Sisters' streak</span>
+  return `<section class="glass pad stack"><div class="row">${bare ? "" : `<span class="eyebrow">Sisters' streak</span>`}
       <span class="streak" style="gap:6px"><span class="flame ${x.streak ? "on" : ""}">${ICON.flame}</span><b class="n num">${x.streak}</b><span class="small muted">${x.streak === 1 ? "שבוע של שלושתכן" : "שבועות של שלושתכן ברצף"}</span></span></div>
     ${x.now.map(g => { const a = AURAS[auraOf(g.p)]; return `<div class="sisrow" style="--a1:${a.c[0]};--a2:${a.c[1]}">${avatar(g.p, "sm")}<b>${esc(g.p.name)}</b>${sisDots(g.n)}<span class="small ${g.n >= 5 ? "good-t" : "muted"} num" dir="ltr">${Math.min(g.n, 5)}/5</span></div>`; }).join("")}
     <p class="small muted">${x.done ? "השבוע הזה כבר של שלושתכן." : `שבוע שבו כל אחת משחקת חמישה ימים מוסיף לרצף. ${left.length === 1 ? `חסרים רק הימים של ${esc(left[0].p.name)}.` : "אף אחת לא יכולה לבד."}`}</p></section>`;
@@ -906,7 +906,7 @@ function gradesCard() {
   if (!canProve()) return "";
   const wait = pastExams().filter(e => waitsYes(e) && profile(e.p));
   if (!wait.length) return "";
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Grades to confirm</span><span class="small muted">${EXAMTOK.n} מעל ${EXAMTOK.min} = אסימון</span></div>
+  return `<section class="glass pad stack"><div class="row"><b class="plabel">ציונים לאישור</b><span class="small muted">${EXAMTOK.n} מעל ${EXAMTOK.min} = אסימון</span></div>
     ${wait.map(gradeRow).join("")}
     <p class="small faint">מבחן נספר לאסימון רק אחרי ה״כן״ שלך. ציון שאתה מזין בעצמך נספר מיד.</p></section>`;
 }
@@ -1082,10 +1082,14 @@ function pagesWaitCard() {
   const by = {};
   wait.forEach(x => { const k = x.p + "|" + x.subj; by[k] = (by[k] || 0) + 1; });
   const rowsHTML = Object.keys(by).map(k => { const [pid, subj] = k.split("|"); return `<tr><td>${nameCell(profile(pid))}</td><td>${esc(SUBJ[subj] || subj)}</td><td class="num">${by[k]}</td></tr>`; });
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Notebook pages</span><span class="small muted">${wait.length ? `${wait.length} מחכים` : "אין דפים שמחכים"}</span></div>
-    ${wait.length ? table(["", "מקצוע", "דפים"], rowsHTML) + `<p class="small">כדי שיהפכו לשאלות, אומרים ל־Claude: <b>״יש דפים חדשים מהמחברות״</b>.</p>` : `<p class="small muted">כשאחת הבנות מצלמת דף מהמחברת (״דף״ במסך הבית שלה), הוא מופיע כאן ונשמר ב־Drive שלך.</p>`}
-    ${done.length ? `<p class="small faint">נכנסו לאחרונה: ${done.map(x => `${esc(profile(x.p).name)}, ${esc(SUBJ[x.subj] || x.subj)} (${x.n} שאלות)`).join(" · ")}</p>` : ""}
-    ${FAM.pagesUrl ? `<a class="link" style="align-self:flex-start" href="${esc(FAM.pagesUrl)}" target="_blank" rel="noopener">לתיקייה ב־Drive</a>` : ""}</section>`;
+  const foot = `${done.length ? `<p class="small faint">נכנסו לאחרונה: ${done.map(x => `${esc(profile(x.p).name)}, ${esc(SUBJ[x.subj] || x.subj)} (${x.n} שאלות)`).join(" · ")}</p>` : ""}
+    ${FAM.pagesUrl ? `<a class="link" style="align-self:flex-start" href="${esc(FAM.pagesUrl)}" target="_blank" rel="noopener">לתיקייה ב־Drive</a>` : ""}`;
+  // pages that wait are a card among what waits for him; with none, a fold at the foot of his Today (2026-12-01)
+  if (!wait.length) return pfold("today.pages", `<b class="plabel">דפים מהמחברת</b><span class="pgist small muted">אין דפים שמחכים</span>`,
+    `<p class="small muted">כשאחת הבנות מצלמת דף מהמחברת (״דף״ במסך הבית שלה), הוא מופיע בראש המסך הזה ונשמר ב־Drive שלך.</p>${foot}`, false);
+  return `<section class="glass pad stack"><div class="row"><b class="plabel">דפים מהמחברת</b><span class="small muted">${wait.length} מחכים</span></div>
+    ${table(["", "מקצוע", "דפים"], rowsHTML)}<p class="small">כדי שיהפכו לשאלות, אומרים ל־Claude: <b>״יש דפים חדשים מהמחברות״</b>.</p>
+    ${foot}</section>`;
 }
 
 /* ---------- how fast she answers (Avsha, 2026-11-14) ----------
@@ -3047,7 +3051,7 @@ function petsCard() {
   if (!petShared() || (LIVE && !PET_LIVE)) return "";
   const all = FAM.profiles.map(q => ({ p: q, pet: petAny(q.id) }));
   if (!all.some(x => x.pet)) return "";
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Creatures</span><span class="small muted">שכבה של משחק: לא נוגעת בנקודות או באסימונים</span></div>
+  return `<section class="glass pad stack">
     <div class="petfam ${all.length === 3 ? "n3" : ""}">${all.map(x => { if (!x.pet) return `<div class="petsis none">${avatar(x.p, "sm")}<span class="small muted">${esc(x.p.name)} עוד לא בחרה</span></div>`;
       const g = petLevel(petGrowth(x.pet)), care = petCare(x.p.id);
       return `<button type="button" class="petsis" data-act="petVisit" data-id="${esc(x.p.id)}" data-dad="1">${petPic(x.pet.k, petWorn(x.pet))}<b>${esc(x.pet.n)}</b><span class="small muted">של ${esc(x.p.name)} · רמה&nbsp;${g.lv}</span><span class="small muted">${care.played ? `היום ${care.used} מתוך ${care.max} טיפולים` : "היום עוד בלי טיפולים"}</span></button>`; }).join("")}</div></section>`;
@@ -3456,13 +3460,73 @@ function renderParent() {
       ${LIVE ? "" : `<p class="small faint">בתצוגה לדוגמה הקוד הוא 1234</p>`}</div>`;
   }
   const tabs = [["today", "היום"], ["month", "החודש"], ["life", "מכל הזמנים"], ["settings", "הגדרות"]];
-  const body = { today: parentToday, month: parentMonth, life: parentLife, settings: parentSettings }[ptab]();
+  const secs = { today: parentToday, month: parentMonth, life: parentLife, settings: parentSettings }[ptab]().filter(Boolean);
+  const named = secs.filter(x => x.id);
   return `
-  <header class="top"><button type="button" class="round" data-act="leaveParent" aria-label="יציאה">${ICON.back}</button><span class="eyebrow">Parent · ${D}.${M}</span><span style="width:44px"></span></header>
-  <h1 class="display" style="font-size:46px">${MONTHS[M - 1]}, יום ${D}</h1>
-  <div class="ptabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-act="ptab" data-k="${k}" aria-selected="${k === ptab}">${t}</button>`).join("")}</div>
-  ${body}`;
+  <header class="top"><button type="button" class="round" data-act="leaveParent" aria-label="יציאה">${ICON.back}</button><span class="eyebrow">Parent</span><span style="width:44px"></span></header>
+  <h1 class="display" style="font-size:36px">${D} ${MONTHS[M - 1]}, יום ${DAYS_FULL[new Date(Y, M - 1, D).getDay()]}</h1>
+  <nav class="pnav"><div class="ptabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-act="ptab" data-k="${k}" aria-selected="${k === ptab}">${t}</button>`).join("")}</div>
+    ${named.length > 2 ? `<div class="pjump">${named.map(x => `<button type="button" data-act="pjump" data-to="ps-${x.id}"${x.n ? ' class="has"' : ""}>${PICON[x.id] || ""}<span>${x.name}</span>${x.n ? `<b class="num">${x.n}</b>` : ""}</button>`).join("")}</div>` : ""}</nav>
+  ${secs.map(psecHTML).join("")}`;
 }
+
+/* ---------- Dad's screen, laid out to be found in (Avsha, 2026-12-01) ----------
+ * "although we have tabs, the scrolling down in some is very long and I find it hard to distinguish between the
+ * sections at a glance, can you find ways to make the presentation more pleasant, clearer, easier to navigate". On the
+ * family's rows his Today was 4.3 screens long (the exams' table alone more than one) and Settings 2.9, and every
+ * section was the same glass card under a small grey English label. Now:
+ *  - a tab is a list of sections (psec): each a title on open ground, an icon and its Hebrew name in the display face,
+ *    with its cards under it. A section with nothing in it is not drawn;
+ *  - the tabs, and under them a row of the tab's sections (a tap goes to one; the one in view is lit), stay at the top
+ *    of the screen while it scrolls;
+ *  - what waits for his word is the first section of Today and the only warm colour on the screen;
+ *  - what is long starts folded, its gist on the fold (pfold; pmore inside a card), and a fold is as he last left it
+ *    on this phone (L.pfold). A fold given "always" is open whatever he did: a fault he must see. */
+const PCHEV = I('<path d="M6 9.5l6 6 6-6"/>', 'width="18" height="18"');
+const PICON = {
+  call: I('<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2H5z"/><path d="M10 20.5a2.1 2.1 0 0 0 4 0"/>'),
+  today: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  ask: I('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9"/><path d="M12 16.6v.1" stroke-width="2.4"/>'),
+  exams: ICON.cal,
+  more: I('<path d="M5.5 12h.1M12 12h.1M18.5 12h.1" stroke-width="2.8"/>'),
+  pets: I('<path d="M12 19.5s-7-4.2-7-9.3A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.2c0 5.1-7 9.3-7 9.3z"/>'),
+  board: ICON.board, streak: ICON.flame,
+  girls: I('<circle cx="8.5" cy="9" r="2.6"/><circle cx="16" cy="10" r="2.2"/><path d="M3.5 18.5c.7-2.8 2.6-4.3 5-4.3s4.3 1.5 5 4.3"/><path d="M14.5 14.6c.5-.2 1-.3 1.5-.3 2 0 3.6 1.3 4.3 3.7"/>'),
+  time: I('<path d="M4 16.5l5-5 3.5 3L20 7"/><path d="M15.5 7H20v4.5"/>'),
+  all: I('<path d="M5 7h14M5 12h14M5 17h9"/>'),
+  coin: ICON.vault,
+  goal: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><path d="M12 12h.1" stroke-width="2.8"/>'),
+  gift: I('<path d="M4 8h16v3.5H4z"/><path d="M5.5 11.5V20h13v-8.5M12 8v12"/><path d="M12 8c-1.2-3-4.6-3.2-4.6-1.1C7.4 8.3 9.8 8 12 8zm0 0c1.2-3 4.6-3.2 4.6-1.1C16.6 8.3 14.2 8 12 8z"/>'),
+  lab: I('<path d="M9.5 4h5M10.5 4v5.5L5.6 17.8A1.5 1.5 0 0 0 6.9 20h10.2a1.5 1.5 0 0 0 1.3-2.2L13.5 9.5V4"/><path d="M8 15h8"/>'),
+  sys: I('<path d="M3.5 12h4l2-5 4 10 2-5h5"/>')
+};
+/* The date at the top is the day, the month and the weekday, "1 דצמבר, יום שלישי", at 36 px (Avsha, 2026-12-01: "the month
+ * and day at the top of the screen should be a bit smaller and structured as: 1 דצמבר, יום שלישי"; it was the month and
+ * "day 1" at 46, with the date again in figures in the small label over it). */
+const psec = (id, name, title, html, aside, n) => html ? { id, name, title, html, aside: aside || "", n: n || 0 } : null;
+const psecHTML = x => !x.id ? x.html || "" : `<section class="psec${x.id === "call" ? " call" : ""}" id="ps-${x.id}"><div class="ptitle"><span class="pico">${PICON[x.id] || ""}</span><h2 class="display">${x.title}</h2>${x.aside ? `<span class="paside">${x.aside}</span>` : ""}</div>${x.html}</section>`;
+function pfold(key, sum, body, open, cls, style) {
+  const kept = (L.pfold || {})[key], always = open === "always", isOpen = always ? true : kept == null ? !!open : kept;
+  return `<details class="glass pfold${cls ? " " + cls : ""}"${always ? "" : ` data-fold="${esc(key)}"`}${style ? ` style="${style}"` : ""}${isOpen ? " open" : ""}><summary>${sum}<span class="pchev">${PCHEV}</span></summary><div class="pfold-in stack">${body}</div></details>`;
+}
+const pmore = (key, label, body) => `<details class="pmore" data-fold="${esc(key)}"${(L.pfold || {})[key] ? " open" : ""}><summary><span>${label}</span><span class="pchev">${PCHEV}</span></summary><div class="stack">${body}</div></details>`;
+document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.fold) { L.pfold = L.pfold || {}; L.pfold[d.dataset.fold] = d.open; save(); } }, true);
+/* the section in view is lit in the row of sections, and that row is moved so that its button shows */
+let PSPY = 0;
+function pspy() {
+  const jump = $(".pjump", app), nav = $(".pnav", app);
+  if (!nav) return;
+  nav.classList.toggle("stuck", nav.getBoundingClientRect().top <= 0.5 && window.scrollY > 4);
+  if (!jump) return;
+  const line = nav.getBoundingClientRect().bottom + 90;   // a section is the one in view once its title is in the screen's top part
+  let cur = "";
+  $$(".psec", app).forEach(x => { if (x.getBoundingClientRect().top <= line) cur = x.id; });
+  $$("button", jump).forEach(b => { const on = b.dataset.to === cur;
+    if ((b.getAttribute("aria-current") === "true") === on) return;
+    b.setAttribute("aria-current", on ? "true" : "false");
+    if (on) { const r = b.getBoundingClientRect(), jr = jump.getBoundingClientRect(); if (r.left < jr.left + 12 || r.right > jr.right - 12) jump.scrollBy({ left: r.left - jr.left - (jr.width - r.width) / 2 }); } });
+}
+window.addEventListener("scroll", () => { if (!PSPY && view === "parent") PSPY = requestAnimationFrame(() => { PSPY = 0; pspy(); }); }, { passive: true });
 
 /* ---------- Dad's tabs: the same tables as the evening email ---------- */
 const dot = p => `<i class="dot" style="background:${AURAS[auraOf(p)].c[0]}"></i>`;
@@ -3494,14 +3558,18 @@ function parentToday() {
     <td>${t.played ? `<span dir="ltr"><b class="big num">${t.ok}</b><span class="faint">/5</span></span>${t.rushed ? `<br><span class="chip bad">מהר מדי</span>` : ""}` : `<span class="bad-t small">לא שיחקה</span>`}</td>
     <td>${t.rev === null ? `<span class="faint">—</span>` : t.rev ? `<span class="good-t" aria-label="ניצחה">✓</span>` : `<span class="bad-t" aria-label="הפסידה">✗</span>`}</td>
     <td class="num">${t.points ? `<b dir="ltr">+${t.points}</b>` : "—"}</td><td class="num">${t.week}</td><td class="num faint">${t.at || "—"}</td></tr>`);
-  const detail = ts.map(([p, t]) => `<div class="stack" style="gap:4px"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span>
-    ${t.played ? `<p class="small"><span class="muted">היום:</span> ${t.asked.map(esc).join(" · ")}</p>
+  // each girl's day is a fold: her score and what there is to talk about on it, her questions inside
+  const asks = ts.map(([p, t]) => {
+    const gist = (t.played ? `<span class="num" dir="ltr"><b>${t.ok}</b><span class="faint">/5</span></span>${t.rushed ? `<span class="chip bad">מהר מדי</span>` : ""}${t.wrong.length ? `<span class="chip">${t.wrong.length === 1 ? "טעות אחת" : `${t.wrong.length} טעויות`}</span>` : `<span class="chip good">בלי טעויות</span>`}`
+      : `<span class="small bad-t">לא שיחקה</span>`) + (t.stuck ? `<span class="chip warn">תקוע</span>` : "");
+    const body = `${t.played ? `<p class="small"><span class="muted">היום:</span> ${t.asked.map(esc).join(" · ")}</p>
       ${t.secs ? `<p class="small"><span class="muted">זמן לשאלה:</span> ${secText(t.secs)} (החציון)${t.rushed ? ` · <span class="bad-t">${t.fast} תשובות בפחות מ־${RUSH.secs} שניות</span>` : ""}</p>` : ""}
       ${t.prac ? `<p class="small"><span class="muted">תרגלה עוד:</span> ${t.prac} שאלות, ${t.pracOk} נכונות</p>` : ""}
       ${t.fix ? `<p class="small"><span class="muted">חיזוק:</span> ${esc(t.fixTopic)}, ${t.fixOk} נכונות מתוך ${t.fix}</p>` : ""}
       ${t.wrong.length ? t.wrong.map(missedRow).join("") : `<p class="small good-t">בלי טעויות</p>`}`
       : `<p class="small"><span class="muted">מחכות לה:</span> ${dailySet(p, TODAY).map(q => esc(q.topic)).join(" · ")}</p>`}
-      ${t.stuck ? `<p class="small"><span class="chip warn">תקוע</span> <b>${esc(t.stuck.topic)}</b> <span class="muted">(${SUBJ[subjOf(t.stuck.pool)]})</span>: ${t.stuck.miss} טעויות מתוך ${t.stuck.n} שאלות בארבעה שבועות. שווה לשבת איתה עשר דקות${canFix() ? "; האפליקציה מציעה לה חיזוק בנושא" : ""}.</p>` : ""}</div>`).join("");
+      ${t.stuck ? `<p class="small"><span class="chip warn">תקוע</span> <b>${esc(t.stuck.topic)}</b> <span class="muted">(${SUBJ[subjOf(t.stuck.pool)]})</span>: ${t.stuck.miss} טעויות מתוך ${t.stuck.n} שאלות בארבעה שבועות. שווה לשבת איתה עשר דקות${canFix() ? "; האפליקציה מציעה לה חיזוק בנושא" : ""}.</p>` : ""}`;
+    return pfold("today.q." + p.id, `<span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="pgist">${gist}</span>`, body, false, "girl", `--a1:${AURAS[auraOf(p)].c[0]}`); }).join("");
   const pairs = {};
   FAM.profiles.filter(p => p.pair).forEach(p => (pairs[p.pair] = pairs[p.pair] || []).push(p));
   const twins = Object.values(pairs).filter(g => g.length > 1).map(g => {
@@ -3509,15 +3577,18 @@ function parentToday() {
     const k = [...a].filter(x => b.has(x)).length;
     return `${joinHe(g.map(p => esc(p.name)))} קיבלו היום ${k ? `${k} שאלות משותפות` : "שאלות שונות לגמרי"}.`;
   }).join(" ");
-  return `${scriptCard(true)}<section class="glass pad stack"><div class="row"><span class="eyebrow">Today</span><span class="small muted">${n === ts.length ? "כולן שיחקו" : `${n} מתוך ${ts.length} שיחקו${missing.length ? ` · חסרה: ${joinHe(missing)}` : ""}`}</span></div>
-    ${table(["", "ציון", "נקמה", "נקודות", "השבוע", "שעה"], rowsHTML)}</section>
-  ${examsCard()}
-  ${gradesCard()}
-  ${pagesWaitCard()}
-  ${canFlag() ? flagsCard() : ""}
-  <section class="glass pad stack" style="gap:14px"><span class="eyebrow">Questions</span>${detail}${twins ? `<p class="small faint">${twins}</p>` : ""}</section>
-  ${petsCard()}
-  ${factRow()}`;
+  const marks = canFlag() ? marksWaiting().slice(0, 20).length : 0, grades = canProve() ? pastExams().filter(e => waitsYes(e) && profile(e.p)).length : 0;
+  const pgs = canPage() ? pages().filter(x => !x.st && profile(x.p)).length : 0;
+  return [
+    { html: scriptCard(true) },
+    psec("call", "מחכה לך", "מחכה לך", (canFlag() ? flagsCard() : "") + gradesCard() + (pgs ? pagesWaitCard() : ""), "", marks + grades + pgs),
+    psec("today", "מי שיחקה", "מי שיחקה היום", `<section class="glass pad stack">${table(["", "ציון", "נקמה", "נקודות", "השבוע", "שעה"], rowsHTML)}</section>`,
+      `<span class="small muted">${n === ts.length ? "כולן" : `${n} מתוך ${ts.length}${missing.length ? ` · חסרה: ${joinHe(missing)}` : ""}`}</span>`),
+    psec("ask", "שאלות", "השאלות של היום", asks + (twins ? `<p class="small faint pnote">${twins}</p>` : "")),
+    psec("exams", "מבחנים", "מבחנים", examsCard(), `<button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button>`),
+    psec("pets", "חיות", "החיות", petsCard()),
+    psec("more", "עוד", "עוד", stoppedCard() + (pgs ? "" : pagesWaitCard())),
+    { html: factRow() }];
 }
 /* A question she got wrong, whole, with its right answer, so Dad can talk it through with her (he saw only the
  * topic's name, 2026-11-14), and how long she took over it. */
@@ -3547,21 +3618,19 @@ function markRow(r) {
 }
 function flagsCard() {
   const list = marksWaiting().slice(0, 20).map(markRow).join("");
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Your call</span><span class="small muted">סומן ״עוד לא למדנו״</span></div>
-    ${list || `<p class="small muted">כשאחת הבנות מסמנת בשאלה ״עוד לא למדנו את זה״, השאלה מחכה כאן להחלטה שלך: להסיר את הסימון, או לעצור את השאלה או את הנושא.</p>`}</section>
-  ${stoppedCard()}`;
+  return list ? `<section class="glass pad stack"><div class="row"><b class="plabel">סומן ״עוד לא למדנו״</b><span class="small muted">ההחלטה שלך</span></div>${list}</section>` : "";
 }
-/* What is stopped now, and the way to open it again when the class gets there. */
+/* What is stopped now, and the way to open it again when the class gets there: a fold, shut until he looks. */
 function stoppedCard() {
   const list = blocks();
   if (!list.length) return "";
   const who = b => FAM.profiles.filter(p => scopeOf(p) === b.s);
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Stopped</span><span class="small muted">עד שהכיתה תגיע לזה</span></div>
-    ${list.map(b => { const q = b.q && QIDX[b.q], ps = who(b);
+  return pfold("today.stop", `<b class="plabel">מה שנעצר</b><span class="pgist small muted">${list.length === 1 ? "דבר אחד" : `${list.length} דברים`}, עד שהכיתה תגיע</span>`,
+    list.map(b => { const q = b.q && QIDX[b.q], ps = who(b);
       return `<div class="rv mq"><span class="t"><span class="nm">${ps.map(p => dot(p) + esc(p.name)).join(" ")}</span> <span class="small faint">${b.d ? `${+b.d.slice(8)}.${+b.d.slice(5, 7)}` : ""}</span>
         <br><b>${SUBJ[subjOf(b.pool)] || ""} · ${esc(b.t)}</b> <span class="small faint">${b.q ? "שאלה אחת" : "כל הנושא"}</span>
         ${b.q ? `<br><span class="muted" dir="${optDir(q ? q.q : b.text || "")}">${fmt(q ? q.q : b.text || "")}</span>` : ""}
-        <br><button type="button" class="link" style="min-height:0;font-size:13px" data-act="unblock" data-s="${esc(b.s)}" data-pool="${esc(b.pool)}" data-t="${esc(b.t)}" data-q="${esc(b.q || "")}">הכיתה הגיעה לזה: לפתוח</button></span></div>`; }).join("")}</section>`;
+        <br><button type="button" class="link" style="min-height:0;font-size:13px" data-act="unblock" data-s="${esc(b.s)}" data-pool="${esc(b.pool)}" data-t="${esc(b.t)}" data-q="${esc(b.q || "")}">הכיתה הגיעה לזה: לפתוח</button></span></div>`; }).join(""), false);
 }
 /* ---------- what waits for Dad, once, when he opens the app (Avsha, 2026-11-26) ----------
  * "I'd like any other changes that require my attention to appear as a popup once when opening the app (along with
@@ -3630,17 +3699,19 @@ const POP_NEWS = 3, POP_TOKEN = 4, POP_FACT = 5;   // places in POPS, for the ca
 function popupsFrom(i, viewer) { for (let k = i; k < POPS.length; k++) if (POPS[k](viewer)) return true; return false; }
 const dadPopups = () => popupsFrom(0, null);
 /* Upcoming exams, every girl's, soonest first, as in the evening email; the week of focus is lit. */
+const EXAMS_NEAR = 14;   // days: the exams this near are on the card, three at the least; the rest of the year is a fold away
 function examsCard() {
   const up = tests().filter(t => t.date >= TODAY && profile(t.p)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  const rowsHTML = up.slice(0, 12).map(t => { const n = daysBetween(TODAY, t.date), p = profile(t.p);
+  const row = t => { const n = daysBetween(TODAY, t.date), p = profile(t.p);
     // when it is and how long until it share a cell: a fourth column ran off a phone's width
     return `<tr><td class="num"><b>${dateHe(t.date)}</b><br>${n <= TEST_LEAD ? `<span class="chip warn">${inDays(n)}</span>` : `<span class="small muted">${inDays(n)}</span>`}</td>
-      <td>${nameCell(p)}</td><td style="white-space:normal">${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? `<br><span class="small faint">${esc(t.note)}</span>` : ""}</td>${canEdit() ? `<td style="padding:0">${delTest(t)}</td>` : ""}</tr>`; });
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Exams</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button></div>
-    ${up.length ? table(["מתי", "", "מקצוע"].concat(canEdit() ? [""] : []), rowsHTML) + `<p class="small faint">שבוע לפני מבחן, שלוש מחמש השאלות היומיות שלה מהמקצוע שלו. יום לפני המבחן, כל אחת מכם רואה פעם אחת ״בהצלחה״ עם התמונה שלה. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="luckPreview">לראות איך זה נראה</button></p>`
-      : `<p class="small muted">אין מבחנים ברשימה. אפשר להוסיף כאן, והבנות מוסיפות במסך הבית שלהן (״+ מבחן״).</p>`}
-    ${canProve() ? `<p class="small faint">${EXAMTOK.n} מבחנים עם ציון מעל ${EXAMTOK.min}, כל אחד עם צילום ובאישור שלך, שווים אסימון, וכולנו רואים על זה חלון פעם אחת. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="starPreview">לראות איך הוא נראה</button></p>` : ""}</section>`;
+      <td>${nameCell(p)}</td><td style="white-space:normal">${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? `<br><span class="small faint">${esc(t.note)}</span>` : ""}</td>${canEdit() ? `<td style="padding:0">${delTest(t)}</td>` : ""}</tr>`; };
+  const heads = ["מתי", "", "מקצוע"].concat(canEdit() ? [""] : []);
+  const near = Math.max(3, up.filter(t => daysBetween(TODAY, t.date) <= EXAMS_NEAR).length), first = up.slice(0, near), rest = up.slice(near, near + 40);
+  return `<section class="glass pad stack">${up.length ? table(heads, first.map(row)) : `<p class="small muted">אין מבחנים ברשימה. אפשר להוסיף כאן, והבנות מוסיפות במסך הבית שלהן (״+ מבחן״).</p>`}
+    ${rest.length ? pmore("exams.more", rest.length === 1 ? "עוד מבחן אחד, רחוק יותר" : `עוד ${rest.length} מבחנים, רחוקים יותר`, table(heads, rest.map(row))) : ""}
+    ${pmore("exams.how", "איך זה עובד", `<p class="small faint">שבוע לפני מבחן, שלוש מחמש השאלות היומיות שלה מהמקצוע שלו. יום לפני המבחן, כל אחת מכם רואה פעם אחת ״בהצלחה״ עם התמונה שלה. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="luckPreview">לראות איך זה נראה</button></p>
+      ${canProve() ? `<p class="small faint">${EXAMTOK.n} מבחנים עם ציון מעל ${EXAMTOK.min}, כל אחד עם צילום ובאישור שלך, שווים אסימון, וכולנו רואים על זה חלון פעם אחת. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="starPreview">לראות איך הוא נראה</button></p>` : ""}`)}</section>`;
 }
 function parentMonth() {
   const rk = ranking(Y, M), s = FAM.settings, lead = rk[0] ? rk[0].points : 0, goal = +s.goal || 250;
@@ -3653,18 +3724,19 @@ function parentMonth() {
     const spark = Array.from({ length: 14 }, (_, i) => { const d = addDays(TODAY, i - 13), x = rows().filter(r => r.p === p.id && r.d === d && !r.r);
       const ok = x.filter(r => r.ok).length; return `<i class="${x.length >= 5 ? "on" : ""}" style="height:${x.length >= 5 ? 20 + ok * 16 : 8}%" title="${d}"></i>`; }).join("");
     const a = AURAS[auraOf(p)];
-    return `<details class="glass pad pgirl" style="--a1:${a.c[0]};--a2:${a.c[1]}"><summary><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="small muted">${st.played} ימים · ${st.acc}% · ${st.points} נק׳</span></summary>
-      <div class="stack" style="margin-top:12px"><span class="eyebrow">Last 14 days</span><div class="spark">${spark}</div>${subjectBars(st, p)}
+    return pfold("month." + p.id, `<span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="pgist small muted">${st.played} ימים · ${st.acc}% · ${st.points} נק׳</span>`,
+      `<b class="plabel">14 הימים האחרונים</b><div class="spark">${spark}</div>${subjectBars(st, p)}
       ${st.weak.length ? `<p class="small"><span class="muted">כדאי לחזק:</span> ${st.weak.map(esc).join(" · ")}</p>` : ""}
       ${levelLine(p, false)}
-      ${up.length ? `<p class="small"><span class="muted">מבחנים:</span> ${up.map(t => `${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` (${esc(t.note)})` : ""} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}`).join(", ")}</p>` : ""}</div></details>`;
+      ${up.length ? `<p class="small"><span class="muted">מבחנים:</span> ${up.map(t => `${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` (${esc(t.note)})` : ""} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}`).join(", ")}</p>` : ""}`,
+      false, "girl pgirl", `--a1:${a.c[0]};--a2:${a.c[1]}`);
   }).join("");
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Standings</span><span class="small muted">עוד ${daysIn(Y, M) - D} ימים</span></div>
-    ${table(["#", "", "נקודות", "ימים", "דיוק", "שבועות", "פער"], rowsHTML)}
-    <div class="row small" style="margin-top:6px"><span class="muted">יעד משפחתי · ${esc(s.goalReward || "")}</span><span class="num" dir="ltr"><b>${fam}</b> / ${goal}</span></div>
-    <div class="bar"><i style="width:${Math.min(100, fam / goal * 100)}%"></i></div></section>
-  ${sisCard()}
-  ${girls}`;
+  return [
+    psec("board", "טבלה", "הטבלה", `<section class="glass pad stack">${table(["#", "", "נקודות", "ימים", "דיוק", "שבועות", "פער"], rowsHTML)}
+      <div class="row small" style="margin-top:6px"><span class="muted">יעד משפחתי · ${esc(s.goalReward || "")}</span><span class="num" dir="ltr"><b>${fam}</b> / ${goal}</span></div>
+      <div class="bar"><i style="width:${Math.min(100, fam / goal * 100)}%"></i></div></section>`, `<span class="small muted">עוד ${daysIn(Y, M) - D} ימים</span>`),
+    psec("streak", "רצף", "הרצף של האחיות", sisCard(true)),
+    psec("girls", "כל אחת", "כל אחת בנפרד", girls)];
 }
 /* All time: from the Sheet (state's lifetime) when live; from the rows and tokens the app holds in the demo. */
 function demoTokenLog() {
@@ -3699,50 +3771,52 @@ function parentLife() {
   const ls = FAM.profiles.map(p => [p, lifetimeOf(p)]);
   const life = ls.map(([p, x]) => `<tr><td>${nameCell(p)}</td><td class="num">${x.days}</td><td class="num">${x.answered}</td><td class="num" dir="ltr" style="text-align:end">${x.acc}%</td><td><b class="big num">${x.points}</b></td></tr>`);
   const toks = ls.map(([p, x]) => `<tr><td>${nameCell(p)}</td><td class="num">${x.wins}</td><td class="num">${x.earned}</td><td class="num">${x.redeemed}</td><td><b class="big num">${x.balance}</b></td></tr>`);
-  const log = tokenLog().slice().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0).slice(0, 15).map(t => { const p = profile(t.p);
+  const all = tokenLog().slice().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  const log = all.slice(0, 15).map(t => { const p = profile(t.p);
     return `<div><span class="nm">${p ? dot(p) + esc(p.name) : esc(t.p)} <span class="muted" style="font-weight:400">· ${reasonHe(t)}</span></span><span class="num ${t.change > 0 ? "good-t" : "bad-t"}" dir="ltr">${t.change > 0 ? "+" : "−"}${Math.abs(t.change)}</span></div>
       <div class="faint small" style="margin-top:-6px">${+t.d.slice(8)}.${+t.d.slice(5, 7)}.${t.d.slice(0, 4)}</div>`; }).join("");
   const legend = trendKey(FAM.profiles);
   const over = FAM.profiles.map(p => { const a = AURAS[auraOf(p)];
-    return `<details class="glass pad pgirl" style="--a1:${a.c[0]};--a2:${a.c[1]}"><summary><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="small muted">שבוע אחרי שבוע, ומבחנים</span></summary>
-      <div class="stack" style="margin-top:12px">${overTime(p, true)}</div></details>`; }).join("");
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Over time</span><span class="small muted">דיוק בשאלות היומיות, לפי שבוע</span></div>
-    ${trendChart(FAM.profiles)}<div class="chips" style="gap:14px">${legend}</div>
-    <p class="small faint">כל נקודה היא שבוע, מיום ראשון. בפירוט של כל אחת: הימים, התרגול, והמבחנים עם השבוע שלפניהם והציון.</p></section>
-  ${over}
-  <section class="glass pad stack"><span class="eyebrow">All time</span>${table(["", "ימים", "שאלות", "דיוק", "נקודות"], life)}</section>
-  <section class="glass pad stack"><span class="eyebrow">Tokens</span>${table(["", "חודשים שניצחה", "קיבלה", "פדתה", "בכספת"], toks)}</section>
-  <section class="glass pad stack"><span class="eyebrow">Token history</span><div class="log">${log || `<p class="small muted">עוד אין אסימונים.</p>`}</div></section>`;
+    return pfold("life." + p.id, `<span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="pgist small muted">שבוע אחרי שבוע, ומבחנים</span>`, overTime(p, true), false, "girl pgirl", `--a1:${a.c[0]};--a2:${a.c[1]}`); }).join("");
+  return [
+    psec("time", "מגמה", "לאורך זמן", `<section class="glass pad stack">${trendChart(FAM.profiles)}<div class="chips" style="gap:14px">${legend}</div>
+      <p class="small faint">הדיוק בשאלות היומיות. כל נקודה היא שבוע, מיום ראשון.</p></section>`),
+    psec("girls", "כל אחת", "כל אחת בנפרד", over),
+    psec("all", "סך הכול", "מכל הזמנים", `<section class="glass pad stack">${table(["", "ימים", "שאלות", "דיוק", "נקודות"], life)}</section>`),
+    psec("coin", "אסימונים", "אסימונים", `<section class="glass pad stack">${table(["", "חודשים שניצחה", "קיבלה", "פדתה", "בכספת"], toks)}</section>`
+      + pfold("life.log", `<b class="plabel">מה נכנס ומה יצא</b><span class="pgist small muted">${all.length ? (all.length === 1 ? "שורה אחת" : `${Math.min(all.length, 15)} שורות`) : "עוד אין אסימונים"}</span>`, `<div class="log">${log || `<p class="small muted">עוד אין אסימונים.</p>`}</div>`, false))];
 }
 /* Is the script in the Sheet the one this app was written for? The app is live the minute it is pushed, the script
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 10;
+const SCRIPT_API = 11;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
   9: "החיה של כל אחת נשמרת גם בגיליון, כדי שתישאר שלה בטלפון חדש",
-  10: "הניקוד מדצמבר בלי נקודות על חיזוק, כדי שיום מושלם יהיה תמיד השווה ביותר (עד ההדבקה גם האפליקציה סופרת בדרך הישנה)" };
+  10: "הניקוד מדצמבר בלי נקודות על חיזוק, כדי שיום מושלם יהיה תמיד השווה ביותר (עד ההדבקה גם האפליקציה סופרת בדרך הישנה)",
+  11: "שינוי המספר של היעד המשפחתי מההגדרות שכאן" };
 function scriptCard(brief) {
   if (!LIVE) return "";
-  const have = FAM.api | 0;
-  if (have >= SCRIPT_API) return brief ? "" : `<section class="glass pad stack"><div class="row"><span class="eyebrow">Script</span><span class="chip good">מעודכן</span></div>
-    <p class="small muted">הסקריפט בגיליון הוא הגרסה שהאפליקציה צריכה (<bdi dir="ltr">${have}</bdi>).</p></section>`;
-  const missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Script</span><span class="chip warn">צריך עדכון</span></div>
-    <p class="small">הסקריפט בגיליון הוא גרסה <bdi dir="ltr">${have || 1}</bdi>, והאפליקציה צריכה <bdi dir="ltr">${SCRIPT_API}</bdi>. עד שמדביקים את החדש ומפרסמים ״גרסה חדשה״, לא פועלים: ${missing.join("; ")}.</p>
-    <p class="small faint">אם כבר הדבקת: סגור ופתח את האפליקציה. אם זה עדיין כאן, בפרסום נבחרה הגרסה הישנה ולא ״New version״.</p></section>`;
+  const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
+  const chip = ok ? `<span class="chip good">מעודכן</span>` : `<span class="chip warn">צריך עדכון</span>`;
+  const body = ok ? `<p class="small muted">הסקריפט בגיליון הוא הגרסה שהאפליקציה צריכה (<bdi dir="ltr">${have}</bdi>).</p>`
+    : `<p class="small">הסקריפט בגיליון הוא גרסה <bdi dir="ltr">${have || 1}</bdi>, והאפליקציה צריכה <bdi dir="ltr">${SCRIPT_API}</bdi>. עד שמדביקים את החדש ומפרסמים ״גרסה חדשה״, לא פועלים: ${missing.join("; ")}.</p>
+    <p class="small faint">אם כבר הדבקת: סגור ופתח את האפליקציה. אם זה עדיין כאן, בפרסום נבחרה הגרסה הישנה ולא ״New version״.</p>`;
+  // on his Today only when it is behind, as a card of the warm kind; in his Settings a fold, open when it is behind
+  if (brief) return ok ? "" : `<section class="glass pad stack pwarn"><div class="row"><b class="plabel">הסקריפט בגיליון</b>${chip}</div>${body}</section>`;
+  return pfold("set.script", `<b class="plabel">הסקריפט בגיליון</b><span class="pgist">${chip}</span>`, body, ok ? false : "always");
 }
 /* How long this phone's last opening waited for the Sheet (Avsha, 2026-11-26: half a minute before anything showed).
  * The screen no longer waits for it, so this line is how to know whether the Sheet's script is slow again. */
 function loadCard() {
   const x = LIVE && L.load;
   if (!x) return "";
-  const secs = n => (Math.round(n / 100) / 10).toFixed(1);
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Speed</span><span class="small muted">הפתיחה האחרונה בטלפון הזה</span></div>
-    <p class="small">${x.ok ? `הגיליון ענה תוך <b dir="ltr">${secs(x.ms)}</b> שניות.` : "הגיליון לא ענה (אין חיבור, או שהוא איטי מאוד)."}${x.shown ? ` המסך הופיע אחרי <b dir="ltr">${secs(x.shown)}</b> שניות.` : ""}</p>
-    <p class="small faint">המסך נפתח ממה שהטלפון זוכר ולא מחכה לגיליון. אם הגיליון עונה אחרי יותר מ־6 שניות, שווה לספר ל־Claude.</p></section>`;
+  const secs = n => (Math.round(n / 100) / 10).toFixed(1), slow = !x.ok || x.ms > 6000;
+  return pfold("set.speed", `<b class="plabel">מהירות</b><span class="pgist">${slow ? `<span class="chip warn">${x.ok ? "איטי" : "לא ענה"}</span>` : `<span class="small muted">הגיליון ענה תוך <bdi dir="ltr">${secs(x.ms)}</bdi> שניות</span>`}</span>`,
+    `<p class="small">${x.ok ? `בפתיחה האחרונה בטלפון הזה הגיליון ענה תוך <b dir="ltr">${secs(x.ms)}</b> שניות.` : "בפתיחה האחרונה בטלפון הזה הגיליון לא ענה (אין חיבור, או שהוא איטי מאוד)."}${x.shown ? ` המסך הופיע אחרי <b dir="ltr">${secs(x.shown)}</b> שניות.` : ""}</p>
+    <p class="small faint">המסך נפתח ממה שהטלפון זוכר ולא מחכה לגיליון. אם הגיליון עונה אחרי יותר מ־6 שניות, שווה לספר ל־Claude.</p>`, slow ? "always" : false);
 }
 /* What this phone says of its sound (Avsha, 2026-11-30: the iPhones were silent, and nothing here can listen to an
  * iPhone). The line is for reading out to Claude: the switch, the context's state, what the phone was told its sound
@@ -3753,10 +3827,10 @@ function soundLine() {
   return [L.sound ? "on" : "off", AC ? AC.state : "no context", s ? "session " + s.type : "no session api"].join(" · ");
 }
 function soundCard() {
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">Sound</span><span class="small muted">בטלפון הזה</span></div>
-    <p class="small"><bdi dir="ltr" id="sndline">${esc(soundLine())}</bdi></p>
+  return pfold("set.sound", `<b class="plabel">צליל</b><span class="pgist small muted">${L.sound ? "פועל" : "כבוי"} בטלפון הזה</span>`,
+    `<p class="small"><bdi dir="ltr" id="sndline">${esc(soundLine())}</bdi></p>
     <button type="button" class="btn btn-ghost btn-sm" data-act="soundTest">צליל בדיקה</button>
-    <p class="small faint">אמורים להישמע צלצול קצר ואחריו צליל של החיה, לפי כפתורי העוצמה של הטלפון (באייפון גם כשהוא על שקט). לא נשמע? שווה להעתיק ל־Claude את השורה שלמעלה.</p></section>`;
+    <p class="small faint">אמורים להישמע צלצול קצר ואחריו צליל של החיה, לפי כפתורי העוצמה של הטלפון (באייפון גם כשהוא על שקט). לא נשמע? שווה להעתיק ל־Claude את השורה שלמעלה.</p>`, false);
 }
 function soundTest() {
   const el = document.getElementById("sndline"), say = more => { if (el && el.isConnected) el.textContent = soundLine() + (more ? " · " + more : ""); };
@@ -3766,25 +3840,31 @@ function soundTest() {
   setTimeout(() => snd("heart", { late: 8000 }), 700);
   sndBuf("heart").then(buf => setTimeout(() => say(buf ? "file ok" : "file failed"), 900));
 }
+/* The family goal's number is his to set from here (2026-12-01: "add a field for the goal number in settings", the day
+ * Claude had changed it in the Sheet for him, 250 to 300). The script takes it from api 11; with an older one the
+ * number is shown and not asked for, since a save would report success and change nothing. */
+const GOAL = { min: 50, max: 5000 };
+const canGoal = () => !LIVE || (FAM.api | 0) >= 11;
 function parentSettings() {
-  const s = FAM.settings;
-  return `<section class="glass pad stack"><span class="eyebrow">Prizes</span>
-    <div class="field"><label for="p5">הפרס של 5 אסימונים</label><input id="p5" value="${esc(s.prize5 || "")}" placeholder="למשל: הופעה לבחירתה"></div>
-    <div class="field"><label for="p10">הפרס של 10 אסימונים</label><input id="p10" value="${esc(s.prize10 || "")}" placeholder="למשל: סוף שבוע באילת"></div>
-    <div class="field"><label for="pg">הפרס של היעד המשפחתי</label><input id="pg" value="${esc(s.goalReward || "")}"></div>
-    <button type="button" class="btn btn-primary" data-act="savePrizes">שמירה</button></section>
-  <section class="glass pad stack"><span class="eyebrow">Give a token</span><p class="small muted">מעבר לאסימון של אלופת החודש. היא תראה אותו בכספת.</p>
-    <div class="chips">${FAM.profiles.map(p => `<button type="button" class="chip" data-act="grant" data-id="${p.id}">${dot(p)} +1 ל${esc(p.name)}</button>`).join("")}</div></section>
-  ${scriptCard()}
-  ${loadCard()}
-  ${soundCard()}
-  ${canGift() ? bonusCard() : ""}
-  <section class="glass pad stack"><span class="eyebrow">Test profile</span>
-    <p class="small muted">פרופיל ניסיון, כמו של הבנות, שקיים רק בטלפון הזה: אפשר לענות נכון ולא נכון, לתרגל ולראות כל מסך. שום דבר ממנו לא נשלח לגיליון, לא נספר בטבלה של הבנות ולא מגיע למייל. בוחרים של מי השאלות:</p>
-    <div class="chips">${FAM.profiles.map(p => `<button type="button" class="chip" data-act="sandbox" data-id="${p.id}">${dot(p)} כמו ${esc(p.name)}</button>`).join("")}</div>
-    ${LIVE && !PET_LIVE ? `<p class="small muted">החיות עוד לא פתוחות לבנות. הן מופיעות רק כאן, בפרופיל הבדיקה, עד שתאשר.</p>` : ""}</section>
-  <section class="glass pad stack"><span class="eyebrow">Email</span><p class="small muted">סיכום עם הטבלאות האלה מגיע כל ערב סמוך ל־${+s.digestHour || 21}:00, וב־1 לחודש מגיעה הטבלה הסופית.</p></section>
-  ${LIVE ? `<button type="button" class="link" style="align-self:center" data-act="forget">זה לא הטלפון שלי</button>` : ""}`;
+  const s = FAM.settings, goal = +s.goal || 250;
+  return [
+    psec("goal", "יעד ופרסים", "יעד ופרסים", `<section class="glass pad stack">
+      ${canGoal() ? `<div class="field"><label for="pgn">היעד המשפחתי: כמה תשובות נכונות של הבנות יחד בחודש</label><input id="pgn" type="number" inputmode="numeric" min="${GOAL.min}" max="${GOAL.max}" step="10" dir="ltr" value="${goal}"></div>`
+        : `<p class="small muted">היעד המשפחתי: <b class="num">${goal}</b> תשובות נכונות יחד בחודש. כדי לשנות את המספר מכאן צריך את הסקריפט החדש בגיליון.</p>`}
+      <div class="field"><label for="pg">הפרס של היעד המשפחתי</label><input id="pg" value="${esc(s.goalReward || "")}"></div>
+      <div class="field"><label for="p5">הפרס של 5 אסימונים</label><input id="p5" value="${esc(s.prize5 || "")}" placeholder="למשל: הופעה לבחירתה"></div>
+      <div class="field"><label for="p10">הפרס של 10 אסימונים</label><input id="p10" value="${esc(s.prize10 || "")}" placeholder="למשל: סוף שבוע באילת"></div>
+      <button type="button" class="btn btn-primary" data-act="savePrizes">שמירה</button></section>`),
+    psec("gift", "מתנות", "אסימונים במתנה", `<section class="glass pad stack"><b class="plabel">אסימון עכשיו</b><p class="small muted">מעבר לאסימון של אלופת החודש. היא תראה אותו בכספת.</p>
+      <div class="chips">${FAM.profiles.map(p => `<button type="button" class="chip" data-act="grant" data-id="${p.id}">${dot(p)} +1 ל${esc(p.name)}</button>`).join("")}</div></section>
+      ${canGift() ? bonusCard() : ""}`),
+    psec("lab", "ניסיון", "פרופיל ניסיון", `<section class="glass pad stack">
+      <p class="small muted">פרופיל ניסיון, כמו של הבנות, שקיים רק בטלפון הזה: אפשר לענות נכון ולא נכון, לתרגל ולראות כל מסך. שום דבר ממנו לא נשלח לגיליון, לא נספר בטבלה של הבנות ולא מגיע למייל. בוחרים של מי השאלות:</p>
+      <div class="chips">${FAM.profiles.map(p => `<button type="button" class="chip" data-act="sandbox" data-id="${p.id}">${dot(p)} כמו ${esc(p.name)}</button>`).join("")}</div>
+      ${LIVE && !PET_LIVE ? `<p class="small muted">החיות עוד לא פתוחות לבנות. הן מופיעות רק כאן, בפרופיל הבדיקה, עד שתאשר.</p>` : ""}</section>`),
+    psec("sys", "מערכת", "מצב המערכת", scriptCard() + loadCard() + soundCard()
+      + pfold("set.mail", `<b class="plabel">המייל של הערב</b><span class="pgist small muted">סמוך ל־<bdi dir="ltr">${+s.digestHour || 21}:00</bdi></span>`, `<p class="small muted">סיכום עם הטבלאות האלה מגיע כל ערב סמוך ל־${+s.digestHour || 21}:00, וב־1 לחודש מגיעה הטבלה הסופית.</p>`, false)),
+    { html: LIVE ? `<button type="button" class="link" style="align-self:center" data-act="forget">זה לא הטלפון שלי</button>` : "" }];
 }
 
 /* ---------- first run on a phone (live) ---------- */
@@ -3936,15 +4016,15 @@ function bonusCard() {
   const ids = on ? b.ids : FAM.profiles.map(p => p.id), [ny, nm] = M === 12 ? [Y + 1, 1] : [Y, M + 1];
   const span = `${+week.slice(8)}.${+week.slice(5, 7)} עד ${+end.slice(8)}.${+end.slice(5, 7)}`;
   const due = on ? b.ids.map(profile).filter(Boolean).filter(p => !(b.days > 0) || daysInWeekOf(p.id, b.week) >= b.days) : [];
-  return `<section class="glass pad stack"><div class="row"><span class="eyebrow">A gift at month's end</span>${on ? `<span class="chip good">מתוזמן</span>` : `<span class="chip">כבוי</span>`}</div>
-    <p class="small muted">ב־1 ב${MONTHS[nm - 1]}, אחרי החלון של אלופת החודש, כל מי שמסומנת כאן ועמדה בתנאי מקבלת אסימון, עם המילים שלך וכפתור ״+1 אסימון״.</p>
+  // a form he fills once a month: a fold with its state on it, as he last left it
+  return pfold("set.gift", `<b class="plabel">מתנה בסוף החודש</b><span class="pgist">${on ? `<span class="chip good">מתוזמן</span>` : `<span class="chip">כבוי</span>`}</span>`, `    <p class="small muted">ב־1 ב${MONTHS[nm - 1]}, אחרי החלון של אלופת החודש, כל מי שמסומנת כאן ועמדה בתנאי מקבלת אסימון, עם המילים שלך וכפתור ״+1 אסימון״.</p>
     <div class="field"><label>מי</label><div class="seg-pick" id="bids">${FAM.profiles.map(p => `<button type="button" data-act="pickBonus" data-id="${p.id}" aria-pressed="${ids.includes(p.id)}">${esc(p.name)} <span class="small" dir="ltr">${daysInWeekOf(p.id, week)}/7</span></button>`).join("")}</div>
       <span class="small faint">ליד כל שם: כמה ימים שיחקה בשבוע של ${span}.</span></div>
     <div class="field"><label>כמה ימים מהשבוע הזה צריך בשביל המתנה</label><div class="seg-pick" id="bdays">${[0, 3, 4, 5, 6, 7].map(k => `<button type="button" data-act="pickDays" data-k="${k}" aria-pressed="${k === days}">${k || "בלי תנאי"}</button>`).join("")}</div></div>
     <div class="field"><label for="bnote">המילים שלך</label><input id="bnote" maxlength="160" value="${esc(on && b.note ? b.note : BONUS_NOTE)}"></div>
     <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-primary" data-act="saveBonus">${on ? "עדכון" : "לתזמן"}</button>
       <button type="button" class="btn btn-ghost" data-act="popPreview">תצוגה מקדימה</button>${on ? `<button type="button" class="link" data-act="cancelBonus">לבטל את המתנה</button>` : ""}</div>
-    ${on ? `<p class="small faint">${due.length ? `לפי הימים עד עכשיו, יקבלו: ${joinHe(due.map(p => esc(p.name)))}.` : "לפי הימים עד עכשיו, אף אחת עוד לא עמדה בתנאי."} אפשר לשנות עד סוף החודש.</p>` : ""}</section>`;
+    ${on ? `<p class="small faint">${due.length ? `לפי הימים עד עכשיו, יקבלו: ${joinHe(due.map(p => esc(p.name)))}.` : "לפי הימים עד עכשיו, אף אחת עוד לא עמדה בתנאי."} אפשר לשנות עד סוף החודש.</p>` : ""}`, false);
 }
 
 /* ---------- three exams above 85: the token, seen by all of us (Avsha, 2026-11-26) ----------
@@ -4663,7 +4743,8 @@ function sheet(html) { layer.innerHTML = `<div class="sheet-bg" data-act="closeS
  * nothing ever passes in silence. */
 function cue(el, cls, ms) { if (!el) return false; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); return true; }
 const nope = el => { if (el) buzz(20); return cue(el, "nope", 1700); };
-function arrived(el) { if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); return cue(el, "arrived", 2400); }
+function arrived(el) { for (let d = el && el.closest && el.closest("details:not([open])"); d; d = d.parentElement && d.parentElement.closest("details:not([open])")) d.open = true;
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); return cue(el, "arrived", 2400); }
 const waitCue = () => { const els = $$("[data-wait]"); els.forEach(el => cue(el, "waitcue", 1300)); return els.length > 0; };
 /* an exam's row on the screen now, found by a button that carries it (its grade, its delete) */
 const examEl = (p, date, subj) => { const b = $$(`[data-date="${date}"][data-subj="${subj}"]`, app).find(x => x.dataset.p === p); return b ? (b.closest("tr, .trow, .markrow") || b) : null; };
@@ -4834,7 +4915,12 @@ document.addEventListener("click", async e => {
       renderLuck(); break;
     }
     case "savePrizes": {
-      const v = { prize5: $("#p5").value.trim(), prize10: $("#p10").value.trim(), goalReward: $("#pg").value.trim() };
+      const v = { prize5: $("#p5").value.trim(), prize10: $("#p10").value.trim(), goalReward: $("#pg").value.trim() }, gEl = $("#pgn");
+      if (gEl) {   // the goal's number: a whole number in range, or its field shakes and nothing is saved
+        const g = Math.round(+gEl.value);
+        if (!(g >= GOAL.min && g <= GOAL.max)) { if (!nope(gEl)) toast(`היעד הוא מספר בין ${GOAL.min} ל־${GOAL.max}.`); break; }
+        v.goal = g;
+      }
       if (LIVE) { try { await api("settings", Object.assign({ pin: parentPin }, v)); await refresh(); } catch (err) { toast("לא נשמר. נסה שוב."); break; } }
       else { L.demoSettings = Object.assign(L.demoSettings || {}, v); Object.assign(FAM.settings, v); save(); }
       toast("נשמר. הבנות יראו את זה בכספת."); break;
@@ -4853,6 +4939,7 @@ document.addEventListener("click", async e => {
     }
     case "closeSheet": layer.innerHTML = ""; break;
     case "ptab": ptab = b.dataset.k; if (parentOK) keepUnlock(); SFX.tap(); show("parent"); break;
+    case "pjump": { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); break; }
     case "sandbox": {
       const g = profile(b.dataset.id);
       L.sand = L.sand || { rows: [], tests: [] };

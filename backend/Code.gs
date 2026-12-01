@@ -55,7 +55,7 @@ var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson:
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 10;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026
+var API = 11;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -613,6 +613,11 @@ function saveSettings_(b) {
   if (b.prize5 !== undefined) setSetting_("prize_5", String(b.prize5).slice(0, 80));
   if (b.prize10 !== undefined) setSetting_("prize_10", String(b.prize10).slice(0, 80));
   if (b.goalReward !== undefined) setSetting_("goal_reward", String(b.goalReward).slice(0, 80));
+  if (b.goal !== undefined) {   // the family goal's number, from his Settings (api 11): a whole number in GOAL of app.js
+    var g = Math.round(Number(b.goal));
+    if (!(g >= 50 && g <= 5000)) throw new Error("bad goal");
+    setSetting_("goal", g);
+  }
   if (b.bonus !== undefined) {
     if (String(b.bonus) && !BONUS_OK.test(String(b.bonus))) throw new Error("bad bonus");
     setSetting_("bonus", String(b.bonus));

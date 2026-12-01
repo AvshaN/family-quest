@@ -67,7 +67,9 @@ tests with the girls and gives feedback; Claude writes the code.
   fix-it lessons, a grade after an exam, `exams`, `trend` and `sis`; 7 the
   same day: notebook pages; 8 the same day: the parent's word on a mark,
   a photo and his yes for a grade, the token for three exams; 9 since
-  2026-11-27: each girl's creature in her profile):
+  2026-11-27: each girl's creature in her profile; 10 since 2026-12-01: a
+  lesson is no points from December; 11 the same day: the family goal's
+  number saved from his Settings):
   the app is live
   the minute it is pushed, the script only when Avsha pastes it, so anything
   the old script would get wrong (practice rows, deleting an exam) is shown
@@ -564,6 +566,55 @@ tests with the girls and gives feedback; Claude writes the code.
   score like "3/5": Gmail read a girl's name followed by ": 3/5" as a street address (her name as the street, 3 the number, 5 the flat) and linked it to Maps
   (2026-11-11). Scores are "3 מתוך 5" and `nm_()` puts an invisible joiner in each name.
   The digest timer has `nearMinute(0)`; without it Google fires at any minute of the hour.
+- **Dad's screen is laid out to be found in** (2026-12-01; app.js
+  "Dad's screen, laid out to be found in", app.css's last block). His
+  words: "although we have tabs, the scrolling down in some is very long
+  and I find it hard to distinguish between the sections at a glance, can
+  you find ways to make the presentation more pleasant, clearer, easier
+  to navigate". On a copy of the family's rows his Today was 4.3 screens
+  (the exams' table alone more than one: every exam of the year), his
+  Settings 2.9, and every section the same glass card under a small grey
+  English label. Now a tab function returns a list of sections
+  (`psec(id, name, title, html, aside, n)`; one with nothing in it is not
+  drawn; `{ html }` is a thing with no title, the fact's card):
+  each is a title on open ground, an icon (`PICON`) and a Hebrew name in
+  the display face, with its cards under it. **The tabs and, under
+  them, a row of the tab's sections stay at the top of the screen**
+  (`.pnav`, sticky; `.pjump`: a tap goes to the section, `pjump`; the one
+  in view is lit, `pspy`; the bar takes its dark ground only once held,
+  `.stuck`). **What waits for his word is Today's first section and the
+  only warm colour on the screen** (`call`: the marks, the grades to
+  confirm, the notebook pages that wait; its button in the row carries
+  the count; with nothing waiting the section is not there). **What is
+  long is a fold with its gist on it** (`pfold`; `pmore` inside a card),
+  shut at first and then as he last left it on that phone (`L.pfold`; a
+  fold given "always" is open whatever he did, for a fault he must see:
+  the script behind, a slow Sheet): each girl's questions of the day (her
+  score, her mistakes, "stuck", on the fold), the exams past the coming
+  fortnight (`EXAMS_NEAR`; three are always shown), how exams work, what
+  is stopped, each girl's month and her weeks, the tokens' history, the
+  gift at a month's end, and the system's four lines (script, speed,
+  sound, the evening email), each with its state on the fold. Settings
+  are four groups: the goal and the prizes, tokens as gifts, the test
+  profile, the system. A card inside a section has a Hebrew name in
+  ordinary type (`.plabel`) where the English label was. Today is 2.9
+  screens with a mark waiting and Settings 2.3. **A new thing on his
+  screen is a section or a card in one, never a loose card**, and a long
+  one is a fold. `arrived()` opens a shut fold round the row it glows.
+  The page's side gutter is 26 px (the page's 18 and the body's 8): the
+  bar's negative margin is that. **The date at its top** is the day, the
+  month and the weekday at 36 px, "1 דצמבר, יום שלישי" (his words the
+  same afternoon, on seeing the pictures: "the month and day at the top
+  of the screen should be a bit smaller and structured as: 1 דצמבר, יום
+  שלישי"; it was "דצמבר, יום 1" at 46, and the small label over it,
+  which gave the date again in figures, is now the one word). Scratch `look_parent.js OUT TAG` takes
+  each tab whole and lists its sections with their heights;
+  `t_parent.js` (`parent.sh`) walks the folds, the row of sections, the
+  goal's field, 360 x 640 with reduced motion, on both scripts. **Not
+  seen on a real phone**: the held bar on the old Xiaomi (it blurs what
+  passes under it), and whether 115 px of bar is too much of a small
+  screen: ask. The girls' tabs were not touched: offer the same if he
+  likes it.
 - **Dad's screen** has tabs (`parentToday`, `parentMonth`, `parentLife`, `parentSettings`);
   all-time numbers come from `state_().lifetime` and `tokenLog` (all the Answers tab, not just
   the two months of rows the phones get), computed in the demo from what the app holds.
@@ -621,10 +672,16 @@ tests with the girls and gives feedback; Claude writes the code.
   was 250; Avsha: "increase the family goal to 300"). It is the `goal`
   row of the Sheet's Settings tab, which Claude changed at his word, the
   one cell (`Settings!B6`; column A was read to find it, never the rows
-  of the family code and the PIN). His Settings tab in the app has a
-  field for the goal's reward and none for its number: offer him one if
-  he changes it again. The 250 in app.js and Code.gs is only what a new
-  Sheet or the demo starts with.
+  of the family code and the PIN). The same day he asked for "a field for
+  the goal number in settings": it is the first field of his Settings
+  (`#pgn`, `GOAL`: a whole number from 50 to 5,000, or the field shakes
+  and nothing is saved), saved with the prizes (`saveSettings_` takes
+  `goal` from api 11). With an older script the number is shown and not
+  asked for (`canGoal`): a save would report success and change nothing.
+  The 250 in app.js and Code.gs is only what a new Sheet or the demo
+  starts with. In November's twenty days the three had about 320 right
+  answers together, so 300 is some three weeks of a full month: he was
+  told.
 - **Ties share a place** (`placeOf` / `placeOf_`): equal points, accuracy
   and days. A tie for first on the 1st gives each girl in it a token.
 - **Banks:** `data/bank/<pool>.json`, format in `data/README.md`;
@@ -698,6 +755,12 @@ tests with the girls and gives feedback; Claude writes the code.
   version. A new push starts a new run.
 
 ## Asked, waiting on Avsha (2026-11-26)
+
+- **The new layout of his screen and the goal's field wait for his
+  word** (2026-12-01, fq-48 on the branch; he was sent pictures of before
+  and after). **The script of api 11 then waits for his paste** (the
+  goal's number from his Settings): until then his Today says the script
+  is behind and the goal's number is shown, not asked for.
 
 - **The script of api 10 is in the Sheet** (2026-12-01, an hour after
   fq-47 went to main on his "push to main": "script is updated", and then

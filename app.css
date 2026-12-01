@@ -852,3 +852,45 @@ tr.arrived td{animation:arrivecell 2.3s ease-out}
 .petsis.none{justify-content:center;gap:8px;min-height:110px;border-style:dashed}
 @media (max-height:700px){.petstage{--pw:280px;height:max(240px,calc(var(--pw) / 272 * var(--rise,0) + 14px))}.petstage.pick{--pw:204px;height:max(196px,calc(var(--pw) / 272 * var(--rise,0) + 14px))}.petopt .petpic{width:62px;height:62px}.pwi .petpic{width:70px;height:70px}}
 @media (prefers-reduced-motion:reduce){.petcv,.petcv.pop,.petfaces .petpic,.petcard.has .petpic,.petzzz span,.petcv.wig,.petcv.shine,.propset.drop,.propset.lift,.petlv.up b,.petgift.fresh{animation:none}.nope,#petname.need{animation:needglow 1.6s ease-out}.petzzz span{opacity:.8}}
+
+/* ---- 2026-12-01: Dad's screen laid out to be found in (app.js, psec). His words: "the scrolling down in some is very
+   long and I find it hard to distinguish between the sections at a glance". A section is a title on open ground with
+   its cards under it; the tabs and the row of the tab's sections stay at the top; what waits for him is the one warm
+   colour; long things are folds. ---- */
+.pnav{position:sticky;top:0;z-index:15;display:flex;flex-direction:column;gap:5px;margin:0 -26px;padding:6px 26px;transition:background .25s}   /* 26: the page's 18 and the body's 8, to the screen's edges */
+.pnav.stuck{background:rgba(9,9,15,.88);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+.pnav::after{content:"";position:absolute;inset-inline:0;bottom:-14px;height:14px;pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(rgba(9,9,15,.55),rgba(9,9,15,0))}
+.pnav.stuck::after{opacity:1}
+.pjump{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -26px;padding:0 26px;scroll-behavior:smooth}
+.pjump::-webkit-scrollbar{display:none}
+.pjump button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border-radius:999px;font-size:13.5px;font-weight:500;
+  color:var(--text-2);border:1px solid var(--hair);background:var(--glass);white-space:nowrap;transition:color .2s,background .2s,border-color .2s}
+.pjump button svg{width:17px;height:17px;flex:none}
+.pjump button[aria-current="true"]{color:var(--text);border-color:var(--hair-hi);background:var(--glass-hi)}
+.pjump button.has{color:var(--gold);border-color:rgba(242,197,107,.42);background:rgba(242,197,107,.08)}
+.pjump button b{min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:inline-grid;place-items:center;font-size:12px;font-weight:700;background:var(--gold);color:#17130a}
+.psec{display:flex;flex-direction:column;gap:10px;margin-top:6px;scroll-margin-top:128px}
+.ptitle{display:flex;align-items:center;gap:10px;min-height:44px;padding-inline:4px}
+.ptitle h2{font-size:27px;margin:0;line-height:1.1}
+.pico{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--text-2);background:var(--glass-hi);border:1px solid var(--hair)}
+.pico svg{width:18px;height:18px}
+.paside{margin-inline-start:auto;display:inline-flex;align-items:center;text-align:end}
+.psec.call .pico{color:var(--gold);background:rgba(242,197,107,.14);border-color:rgba(242,197,107,.42)}
+.psec.call>.glass,.pwarn{border-color:rgba(242,197,107,.32);background:linear-gradient(180deg,rgba(242,197,107,.085),rgba(242,197,107,.02) 70%),var(--glass)}
+.plabel{font-size:15px;font-weight:600}
+.pnote{padding-inline:6px}
+.pfold{padding:0}
+.pfold>summary,.pmore>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}
+.pfold>summary::-webkit-details-marker,.pmore>summary::-webkit-details-marker{display:none}
+.pfold>summary{min-height:58px;padding:8px 16px}
+.pfold.girl{border-inline-start:3px solid var(--a1)}
+.pgist{margin-inline-start:auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;text-align:end}
+.pgist .num b{font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1}
+.pchev{flex:none;display:grid;place-items:center;color:var(--text-3);transition:transform .2s}
+details[open]>summary>.pchev{transform:rotate(180deg)}
+.pfold-in{padding:14px 16px 16px;border-top:1px solid var(--hair)}
+.pmore{border-top:1px solid var(--hair);margin-top:2px}
+.pmore>summary{min-height:44px;justify-content:space-between;font-size:14px;font-weight:500;color:var(--text-2)}
+.pmore>.stack{padding-bottom:4px}
+@media (prefers-reduced-motion:reduce){.pchev,.pjump button{transition:none}.pjump{scroll-behavior:auto}}
+
