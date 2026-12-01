@@ -691,14 +691,13 @@ tests with the girls and gives feedback; Claude writes the code.
 
 ## Asked, waiting on Avsha (2026-11-26)
 
-- **The script of api 10 is in the Sheet by his word** (2026-12-01, an
-  hour after fq-47 went to main on his "push to main": "script is
-  updated"). The Sheet shows no trace of a paste, so it was not seen from
-  here: he was asked what his Settings' script card says, and given a
-  second way to tell, the board itself (the art twin's 1 December is 25
-  with the new script and 30 with the old; no girl had played again when
-  the Sheet was read after his word). Once that is confirmed, the old
-  December line of `POINTS_BY` in app.js can go with the next change.
+- **The script of api 10 is in the Sheet** (2026-12-01, an hour after
+  fq-47 went to main on his "push to main": "script is updated", and then
+  "the script card says מעודכן", which is the app reading api 10 from the
+  Sheet). So December is counted without the lesson's points on the
+  phones and at the month's close alike. The old December line of
+  `POINTS_BY` in app.js is dead now and can go with the next change to
+  that file (not worth a version of its own).
   **November's token went to the gymnast twin under November's rule**;
   under December's the eldest would have had it (635 to 605). He was
   told; whether the eldest gets a token too is his (he can give one from
