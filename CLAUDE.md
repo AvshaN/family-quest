@@ -617,6 +617,14 @@ tests with the girls and gives feedback; Claude writes the code.
   shown (the token would still have come, with the plain ceremony). Now
   her token of that month in the log ("dedication 2026-11") also says
   she is owed the popup.
+- **The family goal is 300 right answers a month since 2026-12-01** (it
+  was 250; Avsha: "increase the family goal to 300"). It is the `goal`
+  row of the Sheet's Settings tab, which Claude changed at his word, the
+  one cell (`Settings!B6`; column A was read to find it, never the rows
+  of the family code and the PIN). His Settings tab in the app has a
+  field for the goal's reward and none for its number: offer him one if
+  he changes it again. The 250 in app.js and Code.gs is only what a new
+  Sheet or the demo starts with.
 - **Ties share a place** (`placeOf` / `placeOf_`): equal points, accuracy
   and days. A tie for first on the 1st gives each girl in it a token.
 - **Banks:** `data/bank/<pool>.json`, format in `data/README.md`;
