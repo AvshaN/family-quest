@@ -69,7 +69,9 @@ tests with the girls and gives feedback; Claude writes the code.
   a photo and his yes for a grade, the token for three exams; 9 since
   2026-11-27: each girl's creature in her profile; 10 since 2026-12-01: a
   lesson is no points from December; 11 the same day: the family goal's
-  number saved from his Settings):
+  number saved from his Settings; 12 since 2026-12-07: a revenge round is
+  no points from December, a write answers with the state when asked
+  (`back: "state"`), an exam entered twice is kept once):
   the app is live
   the minute it is pushed, the script only when Avsha pastes it, so anything
   the old script would get wrong (practice rows, deleting an exam) is shown
@@ -99,6 +101,43 @@ tests with the girls and gives feedback; Claude writes the code.
   can be of two versions for one opening: keep a change to one harmless to
   the other. Dad's Settings tab says how long the Sheet took (`loadCard`):
   ask him what it says. `tools/sheet_sim.js` has `/__lag?ms=` and `/__reads`.
+  **A second opening the same day does not wait** (`L.cacheAt`, 2026-12-07):
+  a phone whose copy of the Sheet was taken today, with nothing waiting in
+  its outbox, opens with its round ready (`SYNC` "ok"), and the Sheet's
+  answer still repaints what changed. Only the day's first opening waits.
+- **A change does not wait for the Sheet** (`write`, `mirror`, `pushPend`,
+  `L.pend`, `takeState`, `sendNow`, `busy`; Avsha, 2026-12-07: "approving a
+  test or entering a choice for 'not learned yet' takes a few seconds of
+  screen freeze"). Each of those taps waited for two answers of the
+  Sheet's, the write and then a whole reading, five to eight seconds with
+  the screen as it was. Now his word on a mark (`unflag`, `block`,
+  `unblock`), his yes for a grade (`gradeok`), his settings and the gift,
+  her exams (`test`, `untest`) and a grade with no photo are made on the
+  phone's copy at once (`mirror`: the script's own change, written again in
+  app.js, and safe to make twice), kept in `L.pend` and sent after; the
+  last of a run asks for the state back (`back: "state"`, api 12: the
+  script's answer carries `state_()`, so one answer and no reading); with
+  an older script the reading follows by itself. A copy of the Sheet that
+  arrives later is taken with every change still waiting, or sent after it
+  was asked, made over it again (`takeState`), so an old answer never undoes
+  one on the screen. One with no answer waits on the phone and goes again
+  in 20 seconds, when the connection comes back, when the app comes to the
+  front, at the next opening; one the script refuses is dropped and the
+  screen goes back, with a word. His changes carry no PIN while they wait:
+  they take it when sent, and wait for his unlock. **A new write to the
+  Sheet goes this way only if it can be sent twice without harm**, with its
+  `mirror` case; a token given or cashed, and a grade with its photo, wait
+  for their answer (`sendNow`), with the button breathing (`.btn.busy`),
+  but only for that answer. On a lag of 2.5 s (the simulator's
+  `/__lag?ms=2500`): a mark taken, a topic stopped, a grade approved, an
+  exam saved or deleted are on the screen in 20-60 ms, against seconds;
+  a token given 2.5 s, against twice that. A fault found on the way: a
+  change made while a run of sends read the Sheet after it waited for the
+  next run, and with the old script nothing started one (a girl's exam
+  deleted was never sent); a run ends by starting the next when something
+  waits. Scratch `t_fast.js` (every tap timed, what reached the Sheet, the
+  requests) and `t_more.js` (a photo grade, a token given), on both
+  scripts.
 - **Scoring lives in two places** and must stay identical: `stats()` in
   `app.js` and `scoreMonth_()` in `Code.gs` (`POINTS_BY` in both, by month:
   to change a rule, add a line with the month it starts; never edit a past
@@ -166,6 +205,27 @@ tests with the girls and gives feedback; Claude writes the code.
   November's rows would be 615, 561, 499), and a larger bonus for a
   perfect day (at 10: 685, 605, 540). Either widens the gap to the art
   twin, who answered 72 in a hundred: tell him that with it.
+  **From December 2026 a revenge round is no points either** (api 12, a
+  first line in app.js's `POINTS_BY` that needs it; Avsha, 2026-12-07: the
+  art twin led although the eldest "has the same number of days answered
+  with a slightly higher accuracy, which is what we attempted to fix with
+  the new scoring system"). On 1-6 December both played six days, 25 right
+  of 30 against 24, two perfect days each; the art twin led 200 to 190 on
+  her revenge rounds, 5 to 2 of them. A revenge round comes back for a miss
+  2-21 days old, so whoever missed more, November included, has one waiting
+  nearly every day, a perfect day too: a perfect day of hers was 40, her
+  sister's 35. At any value above 1 it put her ahead (at 3, 190 to 186), so
+  none: the board counts the five as they were first answered, and a won
+  revenge round lights the map and the family goal as before. 1-6
+  December on the new count: 180, 175, 140 (eldest, art twin, gymnast
+  twin); November is unchanged (640, 602, 584). It counts for the whole of
+  December once the script is pasted, and until then the phones count the
+  old way (`ruleApi`), so the board does not jump until the Sheet agrees.
+  A card on her board and vault says what changed, until 16 December
+  (`news`, "חדש בניקוד"). This replaces the "revenge round at 3" offered
+  below: what is offered there is for a later month. Scratch `t_score.js`
+  checks the script's ranking against the phone's on both scripts, from a
+  copy of the real Answers tab (kept in scratch only).
   **Harder questions are not worth more**: the eldest, at nine in ten,
   is given hardest first (`bandOf`); of her right answers in November 27
   were level 3, of the gymnast twin's 8, for the same points.
@@ -718,6 +778,13 @@ tests with the girls and gives feedback; Claude writes the code.
   His PIN unlock lasts the session (`keepUnlock`, sessionStorage): the phone's pull-down
   reload keeps him in, on the same tab; reopening the app, leaving his screen or a girl
   claiming the phone asks for it again (2026-11-14).
+  **His own phone knows his PIN** (`pinDigest`, `L.pinH`, only where `L.parent`;
+  2026-12-07): the first time, the dots breathe while the Sheet checks it (2.5
+  to 4 seconds); after that a SHA-256 digest of the code and the PIN, kept on
+  that phone, opens his screen at once (90 ms) and the Sheet is asked behind
+  it. If the Sheet then refuses (he changed the PIN in the Sheet), the digest
+  is dropped and the PIN asked again. Never the PIN itself, and never on a
+  girl's phone.
 - **Dad's test profile** (`SANDBOX`, entered from his Settings tab; Avsha,
   2026-11-14): a girl's app for a profile "test" that only his phone knows,
   following the questions of the girl he picks. Its answers and exams live
@@ -871,6 +938,13 @@ tests with the girls and gives feedback; Claude writes the code.
   version. A new push starts a new run.
 
 ## Asked, waiting on Avsha (2026-11-26)
+
+- **The script of api 12 waits for his paste** (2026-12-07, fq-51): until
+  then December still pays a revenge round 5 on every phone, and his
+  Settings' script card says the script is behind. After it, the board
+  reads 180, 175, 140 for 1-6 December. **Ask**: whether it is pasted
+  (the card says מעודכן), whether he wants the girls told in his words,
+  and how the taps feel now on his phone.
 
 - **The girls' tabs, the class tab, the creature's tab with its eight
   worlds, a mark's history, and the wand and the space helmet are live**

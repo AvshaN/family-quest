@@ -50,12 +50,15 @@ var DEFAULTS = [
  * A fix-it lesson is no points from December (Avsha, 2026-12-01: "we need to make sure the system rewards perfect
  * runs"): only a girl who misses has lessons, so 5 a day for one let four right, a revenge round and a lesson equal a
  * perfect day, and November's rows under this rule put the less accurate sister ahead once a lesson was done daily.
- * This script is API 10 for it: the app counts December this way only when it sees 10, so the two always agree. */
-var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 0, page: 5, week: 15, weekDays: 5 }],
+ * This script is API 10 for it: the app counts December this way only when it sees 10, so the two always agree.
+ * A revenge round is no points from December either (Avsha, 2026-12-07: the art twin led the eldest on the same six
+ * days with one right answer fewer, on revenge rounds, 25 points to 10: a revenge round comes back for a miss of the
+ * last three weeks, so whoever missed more has one nearly every day). API 12; the app's note on POINTS_BY has more. */
+var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5 }],
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 11;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings
+var API = 12;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -134,28 +137,35 @@ function doPost(e) {
     var lock = LockService.getScriptLock();
     lock.waitLock(20000);
     try {
-      switch (b.action) {
-        case "submit": return submit_(b);
-        case "profile": return setProfile_(b);
-        case "test": return addTest_(b);
-        case "untest": return delTest_(b);
-        case "grade": return setGrade_(b);
-        case "gradeok": return gradeOk_(b);
-        case "unflag": return unflag_(b);
-        case "block": return block_(b);
-        case "unblock": return unblock_(b);
-        case "page": return addPage_(b);
-        case "pagedone": return pageDone_(b);
-        case "redeem": return redeem_(b);
-        case "pin": checkPin_(b.pin); return { ok: true };
-        case "grant": checkPin_(b.pin); needProfile_(b.p); addToken_(b.p, 1, "gift from parent"); return { ok: true };
-        case "settings": return saveSettings_(b);
-        default: throw new Error("unknown action");
-      }
+      var out = act_(b);
+      // the phone asked for the Sheet as it now is in the same answer (2026-12-07): one request where it made two,
+      // a write and then a reading, each of them seconds
+      if (b.back === "state" && out && out.ok) { wrote_(); out.state = state_(); }
+      return out;
     } finally {
       lock.releaseLock();
     }
   });
+}
+function act_(b) {
+  switch (b.action) {
+    case "submit": return submit_(b);
+    case "profile": return setProfile_(b);
+    case "test": return addTest_(b);
+    case "untest": return delTest_(b);
+    case "grade": return setGrade_(b);
+    case "gradeok": return gradeOk_(b);
+    case "unflag": return unflag_(b);
+    case "block": return block_(b);
+    case "unblock": return unblock_(b);
+    case "page": return addPage_(b);
+    case "pagedone": return pageDone_(b);
+    case "redeem": return redeem_(b);
+    case "pin": checkPin_(b.pin); return { ok: true };
+    case "grant": checkPin_(b.pin); needProfile_(b.p); addToken_(b.p, 1, "gift from parent"); return { ok: true };
+    case "settings": return saveSettings_(b);
+    default: throw new Error("unknown action");
+  }
 }
 
 function guard_(fn) {
@@ -338,6 +348,8 @@ function picStamp_(v) {
 function addTest_(b) {
   needProfile_(b.p);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.date)) || !SUBJ[b.subj]) throw new Error("bad test");
+  // a phone that sent it again (its first answer lost on the way, 2026-12-07: the app no longer waits, and retries)
+  if (testRow_(b)) return { ok: true, added: 0 };
   sheet_("Tests").appendRow([new Date(), b.p, b.date, b.subj, String(b.note || "").slice(0, 40)]);
   wrote_();
   return { ok: true };

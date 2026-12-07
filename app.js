@@ -421,8 +421,16 @@ function revengeFor(prof, date, todays) {
  * a lesson every day from the day a topic stuck, 625 to 640. Without the lesson's points, 625 to 585. A lesson
  * still grows her creature (PET.lesson), as practice does: the board counts what she knew, the creature her work.
  * The script must count the same, so a line may name the script it needs (its third item): with an older script
- * in the Sheet the app keeps the line below it, and the phones and the month's close never disagree. */
-const POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 0, page: 5, week: 15, weekDays: 5 }, 10],
+ * in the Sheet the app keeps the line below it, and the phones and the month's close never disagree.
+ * From December 2026 a revenge round is no points on the board either (Avsha, 2026-12-07: the art twin led the
+ * eldest "although [the eldest] has the same number of days answered with a slightly higher accuracy"). On 1-6 December
+ * both played six days, 25 right of 30 against 24, two perfect days each; the art twin led 200 to 190 on her
+ * revenge rounds, 25 points to 10. A revenge round comes back for a miss 2-21 days old, so whoever missed more,
+ * November included, has one waiting nearly every day, a perfect day too (hers of 2 and 3 December were 40, her
+ * sister's perfect day 35). At any value above 1 it put her ahead here (at 3, 190 to 186), so none: the board now
+ * counts the five, and a won revenge round lights the map and the family goal. 1-6 December: 180, 175, 140. */
+const POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5 }, 12],
+                   ["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 0, page: 5, week: 15, weekDays: 5 }, 10],
                    ["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 5, page: 5, week: 15, weekDays: 5 }],
                    ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 const ruleApi = () => !LIVE ? 99 : FAM ? FAM.api | 0 : 0;
@@ -1214,7 +1222,7 @@ async function api(action, body, wait) {
   } finally { clearTimeout(timer); }
   if (!r.ok) throw new Error("http " + r.status);
   const j = await r.json();
-  if (!j.ok) throw new Error(j.error || "refused");
+  if (!j.ok) { const e = new Error(j.error || "refused"); e.refused = true; throw e; }   // the script said no: sending it again will not help
   return j;
 }
 /* An answer of the Sheet's that was asked for before her rows were sent can arrive after them (the opening asks in
@@ -1223,21 +1231,153 @@ async function api(action, body, wait) {
  * So the batches sent are kept (L.sent) until an answer that was asked for after them has come. */
 async function refresh() {
   const asked = Date.now();
-  const s = await api("state");
+  takeState(await api("state"), asked);
+}
+/* An answer of the Sheet's, asked for at `asked`: what it says, with the writes it may not have seen made again over it. */
+function takeState(s, asked) {
   L.sent = (L.sent || []).filter(b => b.at > asked);
   FAM = { profiles: s.profiles || [], settings: s.settings || {}, tokens: s.tokens || {}, rows: s.rows || [], tests: s.tests || [],
           lifetime: s.lifetime || null, tokenLog: s.tokenLog || [], api: s.api | 0, path: s.path || null, know: s.know || null,
           exams: s.exams || null, trend: s.trend || null, sis: s.sis || null, pages: s.pages || [], pagesUrl: s.pagesUrl || "", examTok: s.examTok || null };
-  L.cache = FAM; save();
+  L.pend = (L.pend || []).filter(w => !w.done || w.done > asked);
+  L.pend.forEach(w => mirror(w, FAM));
+  L.cache = FAM; L.cacheAt = ymd(new Date()); save();
 }
-async function flush() {
+/* back: the last batch asks for the Sheet as it now is in the same answer (api 12; an older script ignores it). Says
+ * "fresh" when that came, true when all is sent, false when something waits. */
+async function flush(back) {
+  let got = null;
   while (L.outbox.length) {
     // The rows stay in what the phone holds once the Sheet has them. They used to leave the outbox here and come
     // back only with the next reading of the Sheet, a second or three later: in between the day looked unplayed,
     // and its home screen, drawn then, kept the start button (one twin played 22.11 twice, for a second revenge round).
-    try { const b = L.outbox[0]; await api("submit", b); if (FAM && FAM.rows) FAM.rows = FAM.rows.concat(b.rows); L.sent = (L.sent || []).concat({ at: Date.now(), rows: b.rows }); L.outbox.shift(); save(); } catch (e) { return false; }
+    try {
+      const b = L.outbox[0], asked = Date.now(), j = await api("submit", back && L.outbox.length === 1 ? Object.assign({ back: "state" }, b) : b);
+      if (FAM && FAM.rows) FAM.rows = FAM.rows.concat(b.rows); L.sent = (L.sent || []).concat({ at: Date.now(), rows: b.rows }); L.outbox.shift(); save();
+      if (j.state) got = { s: j.state, asked };
+    } catch (e) { return false; }
   }
+  if (got) { takeState(got.s, got.asked); return "fresh"; }
   return true;
+}
+
+/* ---------- a change that does not wait for the Sheet (Avsha, 2026-12-07) ----------
+ * "approving a test or entering a choice for 'not learned yet' takes a few seconds of screen freeze to register".
+ * Each such tap waited for two answers of the Sheet's in turn, the write and then a fresh reading of everything, a
+ * few seconds each, with nothing on the screen to say the tap was taken. Now the phone makes the change to its own
+ * copy at once (mirror: the script's change, written again here), shows it, and sends it after; the reading comes
+ * back with the write from api 12, and is asked for after it before that. A change the Sheet has not taken is kept
+ * (L.pend) and sent again at the next chance (a connection back, the next opening), and is made again over any
+ * answer of the Sheet's that may not have seen it (takeState), so an older answer arriving late never undoes it on the
+ * screen. A change the script refuses is dropped and the screen goes back to the Sheet's, with a word.
+ * Only changes that can be sent twice without harm go this way (the script's own version of each leaves the same
+ * thing when done again; an exam entered twice is kept once from api 12): a token given or cashed, and a grade with
+ * its photo, wait for their answer (sendNow), but no longer for the reading after it.
+ * The PIN is never kept with them: a change of Dad's (w.pin) takes it when it is sent, and waits for his unlock. */
+let PUSHING = null, PEND_RETRY = 0;
+function write(action, body, needsPin) {
+  const w = { k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), a: action, b: body, pin: !!needsPin, at: Date.now(), done: 0 };
+  mirror(w, FAM);
+  L.pend = (L.pend || []).concat(w); L.cache = FAM; save();
+  Promise.resolve().then(() => pushPend());   // after the tap's other changes (an exam for both twins is two), so the last of them asks for the Sheet's reading
+}
+const pendWaiting = () => (L.pend || []).some(w => !w.done);
+/* quiet: as part of an opening's sync, which reads the Sheet itself afterwards */
+function pushPend(quiet) {
+  if (PUSHING) return PUSHING;
+  const run = (async () => {
+    let sent = 0, got = null, refused = false, stuck = false;
+    for (;;) {
+      const w = (L.pend || []).find(x => !x.done);
+      if (!w) break;
+      if (w.pin && !parentPin) { stuck = true; break; }   // his, and he has not unlocked since the app was opened: it waits for him
+      const last = !quiet && (L.pend || []).filter(x => !x.done).length === 1, asked = Date.now();
+      try {
+        const j = await api(w.a, Object.assign({}, w.b, w.pin ? { pin: parentPin } : {}, last ? { back: "state" } : {}));
+        w.done = Date.now(); sent++; save();
+        if (j.state) got = { s: j.state, asked };
+      } catch (e) {
+        if (!e.refused) { stuck = true; clearTimeout(PEND_RETRY); if (navigator.onLine !== false) PEND_RETRY = setTimeout(() => pushPend(), 20000); break; }   // no answer: again in a while, or when the connection is back
+        L.pend = (L.pend || []).filter(x => x !== w); save(); refused = true; sent++;
+      }
+    }
+    if (quiet || !sent) return stuck;
+    try { if (got) takeState(got.s, got.asked); else await refresh(); } catch (e) { /* the next opening */ }
+    if (refused) toast("משהו לא נשמר בגיליון, והמסך חזר למה שבו. נסה שוב.");
+    repaint();
+    if (view === "parent" && parentOK && !layer.innerHTML) starCheck(null);   // a third exam above 85 approved: the token's popup, once the Sheet has granted it
+    return stuck;
+  })();
+  PUSHING = run;
+  // a change made while this one read the Sheet after its writes (seconds, with a script before api 12) goes next;
+  // one that could not be sent waits for its retry, the connection or his unlock
+  run.then(stuck => { if (PUSHING === run) PUSHING = null; if (!stuck && pendWaiting()) pushPend(); }, () => { if (PUSHING === run) PUSHING = null; });
+  return run;
+}
+/* A change that must not be sent twice (a token), or that carries a photo: sent at once and waited for, but the
+ * reading of the Sheet comes back with it (api 12), or after it in the background while the screen moves on with
+ * the change made here. The button shows it is on its way meanwhile (busy). */
+async function sendNow(action, body, local, btn, wait) {
+  busy(btn, true);
+  try { await pushPend(true); } catch (e) { /* what waited still waits */ }   // an exam entered a moment ago goes first: its grade needs its row
+  const asked = Date.now();
+  try {
+    const j = await api(action, Object.assign({ back: "state" }, body), wait);
+    if (j.state) takeState(j.state, asked);
+    else { if (local) local(FAM); L.cache = FAM; save(); refresh().then(repaint).catch(() => {}); }
+    return j;
+  } finally { busy(btn, false); }
+}
+function busy(btn, on) { if (!btn || !btn.isConnected) return; btn.classList.toggle("busy", on); btn.setAttribute("aria-busy", String(on)); btn.disabled = on; }
+/* The script's change, made to the phone's copy F. Each can be made again over a copy that has it already. */
+function mirror(w, F) {
+  const b = w.b, same = x => x.p === b.p && x.date === b.date && x.subj === b.subj;
+  const exams = F.exams || [], examTok = d => { if (F.examTok) F.examTok[b.p] = Math.max(0, (+F.examTok[b.p] || 0) + d); };
+  const onExams = fn => exams.filter(same).forEach(x => { const was = counts(x); fn(x); const now = counts(x); if (was !== now) examTok(now ? 1 : -1); });
+  F.rows = F.rows || []; F.tests = F.tests || []; F.settings = F.settings || {};
+  switch (w.a) {
+    case "unflag": F.rows.forEach(r => { if (r.f && r.p === b.p && r.d === b.d && r.q === b.q) r.f = ""; }); break;
+    case "block": case "unblock": {
+      const e = w.a === "block" ? Object.assign({ s: profile(b.p) ? scopeOf(profile(b.p)) : b.p, pool: b.pool, t: String(b.t || "").slice(0, 80), d: ymd(new Date(w.at)), by: b.p, text: String(b.text || "").slice(0, 300) }, b.q ? { q: b.q } : {})
+        : { s: b.s, pool: b.pool, t: b.t, q: b.q || "" };
+      const like = x => x.s === e.s && x.pool === e.pool && String(x.q || "") === String(e.q || "") && (x.q ? true : x.t === e.t);
+      const list = (F.settings.blocked || []).filter(x => !like(x));
+      F.settings.blocked = w.a === "block" ? list.concat(e) : list;
+      if (w.a === "block") F.rows.forEach(r => {   // the marks it settles: the one on that question, or every mark of the class in the topic
+        if (!r.f || r.pool !== e.pool || !profile(r.p) || scopeOf(profile(r.p)) !== e.s) return;
+        if (r.q === b.mark || (e.q ? r.q === e.q : (QIDX[r.q] ? QIDX[r.q].topic : r.t) === e.t)) r.f = "";
+      });
+      break;
+    }
+    case "gradeok": onExams(x => { if (hasGrade(x)) x.yes = b.yes ? "yes" : "no"; }); F.tests.filter(same).forEach(x => { if (hasGrade(x)) x.yes = b.yes ? "yes" : "no"; }); break;
+    case "grade": {
+      const set = x => { if (b.grade === "") { x.grade = ""; x.f = ""; x.yes = ""; } else { x.grade = Math.round(+b.grade); x.yes = w.pin ? "yes" : ""; } };
+      onExams(set); F.tests.filter(same).forEach(set); break;
+    }
+    case "test": {
+      const t = { p: b.p, date: b.date, subj: b.subj, note: String(b.note || "").slice(0, 40), grade: "", f: "", yes: "" };
+      if (!F.tests.some(same)) F.tests.push(t);
+      if (F.exams && b.date < ymd(new Date()) && !exams.some(same)) {   // one that came back: it has passed, and the next screen asks its grade
+        const lo = addDays(b.date, -7), mine = (F.rows || []).filter(r => r.p === b.p && r.d >= lo && r.d < b.date && subjOf(r.pool) === b.subj);
+        F.exams = [Object.assign({ n: mine.length, ok: mine.filter(r => r.ok).length, extra: mine.filter(r => r.r >= 2).length }, t)].concat(exams)
+          .sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : 0);
+      }
+      break;
+    }
+    case "untest":
+      F.tests = F.tests.filter(x => !same(x));
+      if (F.exams) { exams.filter(same).forEach(x => { if (counts(x)) examTok(-1); }); F.exams = exams.filter(x => !same(x)); }
+      break;
+    case "settings": {
+      const S = F.settings;
+      ["prize5", "prize10", "goalReward"].forEach(k => { if (b[k] !== undefined) S[k] = String(b[k]).slice(0, 80); });
+      if (b.goal !== undefined) S.goal = Math.round(+b.goal);
+      if (b.bonus !== undefined) { const m = /^(\d{4}-\d{2})\|([A-Za-z0-9,]*)\|(\d)\|(\d{4}-\d{2}-\d{2})$/.exec(String(b.bonus));
+        S.bonus = m ? { month: m[1], ids: m[2] ? m[2].split(",") : [], days: +m[3], week: m[4], note: (S.bonus || {}).note || "" } : null; }
+      if (b.bonusNote !== undefined && S.bonus) S.bonus.note = String(b.bonusNote).slice(0, 160);
+      break;
+    }
+  }
 }
 
 /* ---------- sound, touch, sparks ---------- */
@@ -3490,6 +3630,12 @@ let view = "home", parentOK = false, pin = "", parentPin = "", ptab = "today";
    (Avsha, 2026-11-14). The browser keeps sessionStorage over a reload and clears it when the app is closed,
    so a refresh stays in, and opening the app again asks for the PIN. */
 const UNLOCK = "fq.parent";
+/* A PIN as this phone may keep it: a digest with the family code, so the four digits are not in the phone's storage. */
+async function pinDigest(pin) {
+  const text = "aura|" + L.code + "|" + pin;
+  try { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)); return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  catch (e) { return "h" + hash(text) + "." + hash(text.split("").reverse().join("")); }   // no subtle crypto (an old browser, a page not on https)
+}
 function keepUnlock() { try { sessionStorage.setItem(UNLOCK, JSON.stringify({ pin: parentPin, tab: ptab })); } catch (e) { /* no storage: the PIN is asked again */ } }
 function dropUnlock() { try { sessionStorage.removeItem(UNLOCK); } catch (e) { /* nothing kept */ } }
 function takeUnlock() {
@@ -3741,19 +3887,25 @@ function renderBoard() {
   const s = FAM.settings, goal = +s.goal || 250;
   const fam = everyone().reduce((t, q) => t + stats(q.id, Y, M).right, 0);
   const [ny, nm] = M === 12 ? [Y + 1, 1] : [Y, M + 1], N = pointsOf(monthKey(ny, nm));
-  const rules = P => `${P.day} על יום עם משימה, ${P.right} על תשובה נכונה${P.perfect ? `, ${P.perfect} על יום מושלם (חמש מחמש)` : ""}, ${P.revenge} על סיבוב נקמה מוצלח`;
+  const rules = P => `${P.day} על יום עם משימה, ${P.right} על תשובה נכונה${P.perfect ? `, ${P.perfect} על יום מושלם (חמש מחמש)` : ""}${P.revenge ? `, ${P.revenge} על סיבוב נקמה מוצלח` : ""}`;
   const [py, pm] = prevMonth(Y, M), last = ranking(py, pm), imp = improved(py, pm);
+  // what is no points on the board, and what it does instead (a revenge round grows no creature: it is in her five's round)
+  const unpaid = () => { const fix = canFix() && !POINTS.lesson, pet = petOn() && fix;
+    return `${!POINTS.revenge ? (fix ? "סיבוב נקמה, חיזוק ותרגול הם" : "סיבוב נקמה ותרגול הם") : "חיזוק ותרגול הם"} בלי נקודות לטבלה: הם מדליקים את המפה${pet ? (!POINTS.revenge ? ", וחיזוק ותרגול גם מגדלים את החיה" : " ומגדלים את החיה") : ""}.`; };
   const champs = last.filter(r => r.points && placeOf(last, r.id) === 1).map(r => profile(r.id));
-  const board = `<ol class="standings">${rowsHTML}</ol>
+  // December's rule changed a week into the month (2026-12-07): said on the board for its first days, since every girl's points fell
+  const news = THIS_MONTH === "2026-12" && !POINTS.revenge && TODAY <= "2026-12-16" ? `<section class="glass pad stack"><b class="plabel">חדש בניקוד</b>
+    <p class="small">סיבוב נקמה כבר לא נותן נקודות לטבלה, גם על מה שהיה מתחילת דצמבר. הטבלה סופרת את מה שידעתן בפעם הראשונה, אז מי שעונה נכון יותר מובילה. הוא עדיין מדליק את המפה ואת היעד המשפחתי.</p></section>` : "";
+  const board = `<ol class="standings">${rowsHTML}</ol>${news}
   ${N !== pointsOf(THIS_MONTH) ? `<section class="glass pad stack"><b class="plabel">מ־${nm}.${ny}</b>
     <p class="small"><b>מ־1 ב${MONTHS[nm - 1]} הניקוד משתנה:</b> ${rules(N)}. לדעת שווה יותר, ולהגיע בלי לענות נכון שווה פחות.</p></section>` : ""}
   ${champs.length ? `<section class="glass pad stack"><b class="plabel">${MONTHS[pm - 1]}</b>
     <div class="row"><span>${champs.length > 1 ? "האלופות" : "האלופה"}: <b>${champs.map(c => esc(c.name)).join(" ו")}</b></span>${imp ? `<span>השתפרה הכי הרבה: <b>${esc(profile(imp.id).name)}</b> <span class="muted">(+${imp.gain}% דיוק)</span></span>` : ""}</div></section>` : ""}
   <details class="glass pad how"><summary>איך סופרים נקודות <span class="muted">+</span></summary>
-    <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>${canFix() && POINTS.lesson ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה</li>
+    <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}${POINTS.revenge ? `<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>` : ""}${canFix() && POINTS.lesson ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה</li>
     <li>רק התשובה הראשונה נספרת. מה שפספסת חוזר בסוף הסבב עד שהוא נכון, בלי נקודות.</li>${POINTS.perfect ? `
-    <li>הכי שווה לדעת בפעם הראשונה: יום מושלם שווה ${POINTS.day + 5 * POINTS.right + POINTS.perfect}, ויום של ארבע מחמש עם סיבוב נקמה מוצלח ${POINTS.day + 4 * POINTS.right + POINTS.revenge}.</li>` : ""}${canFix() && !POINTS.lesson ? `
-    <li>חיזוק ותרגול הם בלי נקודות לטבלה: הם מדליקים את המפה${petOn() ? " ומגדלים את החיה" : ""}.</li>` : ""}
+    <li>הכי שווה לדעת בפעם הראשונה: יום מושלם שווה ${POINTS.day + 5 * POINTS.right + POINTS.perfect}, ויום של ארבע מחמש${POINTS.revenge ? ` עם סיבוב נקמה מוצלח ${POINTS.day + 4 * POINTS.right + POINTS.revenge}` : ` ${POINTS.day + 4 * POINTS.right}`}.</li>` : ""}${!POINTS.revenge || (canFix() && !POINTS.lesson) ? `
+    <li>${unpaid()}</li>` : ""}
     <li>כל אחת עונה ברמה של הכיתה שלה, אז הניקוד הוגן בין ז׳ לי׳.</li>${s.improvedReward ? `<li>מי שמשתפרת הכי הרבה בדיוק לעומת החודש הקודם: ${esc(s.improvedReward)}.</li>` : ""}</ul></details>`;
   const together = `${SANDBOX ? "" : sisCard(true)}
   <section class="glass pad stack"><div class="row"><b class="plabel">היעד המשפחתי</b><span class="num small" dir="ltr"><b>${fam}</b> / ${goal}</span></div>
@@ -4239,13 +4391,14 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 11;
+const SCRIPT_API = 12;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
   9: "החיה של כל אחת נשמרת גם בגיליון, כדי שתישאר שלה בטלפון חדש",
   10: "הניקוד מדצמבר בלי נקודות על חיזוק, כדי שיום מושלם יהיה תמיד השווה ביותר (עד ההדבקה גם האפליקציה סופרת בדרך הישנה)",
-  11: "שינוי המספר של היעד המשפחתי מההגדרות שכאן" };
+  11: "שינוי המספר של היעד המשפחתי מההגדרות שכאן",
+  12: "הניקוד מדצמבר בלי נקודות על סיבוב נקמה, כדי שמי שעונה נכון יותר בפעם הראשונה תוביל (עד ההדבקה גם האפליקציה סופרת בדרך הישנה); אישורים מהירים יותר" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
@@ -4934,7 +5087,7 @@ function renderQuestion(keepClock) {
     body = `<div class="opts" ${ltr ? 'dir="ltr"' : ""}>${ord.map((oi, j) => `<button type="button" class="opt ${gone.has(j) ? "gone" : ""}" data-act="answer" data-j="${j}" ${gone.has(j) ? "disabled" : ""}><span class="k">${keys[j]}</span><span dir="${optDir(q.options[oi])}">${fmt(q.options[oi])}</span></button>`).join("")}</div>`;
   }
   const tag = redo ? `<span class="revtag again">${ICON.revenge.replace("<svg", '<svg width="16" height="16"')} שוב, עד שזה נכון</span>`
-    : it.rev ? `<span class="revtag">${ICON.revenge.replace("<svg", '<svg width="16" height="16"')} סיבוב נקמה · <bdi dir="ltr">+${POINTS.revenge}</bdi></span>`
+    : it.rev ? `<span class="revtag">${ICON.revenge.replace("<svg", '<svg width="16" height="16"')} סיבוב נקמה${POINTS.revenge ? ` · <bdi dir="ltr">+${POINTS.revenge}</bdi>` : ""}</span>`
     : Q.kind === "practice" ? `<span class="revtag again">תרגול · בלי נקודות</span>` : Q.kind === "fix" ? `<span class="revtag again">חיזוק</span>` : "";
   layer.innerHTML = quizShell(`
     ${segs()}
@@ -5013,7 +5166,7 @@ function settle(ok, el, shown) {
       if (bar) { const br = bar.getBoundingClientRect(); streamTo(cx, cy, br.left + br.width / 2, br.top + 2, [a[0], a[1], "#ffffff"], 10); }
       auraMood({ energy: Math.min(1, Q.combo / 5) });
       if (Q.combo === 3 || Q.combo === 5) comet(a);
-      if (day) {
+      if (day && (!it.rev || POINTS.revenge)) {
         const f = document.createElement("div"); f.className = "fly"; f.dir = "ltr"; f.textContent = "+" + (it.rev ? POINTS.revenge : POINTS.right);
         f.style.left = (rect.left + rect.width / 2) + "px"; f.style.top = (rect.top - 10) + "px"; document.body.appendChild(f); setTimeout(() => f.remove(), 1100);
       }
@@ -5058,7 +5211,7 @@ async function finishQuest() {
     if (tier >= 2) setTimeout(() => sparks(innerWidth / 2, innerHeight * 0.28, [a[0], a[1], a[2], "#F2C56B", "#ffffff"], tier === 3 ? 170 : 80, tier === 3 ? 10 : 7), 250);
   } else if (Q.kind === "fix") { renderFixDone(p, grew); SFX.done(); auraMood({ calm: 0.35, energy: 0.6 }); }
   else { renderPractice(p, grew); SFX.done(); auraMood({ calm: 0.35, energy: 0.5 }); }
-  if (LIVE && !SANDBOX) flush().then(okd => { if (okd) refresh().then(fetchPhotos).catch(() => {}); });
+  if (LIVE && !SANDBOX) flush(true).then(okd => { if (okd === "fresh") fetchPhotos(); else if (okd) refresh().then(fetchPhotos).catch(() => {}); });   // from api 12 the Sheet's reading comes back with her answers
 }
 function flavorBlock(p, items, res, st) {
   const ok = res.filter(Boolean).length, total = res.length, reg = items.filter(it => !it.rev).length;
@@ -5312,9 +5465,25 @@ document.addEventListener("click", async e => {
       if (b.dataset.k === "del") pin = pin.slice(0, -1); else if (pin.length < 4) pin += b.dataset.k;
       if (pin.length === 4) {
         let good = false;
-        if (LIVE) { try { await api("pin", { pin }); good = true; } catch (err) { good = false; } }
+        const tried = pin;
+        if (LIVE) {
+          /* On his own phone a PIN the Sheet took once is known here (2026-12-07: "the loading time between entering my
+           * code to when the app loads ... can be optimized"): his screen opens at once and the Sheet is asked after;
+           * if it was changed meanwhile, the screen locks again. Kept as a digest with the family code, never as typed,
+           * and only on the phone he made his (L.parent), not on a girl's where he looks in. Elsewhere, or a PIN this
+           * phone has not seen, waits for the Sheet as before, the dots pulsing meanwhile. */
+          const h = await pinDigest(tried);
+          if (L.parent && L.pinH && h === L.pinH) {
+            good = true;
+            api("pin", { pin: tried }).catch(err => { if (!err.refused) return; delete L.pinH; save(); if (parentPin !== tried) return;
+              parentOK = false; parentPin = ""; dropUnlock(); layer.innerHTML = ""; show("parent"); toast("הקוד השתנה: צריך להקיש אותו שוב"); });
+          } else {
+            show("parent"); const dots = $("#pinDots"); if (dots) dots.classList.add("busy");   // four dots, breathing while the Sheet is asked
+            try { await api("pin", { pin: tried }); good = true; if (L.parent) { L.pinH = h; save(); } } catch (err) { good = false; }
+          }
+        }
         else good = pin === String(FAM.settings.parentPin || "1234");
-        if (good) { parentOK = true; parentPin = pin; pin = ""; keepUnlock(); show("parent"); dadPopups(); return; }
+        if (good) { parentOK = true; parentPin = tried; pin = ""; keepUnlock(); show("parent"); dadPopups(); if (LIVE && pendWaiting()) pushPend(); return; }   // his changes that waited for his unlock go now
         pin = ""; show("parent"); $("#pinDots").classList.add("err"); buzz(80); return;
       }
       show("parent"); break;
@@ -5325,7 +5494,7 @@ document.addEventListener("click", async e => {
       break;
     case "grantYes": {
       const id = b.dataset.id;
-      if (LIVE) { try { await api("grant", { p: id, pin: parentPin }); await refresh(); } catch (err) { toast("לא נשמר. נסה שוב."); break; } }
+      if (LIVE) { try { await sendNow("grant", { p: id, pin: parentPin }, F => { F.tokens[id] = (+F.tokens[id] || 0) + 1; F.tokenLog = (F.tokenLog || []).concat({ d: TODAY, p: id, change: 1, reason: "gift from parent" }); }, b); } catch (err) { toast("לא נשמר. נסה שוב."); break; } }
       else { FAM.tokens[id] = (+FAM.tokens[id] || 0) + 1; L.demoTokens = FAM.tokens; L.demoLog = (L.demoLog || []).concat({ d: TODAY, p: id, change: 1, reason: "gift from parent" }); save(); }
       SFX.coin(); show("parent");
       { const chip = $(`[data-act=grant][data-id="${id}"]`, app), r = chip && chip.getBoundingClientRect();   // given: a coin's burst of gold on her name
@@ -5337,7 +5506,7 @@ document.addEventListener("click", async e => {
     case "saveBonus": case "cancelBonus": {
       const ids = act === "cancelBonus" ? [] : $$("#bids [aria-pressed=true]").map(x => x.dataset.id), days = +(($("#bdays [aria-pressed=true]") || {}).dataset || {}).k || 0;
       const note = $("#bnote").value.trim() || BONUS_NOTE, week = lastFullWeek(Y, M);
-      if (LIVE) { try { await api("settings", { pin: parentPin, bonus: ids.length ? `${THIS_MONTH}|${ids.join(",")}|${days}|${week}` : "", bonusNote: note }); await refresh(); } catch (err) { toast("לא נשמר. נסה שוב."); break; } }
+      if (LIVE) write("settings", { bonus: ids.length ? `${THIS_MONTH}|${ids.join(",")}|${days}|${week}` : "", bonusNote: note }, true);
       else { L.demoSettings = Object.assign(L.demoSettings || {}, { bonus: ids.length ? { month: THIS_MONTH, ids, days, week, note } : null }); Object.assign(FAM.settings, L.demoSettings); save(); }
       show("parent"); toast(ids.length ? "המתנה מתוזמנת ל־1 בחודש" : "המתנה בוטלה"); break;
     }
@@ -5376,7 +5545,7 @@ document.addEventListener("click", async e => {
         if (!(g >= GOAL.min && g <= GOAL.max)) { if (!nope(gEl)) toast(`היעד הוא מספר בין ${GOAL.min} ל־${GOAL.max}.`); break; }
         v.goal = g;
       }
-      if (LIVE) { try { await api("settings", Object.assign({ pin: parentPin }, v)); await refresh(); } catch (err) { toast("לא נשמר. נסה שוב."); break; } }
+      if (LIVE) write("settings", v, true);
       else { L.demoSettings = Object.assign(L.demoSettings || {}, v); Object.assign(FAM.settings, v); save(); }
       toast("נשמר. הבנות יראו את זה בכספת."); break;
     }
@@ -5388,7 +5557,7 @@ document.addEventListener("click", async e => {
     }
     case "redeemYes": {
       const id = me().id;
-      if (LIVE) { try { await api("redeem", { p: id }); await refresh(); } catch (err) { toast("לא עבר. נסי שוב כשיש אינטרנט."); layer.innerHTML = ""; break; } toast("נשלח לאבא"); }
+      if (LIVE) { try { await sendNow("redeem", { p: id }, F => { F.tokens[id] = Math.max(0, (+F.tokens[id] || 0) - 1); F.tokenLog = (F.tokenLog || []).concat({ d: TODAY, p: id, change: -1, reason: "redeemed for " + (+FAM.settings.tokenValue || 100) }); }, b); } catch (err) { toast("לא עבר. נסי שוב כשיש אינטרנט."); layer.innerHTML = ""; break; } toast("נשלח לאבא"); }
       else { FAM.tokens[id] = Math.max(0, (+FAM.tokens[id] || 0) - 1); L.demoTokens = FAM.tokens; L.demoLog = (L.demoLog || []).concat({ d: TODAY, p: id, change: -1, reason: "redeemed for " + (+FAM.settings.tokenValue || 100) }); save(); toast("בגרסה האמיתית אבא מקבל על זה מייל"); }
       SFX.coin(); show("vault"); break;
     }
@@ -5416,7 +5585,7 @@ document.addEventListener("click", async e => {
     case "delTestYes": {
       const d = b.dataset;
       const mine = SANDBOX ? L.sand.tests : L.tests;
-      if (LIVE && !SANDBOX) { try { await api("untest", { p: d.p, date: d.date, subj: d.subj }); await refresh(); } catch (err) { toast("לא נמחק. נסו שוב."); break; } }
+      if (LIVE && !SANDBOX) write("untest", { p: d.p, date: d.date, subj: d.subj });
       else { const i = mine.findIndex(t => t.p === d.p && t.date === d.date && t.subj === d.subj); if (i >= 0) mine.splice(i, 1); save(); }
       show(view); toast("המבחן נמחק"); break;
     }
@@ -5427,13 +5596,10 @@ document.addEventListener("click", async e => {
       const q = QIDX[d.q], text = q ? q.q.slice(0, 300) : "";
       const gone = r => r.f && (act === "unflag" ? r.p === d.p && r.d === d.d && r.q === d.q
         : profile(r.p) && profile(d.p) && scopeOf(profile(r.p)) === scopeOf(profile(d.p)) && r.pool === d.pool && (topic ? (QIDX[r.q] ? QIDX[r.q].topic : r.t) === d.t : r.q === d.q));
-      if (LIVE) {
-        try {
-          if (act === "unflag") await api("unflag", { pin: parentPin, p: d.p, d: d.d, q: d.q });
-          else if (act === "block") await api("block", Object.assign({ pin: parentPin, p: d.p, pool: d.pool, t: d.t, text, mark: d.q }, topic ? {} : { q: d.q }));
-          else await api("unblock", { pin: parentPin, s: d.s, pool: d.pool, t: d.t, q: d.q || "" });
-          await refresh();
-        } catch (err) { toast("לא נשמר. נסה שוב."); break; }
+      if (LIVE) {   // made here at once and sent after (write): it used to wait for two answers of the Sheet's
+        if (act === "unflag") write("unflag", { p: d.p, d: d.d, q: d.q }, true);
+        else if (act === "block") write("block", Object.assign({ p: d.p, pool: d.pool, t: d.t, text, mark: d.q }, topic ? {} : { q: d.q }), true);
+        else write("unblock", { s: d.s, pool: d.pool, t: d.t, q: d.q || "" }, true);
       } else {
         let list = (FAM.settings.blocked || []).slice();
         if (act === "block") list.push(Object.assign({ s: scopeOf(profile(d.p)), pool: d.pool, t: d.t, d: TODAY, by: d.p, text }, topic ? {} : { q: d.q }));
@@ -5464,8 +5630,13 @@ document.addEventListener("click", async e => {
       let photo = "";
       if (file) { try { photo = await fitPage(file); } catch (err) { toast("לא הצלחתי לקרוא את התמונה"); if (go) { go.disabled = false; go.textContent = "שמירה"; } break; } }
       if (LIVE && !SANDBOX) {
-        try { await api("grade", Object.assign({ p: d.p, date: d.date, subj: d.subj, grade: g }, photo ? { data: photo } : {}, dad && canProve() ? { pin: parentPin } : {}), 90000); await refresh(); }
-        catch (err) { toast("לא נשמר. נסו שוב."); if (go) { go.disabled = false; go.textContent = "שמירה"; } break; }
+        const body = { p: d.p, date: d.date, subj: d.subj, grade: g }, his = dad && canProve();
+        if (!photo) write("grade", body, his);
+        else {
+          try { await sendNow("grade", Object.assign({ data: photo }, body, his ? { pin: parentPin } : {}), F => mirror({ a: "grade", b: body, pin: his, at: Date.now() }, F), go, 90000);
+            [FAM.exams || [], FAM.tests || []].forEach(list => list.forEach(x => { if (x.p === d.p && x.date === d.date && x.subj === d.subj && !x.f) x.f = "local"; })); }   // its photo is in his Drive now; its id comes with the next reading
+          catch (err) { toast("לא נשמר. נסו שוב."); if (go) { go.disabled = false; go.textContent = "שמירה"; } break; }
+        }
       } else {
         const x = (SANDBOX ? L.sand.tests : L.tests).find(z => z.p === d.p && z.date === d.date && z.subj === d.subj);
         if (x) { if (g === "") { delete x.grade; x.f = ""; x.yes = ""; } else { x.grade = g; if (photo) x.f = "local"; x.yes = dad ? "yes" : ""; } }
@@ -5484,7 +5655,7 @@ document.addEventListener("click", async e => {
     }
     case "gradeOk": {
       const d = b.dataset, yes = !!d.yes, inNews = !!NEWS && !!b.closest(".news");
-      if (LIVE) { try { await api("gradeok", { pin: parentPin, p: d.p, date: d.date, subj: d.subj, yes }); await refresh(); } catch (err) { toast("לא נשמר. נסה שוב."); break; } }
+      if (LIVE) write("gradeok", { p: d.p, date: d.date, subj: d.subj, yes }, true);   // at once; the token for a third exam follows when the Sheet has granted it (pushPend)
       else { const x = L.tests.find(z => z.p === d.p && z.date === d.date && z.subj === d.subj); if (x) x.yes = yes ? "yes" : "no"; save(); demoExamTokens(d.p); }
       toast(yes ? "אושר: המבחן נספר" : "לא אושר");
       if (inNews) { renderNews(); if (NEWS) { STALE = true; break; } }
@@ -5500,7 +5671,7 @@ document.addEventListener("click", async e => {
       const also = $$("#tmates [aria-pressed=true]").map(x => profile(x.dataset.id)).filter(q => q && subjectsOf(q).includes(t.subj) && !tests().some(z => z.p === q.id && z.date === date && z.subj === t.subj));
       const all = [t].concat(also.map(q => Object.assign({}, t, { p: q.id })));
       if (SANDBOX) { L.sand.tests.push(t); save(); }
-      else if (LIVE) { try { for (const x of all) await api("test", x); await refresh(); } catch (err) { toast("לא נשמר. נסו שוב."); break; } }
+      else if (LIVE) all.forEach(x => write("test", x));
       else { L.tests.push(...all); save(); }
       if (view === "parent") dadSaw(newsItems().filter(x => x.k.startsWith(`test|${date}|${t.subj}|`)).map(x => x.k));
       const girl = view === "parent" ? null : me();
@@ -5543,7 +5714,8 @@ document.addEventListener("change", e => {
   }
 });
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
-window.addEventListener("online", () => { if (LIVE) flush(); });
+window.addEventListener("online", () => { if (LIVE) flush().then(() => { if (pendWaiting()) pushPend(); }); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE && BOOTED && pendWaiting()) pushPend(); });
 // (her creature's screen is no round: left open on its tab overnight, the app must still start the new day)
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ymd(new Date()) !== TODAY && !$(".quiz:not(.petscr)", layer)) location.reload(); });
 
@@ -5583,7 +5755,7 @@ async function sync() {
   const was = JSON.stringify(FAM);
   let ok = true, ms = 0, banks = false;
   const b = freshBanks(allPools()).then(ch => { banks = ch; }).catch(() => {});
-  try { await flush(); const t = performance.now(); await refresh(); ms = performance.now() - t; } catch (err) { ok = false; }
+  try { await flush(); await pushPend(true); const t = performance.now(); await refresh(); ms = performance.now() - t; } catch (err) { ok = false; }
   await b;
   if (ok) await loadBanks(allPools());   // a track the last copy did not have
   L.load = { at: TODAY, ok, ms: Math.round(ms), shown: Math.round(SHOWN - T0) }; save();
@@ -5625,7 +5797,9 @@ async function boot() {
     if (L.cache && Array.isArray(L.cache.profiles) && L.cache.profiles.length) {
       FAM = L.cache;
       await loadBanks(allPools(), true);
-      SYNC = "wait";
+      // A copy read from the Sheet today already holds every row before today, which is all the day's five read: the
+      // round can start at once (2026-12-07, on the waits). The first opening of a day still waits for the Sheet.
+      SYNC = L.cacheAt === TODAY && !L.outbox.length ? "ok" : "wait";
       firstScreen();
       // She is never left waiting on the Sheet: after SYNC_WAIT the round can start from the last copy, as it does
       // with no connection, and the answer is taken when it comes (a round in progress keeps its questions).
