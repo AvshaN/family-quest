@@ -1021,10 +1021,10 @@ details.how>summary{min-height:44px;display:flex;align-items:center;justify-cont
 /* the sisters' streak, heating week by week to its peak at twelve (2026-12-07): the flame's colour and size from its
    heat (sisFlame: --hc, --hk, --hs, --hg), embers from the sixth week, a blue-white core at the peak; the round of
    twelve as a track with the creatures' rewards at 4, 8 and 12 (sisTrack) */
-.hflame{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;flex:none;color:var(--hc);transform:scale(var(--hs));transform-origin:50% 90%}
+.hflame{position:relative;display:inline-grid;place-items:center;width:calc(26px * var(--hs));height:calc(26px * var(--hs));flex:none;color:var(--hc)}
 .hflame svg{grid-area:1/1;width:100%;height:100%;fill:currentColor;stroke:none}
 .hflame svg.i{color:var(--hk);transform:translateY(1px)}
-.hflame.on{filter:drop-shadow(0 0 calc(4px + 10px * var(--hg)) color-mix(in srgb,var(--hc) 75%,transparent))}
+.hflame.on{filter:drop-shadow(0 0 calc(4px + 10px * var(--hg)) var(--hc));filter:drop-shadow(0 0 calc(4px + 10px * var(--hg)) color-mix(in srgb,var(--hc) 75%,transparent))}
 .hflame.on svg.o{animation:flicker 1.6s ease-in-out infinite;transform-origin:50% 90%}
 .hflame.on svg.i{animation:flicker 1.1s ease-in-out infinite reverse;transform-origin:50% 90%}
 .hflame:not(.on){opacity:.45}
@@ -1032,7 +1032,7 @@ details.how>summary{min-height:44px;display:flex;align-items:center;justify-cont
 .hflame i{position:absolute;bottom:60%;left:50%;width:3px;height:3px;border-radius:50%;background:var(--hk);opacity:0;animation:ember 1.8s ease-out infinite}
 .hflame i:nth-of-type(2){animation-delay:.6s;margin-left:-6px}.hflame i:nth-of-type(3){animation-delay:1.2s;margin-left:5px}
 @keyframes ember{0%{opacity:0;transform:translate(0,0)}20%{opacity:.9}100%{opacity:0;transform:translate(3px,-18px)}}
-.hflame.sm{width:18px;height:18px;vertical-align:-3px;margin-inline-end:4px}
+.hflame.sm{width:calc(15px * var(--hs));height:calc(15px * var(--hs));vertical-align:-3px;margin-inline-end:4px}
 .sisheat .streak .n{color:var(--text)}
 .htrack{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:center}
 .htrack i{height:8px;border-radius:99px;background:rgba(255,255,255,.12);display:grid;place-items:center}

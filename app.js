@@ -537,14 +537,18 @@ function sisOf() {
   const pl = girls.map(p => playedDays(p.id)), cur = weekStart(TODAY), sv = LIVE && FAM.sis, paused = new Set(pauseWeeks());
   const inWeek = (i, w) => { let n = 0; for (let d = 0; d < 7; d++) if (pl[i].has(addDays(w, d))) n++; return n; };
   // the weeks before this one, from the rows this phone holds: and the week the run began (since), which the
-  // streak's rewards are keyed by; the Sheet's count (api 13 sends since too) stands where it has one
+  // streak's rewards are keyed by. The Sheet's count stands where it has one (it sees every row, the phone two
+  // months): it counts the weeks before the week of its own day, so a copy taken last week is carried on here
+  // over the weeks since (a new week's first opening, before the Sheet answers); api 13 sends since, an older
+  // script leaves it to the count (no week is paused there)
   let full = 0, streak = 0, since = "";
   const first = LIVE ? PATH.start : weekStart(pl.flatMap(x => [...x]).sort()[0] || TODAY);
-  for (let w = first; w < cur; w = addDays(w, 7)) { if (girls.every((_, i) => inWeek(i, w) >= POINTS.weekDays)) { full++; if (!streak++) since = w; } else if (!paused.has(w)) { streak = 0; since = ""; } }
+  const week = w => { if (girls.every((_, i) => inWeek(i, w) >= POINTS.weekDays)) { full++; if (!streak++) since = w; } else if (!paused.has(w)) { streak = 0; since = ""; } };
   if (sv) {
-    const was = streak; full = +sv.full || 0; streak = +sv.streak || 0;
-    since = !streak ? "" : sv.since || (was === streak && since) || addDays(cur, -7 * streak);
-  }
+    const fw = weekStart(FAM.today || L.cacheAt || TODAY), from = fw < cur ? fw : cur;
+    full = +sv.full || 0; streak = +sv.streak || 0; since = !streak ? "" : sv.since || addDays(from, -7 * streak);
+    for (let w = from; w < cur; w = addDays(w, 7)) week(w);
+  } else for (let w = first; w < cur; w = addDays(w, 7)) week(w);
   const now = girls.map((p, i) => ({ p, n: cur >= PATH.start || !LIVE ? inWeek(i, cur) : 0 })), done = now.every(x => x.n >= POINTS.weekDays);
   const before = streak;   // the streak as last week ended
   if (done) { full++; if (!streak++) since = cur; }
@@ -580,7 +584,7 @@ function sisCard(bare) {   // bare: under a title of its own (Dad's month tab), 
       <span class="streak" style="gap:8px">${sisFlame(x.streak)}<b class="n num">${x.streak}</b><span class="small muted">${x.streak === 1 ? "שבוע של שלושתכן" : "שבועות של שלושתכן ברצף"}</span></span>${x.paused ? `<span class="chip pchip">${ICON.pause}שבוע הפסקה</span>` : ""}</div>
     ${sisTrack(x.streak)}${sisNextLine(x)}
     ${x.now.map(g => { const a = AURAS[auraOf(g.p)]; return `<div class="sisrow" style="--a1:${a.c[0]};--a2:${a.c[1]}">${avatar(g.p, "sm")}<b>${esc(g.p.name)}</b>${sisDots(g.n)}<span class="small ${g.n >= 5 ? "good-t" : "muted"} num" dir="ltr">${Math.min(g.n, 5)}/5</span></div>`; }).join("")}
-    <p class="small muted">${x.done ? "השבוע הזה כבר של שלושתכן." : x.paused ? "אבא עצר את השבוע הזה: הוא לא שובר את הרצף, ואם שלושתכן משלימות אותו הוא עוד נספר." : `שבוע שבו כל אחת משחקת חמישה ימים מוסיף לרצף, ושבוע שלא נשלם מחזיר אותו לאפס. ${left.length === 1 ? `חסרים רק הימים של ${esc(left[0].p.name)}.` : "אף אחת לא יכולה לבד."}`}</p></section>`;
+    <p class="small muted">${x.done ? "השבוע הזה כבר של שלושתכן." : x.paused ? "אבא עצר את השבוע הזה: הוא לא שובר את הרצף, ואם שלושתכן משלימות אותו הוא עוד נספר." : `שבוע שבו כל אחת משחקת חמישה ימים מוסיף לרצף, ושבוע שלא הושלם מחזיר אותו לאפס. ${left.length === 1 ? `חסרים רק הימים של ${esc(left[0].p.name)}.` : "אף אחת לא יכולה לבד."}`}</p></section>`;
 }
 /* What the streak's next rung gives, when its tier has things to choose (the 8th and the 12th wait for theirs). */
 function sisNextLine(x) {
@@ -1279,7 +1283,8 @@ function takeState(s, asked) {
   L.sent = (L.sent || []).filter(b => b.at > asked);
   FAM = { profiles: s.profiles || [], settings: s.settings || {}, tokens: s.tokens || {}, rows: s.rows || [], tests: s.tests || [],
           lifetime: s.lifetime || null, tokenLog: s.tokenLog || [], api: s.api | 0, path: s.path || null, know: s.know || null,
-          exams: s.exams || null, trend: s.trend || null, sis: s.sis || null, pages: s.pages || [], pagesUrl: s.pagesUrl || "", examTok: s.examTok || null };
+          exams: s.exams || null, trend: s.trend || null, sis: s.sis || null, pages: s.pages || [], pagesUrl: s.pagesUrl || "", examTok: s.examTok || null,
+          today: s.today || "" };
   L.pend = (L.pend || []).filter(w => !w.done || w.done > asked);
   L.pend.forEach(w => mirror(w, FAM));
   L.cache = FAM; L.cacheAt = ymd(new Date()); save();
@@ -2354,11 +2359,12 @@ function fireReached() {
   return out;
 }
 /* The streak's next rung whose tier has things, for the wardrobe's list: how far the streak is toward it. */
-function fireNext() {
+function fireNext(pet) {
   const s = FAM && FAM.profiles.length > 1 && !SANDBOX ? sisOf() : null;
-  if (!s) return [];
+  if (!s || !pet) return [];
+  const free = t => petItems().some(k => PET_WEAR[k].fire && PET_WEAR[k].tier === t && !(pet.o || {})[k]);   // a rung with nothing left for her is no goal
   for (let n = (Math.floor(s.streak / SIS.rung) + 1) * SIS.rung, i = 0; i < 3; n += SIS.rung, i++)
-    if (fireTierHas(FIRE_TIER(n))) return [{ k: "fire-next", fire: n, tier: FIRE_TIER(n), how: `${n} שבועות ברצף של כל האחיות`, of: () => [s.streak, n] }];
+    if (free(FIRE_TIER(n))) return [{ k: "fire-next", fire: n, tier: FIRE_TIER(n), how: `${n} שבועות ברצף של כל האחיות`, of: () => [s.streak, n] }];
   return [];
 }
 const petFire = pet => [...new Set(Object.keys((pet && pet.m) || {}).filter(k => /^fire/.test(k)).concat(pet ? fireReached() : []))].map(fireMile).filter(Boolean);
@@ -2366,8 +2372,9 @@ const petFire = pet => [...new Set(Object.keys((pet && pet.m) || {}).filter(k =>
  * A world's milestone is there once worlds are, and one for sharing where she can share. */
 const petMiles = pet => PET_MILES.filter(m => (!m.sis || (!!FAM && FAM.profiles.length > 1 && (m.sis !== "shared" || petShared()))) && (!m.bg || worldKeys().length > 0) && (!m.page || canPage())).concat(petFire(pet));
 /* the choices that wait: milestones reached whose thing, or world, she has not yet chosen (while one is left to choose) */
-const petPending = pet => { const things = petItems().some(k => !(pet.o || {})[k]), worlds = worldKeys().some(k => !(pet.bo || {})[k]);
-  return petMiles(pet).filter(m => (pet.m || {})[m.k] && !(pet.pm || {})[m.k] && (m.bg ? worlds : things)); };
+const petPending = pet => { const left = fire => petItems().some(k => !(pet.o || {})[k] && !!PET_WEAR[k].fire === fire), worlds = worldKeys().some(k => !(pet.bo || {})[k]);
+  const things = left(false), fires = left(true);   // a rung of the streak gives only its own things, every other milestone only the rest
+  return petMiles(pet).filter(m => (pet.m || {})[m.k] && !(pet.pm || {})[m.k] && (m.bg ? worlds : m.fire ? fires : things)); };
 /* What a milestone offers her: up to three things (or worlds) of its tier that she does not have (of any tier, if that
  * tier is all hers), in an order drawn once for the girl and the milestone, so it is the same each time she looks. */
 function petOptions(pet, pid, mile) {
@@ -3276,7 +3283,7 @@ function renderWardrobe() {
     <div class="row"><button type="button" class="round" data-act="petBack" aria-label="חזרה">${ICON.back}</button><b class="petname">הארון של ${esc(pet.n)}</b><span class="small muted num" dir="ltr">${own.length}/${items.length}</span></div>
     <div class="petstage pick" id="petstage" style="--grow:${petGrowCss(tally.lv)};--rise:${petRise(pet.k, worn, tally.lv)}"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
     ${own.length ? `<div class="petwear">${own.map(tile).join("")}</div>` : `<p class="small muted" style="text-align:center">עוד אין כאן פריטים. כל יעד שמגיעים אליו נותן בחירה.</p>`}
-    <section class="glass pad"><div class="row"><span class="eyebrow">Choices</span><span class="small muted">כל יעד: פריט או עולם, לבחירתך</span></div>${petMiles(pet).concat(fireNext()).map(mile).join("")}</section>
+    <section class="glass pad"><div class="row"><span class="eyebrow">Choices</span><span class="small muted">כל יעד: פריט או עולם, לבחירתך</span></div>${petMiles(pet).concat(fireNext(pet)).map(mile).join("")}</section>
     ${rest.length ? `<section class="glass pad stack"><span class="eyebrow">Still to choose from</span><div class="petwear">${rest.map(tile).join("")}</div></section>` : ""}
     <p class="small muted" style="text-align:center">כל פריט מגיע מלמידה או מטיפול. שום דבר לא נקנה, ושום דבר לא נלקח בחזרה.</p></div></div>`;
   const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
@@ -5709,9 +5716,9 @@ document.addEventListener("click", async e => {
       break;
     }
     case "pickPause": {
-      const w = b.dataset.w, list = new Set(pauseWeeks().filter(x => x >= addDays(weekStart(TODAY), -7 * 26)));
+      const w = b.dataset.w, list = new Set(pauseWeeks());
       if (list.has(w)) list.delete(w); else list.add(w);
-      const pause = [...list].sort();
+      const pause = [...list].sort().slice(-30);   // the script keeps 30 at most
       if (LIVE) write("settings", { pause }, true);
       else { L.demoSettings = Object.assign(L.demoSettings || {}, { pause }); Object.assign(FAM.settings, L.demoSettings); save(); }
       show("parent");
