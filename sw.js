@@ -1,7 +1,7 @@
 /* Keeps the app and its question banks on the phone, so it opens at once and works on a bus with no signal.
  * The Sheet (script.google.com) is never cached: answers wait in the app's outbox until there is a connection.
  * Bump VERSION when the app's files change, so phones take the new copy. */
-const VERSION = "fq-51";
+const VERSION = "fq-52";
 const ART = "fq-art", NOTES = "fq-notes";
 const KEEP = ["fq-banks", ART, NOTES];   // the page's own copies of the question banks (app.js, BANK_KEPT), the art and this file's own notes outlive a version
 /* Pictures drawn again under their old names. The art is kept for good by its name, so a picture drawn again would

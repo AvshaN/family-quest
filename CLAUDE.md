@@ -71,7 +71,9 @@ tests with the girls and gives feedback; Claude writes the code.
   lesson is no points from December; 11 the same day: the family goal's
   number saved from his Settings; 12 since 2026-12-07: a revenge round is
   no points from December, a write answers with the state when asked
-  (`back: "state"`), an exam entered twice is kept once):
+  (`back: "state"`), an exam entered twice is kept once; 13 the same day:
+  a week of pause for the sisters' streak, and the week the streak began,
+  `sis.since`):
   the app is live
   the minute it is pushed, the script only when Avsha pastes it, so anything
   the old script would get wrong (practice rows, deleting an exam) is shown
@@ -271,6 +273,22 @@ tests with the girls and gives feedback; Claude writes the code.
   fourth full week, in a row or not, is a token (`pathTokens_`, reason
   "weeks N", an email to Dad), so a girl behind on the board has one to play
   for. A token is 100 ₪ of Avsha's money: he chose this.
+  **Its popup** (`weeksDue`, `weeksCheck`, `renderWeeks`, `weeksToken`,
+  `weeksMade`; Avsha, 2026-12-07: "do we have a popup planned for the
+  personal full weeks reward awarding the token? as we've done with the
+  winner of the month", and yes to its being seen by all of us and shared
+  when two or three earn it the same week): each sister and Dad see it
+  once (`L.seenWeeks`, by viewer), for a "weeks N" token of the last two
+  weeks, one popup for each week with every girl who earned one in it:
+  her photo in a gold wreath, her four weeks as five days each (the last
+  gold), and she herself taps "+1 token" for the coin (`claimTok`; her
+  `tokenCheck` ceremony is left to it). A girl already shown is drawn dim
+  (`.was`) beside a sister who is news. Her own comes as she leaves the
+  day's result (`weeksMade` notes it on her phone before the Sheet
+  answers). It comes after the exam token in the chain (`POPS`). Dad's
+  Settings preview it for one, two or three (`weeksPreview`). Scratch
+  `t_streak.js weeks` (`streak.sh`) plays two girls finishing their
+  fourth week and every phone opening after, on both scripts.
 - **The map** (`knowOf`, `knowMap`, the `know` tab): a topic is known after
   right answers on three different days (`KNOW`). **Practice**
   (`practiceSet`): after the five, two optional rounds a day, mostly what she
@@ -315,7 +333,25 @@ tests with the girls and gives feedback; Claude writes the code.
   right after what she missed. The first can fade about 2026-12-09.
 - **The sisters' streak** (`sisOf`, `sisCard`; `sisters_` in Code.gs): weeks
   in which every sister had a full week, in a row. Weeks and not days, so a
-  rest day breaks nothing. **Against yourself** (`versusSelf`, `selfCard`):
+  rest day breaks nothing; a week not filled sets it back to zero.
+  **Its flame** (Avsha, 2026-12-07: "each consecutive week the counter is
+  flaming hotter and hotter (peaks at week 12)"; and on what then, "count
+  on"): `sisFlame` heats a step a week, from a deep ember to white-hot and
+  a blue-white core at twelve (`SIS.peak`, `HEAT`), and stays there; the
+  number counts on. `sisTrack` shows the round of twelve (`sisLap`: the
+  16th week is the second round's 4th) with the creatures' rewards at 4, 8
+  and 12 (`SIS.rung`), lit once passed, the next breathing; `sisNextLine`
+  says what the next rung gives when its tier has things.
+  **A week of pause** (`pauseCard` in his Settings, `pause_` and the setting
+  `pause`, a JSON list of Sundays; api 13): a trip, an exam week. A paused
+  week cannot break the streak; if all three still play five days in it, it
+  counts as any other (he was told so). Her own full weeks and their token
+  know nothing of it. He taps this week, next week or the week after; with
+  an older script the card says it needs the new one. `sisters_` returns
+  `since`, the week the run began, which the rewards are keyed by (the
+  phones work it out from their rows with an older script).
+  **Its rewards for the creatures**: see "The sisters' streak, for the
+  creatures" under the creature. **Against yourself** (`versusSelf`, `selfCard`):
   her points this week so far against the same weekday last week. Both are
   on the board, and one line of each under her week on the home screen.
 - **Good luck** (`luckCheck`, `renderLuck`, `liveLuck`; Avsha, 2026-11-26):
@@ -939,6 +975,13 @@ tests with the girls and gives feedback; Claude writes the code.
 
 ## Asked, waiting on Avsha (2026-11-26)
 
+- **The script of api 13 waits for his paste** (2026-12-07): the week of
+  pause and `since`. Until then his pause card says it needs the new
+  script, the streak counts as before, and the rest of the build (the
+  four weeks' popup, the flame, the fourth week's choice) works with api 12.
+  **Ask** what he thought of the fire things (sent as pictures before they
+  went out), and what the eighth and twelfth weeks should be.
+
 - **The script of api 12 is in the Sheet** (2026-12-07, an hour after
   fq-51: "I updated the script, it says מעודכן"). December is counted with
   no points for a revenge round on the phones and at the month's close
@@ -1283,9 +1326,14 @@ in the future)". So far 231 credits are spent (4,269 of 4,500 left).
   polished gold and dark smoked glass", neutral light, so it suits whichever
   colours she picked. `python3 tools/art.py cut DIR` cuts the flat ones (a
   solid object by clearing what the black reaches from the frame's edge, a
-  thin one by brightness as opacity). The GLBs (16 to 58 MB) and Meshy's
-  PNGs are not in the repo; they can be downloaded again from his account
-  at no cost. Tasks: images coin 01a2193b-d57b-77ea-8076-ac649483b9d9,
+  thin one by brightness as opacity). **Every model is kept on the branch
+  `models`** (its README lists each with its task ids; not merged into
+  main, as the sounds' WAVs are on `sounds`). That is since 2026-12-07,
+  when the creatures' rigged and animated models were found gone: tasks
+  made through the API from a cloud session never show in his Meshy
+  website, and the API answers "not found" for the old ones. The older
+  pieces' GLBs below were never kept; the art drawn from them is all there
+  is. Tasks: images coin 01a2193b-d57b-77ea-8076-ac649483b9d9,
   wreath 01a2193b-d9bc-7556-8f6f-5a6df5a0a8da, crown
   01a2193b-de30-73fa-ba25-1835f06a00af, emblems
   01a2193b-e2ab-7219-9660-9b9f8bb63ba2, card
@@ -1540,6 +1588,7 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   Outfits, seeing each other's creatures, a second creature with a house
   (this can wait as a 2nd creature should be granted after a certain high
   threshold/s), and your own view of them"). Fifteen things in five places
+  (eighteen since 2026-12-07: the sisters' streak's three, below)
   (`PET_WEAR`, `PET_SLOTS`: head, face, neck, back, and since 2026-12-01
   its hand; one to a place), each earned and never bought: eleven at
   first, then a wand in three looks and a space helmet (below).
@@ -1950,6 +1999,48 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   lines); a line of the creatures in the evening email. **Never seen on a
   real phone**: how the layered creature runs on the old Xiaomi (up to
   five pictures drawn a frame while it moves).
+
+## The sisters' streak, for the creatures (built 2026-12-07)
+
+Avsha: "the sisters' streak should have rewards tied to their creatures,
+maybe special accessories granted only through it", the fourth week "a
+choice from modest 2-3 options", the eighth "a choice from 'higher tier'
+4-5 options", the twelfth "a 2nd creature, a 'place it yourself' house,
+vehicles"; then "go ahead" on modest things marked with a flame for the
+fourth, and the eighth and twelfth to be designed after.
+
+- **The fourth week** offers three things of `tier: 3` with `fire: 1` in
+  `PET_WEAR`: a black cap with a flame (`firecap`), flame sunglasses
+  (`fireshades`), a hand torch (`torch`). Only the streak gives them
+  (`petOptions` keeps `fire` things to its rungs and every other milestone
+  off them). A rung is a milestone made on the fly (`fireMile`), keyed by
+  its week count and the week the run began, `fire4@2026-11-15`, so a new
+  run after a break earns its rungs again; `fireReached` lists the rungs
+  passed, `petFire` adds them to `petMiles(pet)`, and the choice waits
+  like any other (`petPending`). Each rung's tier is `FIRE_TIER`: 4, 8 and
+  12 are tiers 3, 4 and 5, and the 16th week is a 4th again; a rung whose
+  tier has no things yet is not offered (`fireTierHas`), so today only the
+  4th, 16th, 28th ... are. The wardrobe marks them with a flame
+  (`.pwfire`), says "only from the streak" when one not hers is tapped, and
+  lists the next rung (`fireNext`). Worn, a fire thing's layer flickers in
+  the engine (drawn a second time with "lighter", by `fl`).
+- **How they were drawn** (`tools/spin/follow.py`): the creatures' models
+  are gone (above, "The app's art"), so each new thing follows one they
+  already wear, frame by frame in the app's sheets: the cap the wool hat,
+  the sunglasses the glasses, the torch the yellow wand. Its picture at
+  rest is placed by hand (`FOLLOW`), each frame's fit of the old thing
+  (OpenCV, similarity and ECC, best overlap) moves it, what hides the old
+  thing hides it, and a view of its model at the motion's angle is used
+  (the walk from three quarters). Looked at on all six creatures in eight
+  moments, lying in bed and mid-flip too; a flip seen from behind is its
+  weakest. 198 sheets, about 10 MB (`art/` 57.5 MB).
+- **Meshy**: 117 credits (three pictures 27, three models 90). The models
+  and their pictures are on `models` (`models/streak/`).
+- **Weeks 8 and 12 are still to design** with him: the eighth "higher
+  tier", 4-5 options (offered: things that move or glow, a vehicle), the
+  twelfth a second creature (a house later, about May).
+- Scratch `t_streak.js fire` plays the fourth week's choice on both
+  scripts: offered, tried on, taken, worn, in the Sheet's copy.
 
 ## Reminders (looked into 2026-11-14, not built)
 

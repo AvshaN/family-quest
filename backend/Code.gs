@@ -58,7 +58,7 @@ var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson:
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 12;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once
+var API = 13;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`)
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -187,7 +187,7 @@ function state_() {
       goal: Number(setting_("goal")) || 250, goalReward: setting_("goal_reward"), prize5: setting_("prize_5"),
       prize10: setting_("prize_10"), tokenValue: Number(setting_("token_value")) || 100,
       improvedReward: setting_("improved_reward"), digestHour: Number(setting_("digest_hour")) || 21, bonus: bonus_(),
-      blocked: blocked_()
+      blocked: blocked_(), pause: pause_()
     },
     tokens: tokens_(),
     lifetime: lifetimeAll_(),
@@ -462,7 +462,9 @@ function trend_() {
   return out;
 }
 /* The sisters' streak (sisOf in app.js): the weeks before this one in which every girl had a full week, in all and
- * in a row. The phones add the week still running. */
+ * in a row, and the week the run began (`since`, which the creatures' rewards of the streak are keyed by). A week the
+ * parent paused (pause_) cannot break it: if every girl still had a full week it counts, and if not it is passed
+ * over (api 13; Avsha, 2026-12-07). The phones add the week still running. */
 function sisters_(today) {
   var rows = answers_(), profs = profiles_(), played = {};
   profs.forEach(function (p) {
@@ -471,12 +473,13 @@ function sisters_(today) {
     Object.keys(n).forEach(function (d) { if (n[d] >= 5) played[p.id][d] = true; });
   });
   var cur = addDays_(today, -new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8))).getDay());
-  var full = 0, streak = 0;
+  var full = 0, streak = 0, since = "", paused = {};
+  pause_().forEach(function (w) { paused[w] = true; });
   for (var w = PATH.start; w < cur; w = addDays_(w, 7)) {
     var all = profs.length > 0 && profs.every(function (p) { var k = 0; for (var i = 0; i < 7; i++) if (played[p.id][addDays_(w, i)]) k++; return k >= WEEK_DAYS; });
-    if (all) { full++; streak++; } else streak = 0;
+    if (all) { full++; if (!streak++) since = w; } else if (!paused[w]) { streak = 0; since = ""; }
   }
-  return { full: full, streak: streak };
+  return { full: full, streak: streak, since: since };
 }
 
 /* ---------- a page from her notebook (Avsha, 2026-11-26) ----------
@@ -635,7 +638,22 @@ function saveSettings_(b) {
     setSetting_("bonus", String(b.bonus));
   }
   if (b.bonusNote !== undefined) setSetting_("bonus_note", String(b.bonusNote).slice(0, 160));
+  if (b.pause !== undefined) {   // the weeks of pause (api 13): a list of Sundays
+    var ws = Array.isArray(b.pause) ? b.pause.map(String) : [];
+    if (ws.length > 30 || !ws.every(function (w) { return /^\d{4}-\d{2}-\d{2}$/.test(w) && new Date(Number(w.slice(0, 4)), Number(w.slice(5, 7)) - 1, Number(w.slice(8))).getDay() === 0; })) throw new Error("bad pause");
+    setSetting_("pause", JSON.stringify(ws.filter(function (w, i) { return ws.indexOf(w) === i; }).sort()));
+  }
   return { ok: true };
+}
+
+/* ---------- a week of pause (pauseCard in app.js; Avsha, 2026-12-07) ----------
+ * Weeks the parent marks as a pause (a trip, an exam week, a holiday): the sisters' streak is not broken by them.
+ * If every girl still has a full week in one, it counts as any other. Kept as JSON text, a list of each week's
+ * Sunday, so that the Sheet does not read a date. Nothing else knows of it: her own full weeks and their tokens are
+ * as before. */
+function pause_() {
+  var v = []; try { v = JSON.parse(String(setting_("pause") || "[]")); } catch (e) { v = []; }
+  return Array.isArray(v) ? v.map(String).filter(function (w) { return /^\d{4}-\d{2}-\d{2}$/.test(w); }) : [];
 }
 
 /* ---------- the parent's gift at a month's end (bonusCard in app.js) ----------
