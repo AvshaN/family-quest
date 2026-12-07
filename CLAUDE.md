@@ -939,12 +939,16 @@ tests with the girls and gives feedback; Claude writes the code.
 
 ## Asked, waiting on Avsha (2026-11-26)
 
-- **The script of api 12 waits for his paste** (2026-12-07, fq-51): until
-  then December still pays a revenge round 5 on every phone, and his
-  Settings' script card says the script is behind. After it, the board
-  reads 180, 175, 140 for 1-6 December. **Ask**: whether it is pasted
-  (the card says מעודכן), whether he wants the girls told in his words,
-  and how the taps feel now on his phone.
+- **The script of api 12 is in the Sheet** (2026-12-07, an hour after
+  fq-51: "I updated the script, it says מעודכן"). December is counted with
+  no points for a revenge round on the phones and at the month's close
+  alike. On the rows of that evening (the art twin had played the 7th, 4 of
+  5): 200, 180, 140 (art twin on seven days, eldest on six, gymnast twin on
+  five); on the old count it would have been 230, 190, 165. The two older
+  December lines of app.js's `POINTS_BY` (for api 10 and before) are dead
+  now and can go with the next change to that file. **Ask**: whether he
+  wants the girls told in his words (the card on their board says it until
+  16 December), and how the taps feel now on his phone.
 
 - **The girls' tabs, the class tab, the creature's tab with its eight
   worlds, a mark's history, and the wand and the space helmet are live**
