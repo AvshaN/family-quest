@@ -3578,7 +3578,7 @@ function worldStart(root) {
   });
   worldMark($(".petscr", layer));
 }
-window.addEventListener("resize", () => { $$(".petscr .world", layer).forEach(worldPlace); });
+window.addEventListener("resize", () => { worldFit(); $$(".petscr .world", layer).forEach(worldPlace); });
 /* Puts another world behind the screen that is open: the new one fades in over the old, which then goes. */
 function worldSwap(key) {
   const scr = $(".petscr", layer), inn = scr && $(".quiz-in", scr), old = scr ? $$(".world", scr) : [];
@@ -3600,17 +3600,32 @@ function renderWorlds(mode, mileKey) {
   const cur = mode === "move" ? worldOf(pet) : "";
   const lead = mode === "first" ? `איפה ${esc(pet.n)} גר/ה? נוגעים בעולם כדי לראות אותו, ובוחרים אחד. עולמות נוספים מגיעים בבחירות הבאות.`
     : mode === "mile" ? `${mile.how}. ${opts.length > 1 ? "נוגעים בעולם כדי לראות אותו, ולוקחים אחד. האחרים יחזרו בבחירות הבאות." : "זה העולם שנשאר לבחירה הזאת."}`
-    : "נוגעים בעולם כדי לראות אותו. בין העולמות שלך אפשר לעבור מתי שרוצים; האחרים מגיעים בבחירות.";
+    : "";   // (moving between hers: the locks, the count at the top and the button say it, and the card's three lines were what pushed the second row under the button)
   layer.innerHTML = `<div class="quiz petscr worldscr" role="dialog" aria-modal="true" aria-label="העולם של ${esc(pet.n)}"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${worldHTML(cur)}
     <div class="row"><button type="button" class="round" data-act="petBack" aria-label="חזרה">${ICON.back}</button><b class="petname">${mode === "mile" ? `עולם חדש ל${esc(pet.n)}` : `העולם של ${esc(pet.n)}`}</b><span class="small muted num" dir="ltr">${mode === "move" ? `${worldKeys().filter(own).length}/${worldKeys().length}` : ""}</span></div>
     <div class="petstage pick" id="petstage" style="--grow:${petGrowCss(lv)};--rise:${petRise(pet.k, worn, lv)}"><div class="petfloor"></div><canvas class="petcv" aria-hidden="true"></canvas><canvas class="petfx" aria-hidden="true"></canvas></div>
-    <p class="small worldlead">${lead}</p>
+    ${lead ? `<p class="small worldlead">${lead}</p>` : ""}
     <div class="worldopts n${opts.length}">${opts.map(k => `<button type="button" class="worldopt ${mode === "move" && !own(k) ? "locked" : ""}" data-act="worldTry" data-k="${k}" aria-pressed="${k === cur}"><span class="worldthumb" style="background-image:url('${ART}world/${k}-s.webp')">${mode === "move" && !own(k) ? `<span class="pwlock" aria-hidden="true">${ICON.lock}</span>` : ""}</span><b>${PET_WORLDS[k].n}</b>${PET_WORLDS[k].tier > 1 && mode !== "move" ? `<span class="small muted">עולם מיוחד</span>` : ""}</button>`).join("")}</div>
-    <div class="petfoot"><button type="button" class="btn btn-primary wide" data-act="worldTake" disabled>${mode === "move" ? "כאן עכשיו" : "בוחרים עולם"}</button></div></div></div>`;
+    <div class="petfoot"><button type="button" class="btn btn-primary wide" data-act="worldTake" disabled>${mode === "move" ? `${cur ? PET_WORLDS[cur].n + ": " : ""}כאן עכשיו` : "בוחרים עולם"}</button></div></div></div>`;
+  worldFit();   // (before the engine: it takes its canvas's size as it starts)
   const stage = $("#petstage", layer), E = petEngine($(".petcv", layer), $(".petfx", layer), pet.k, worn);
   PETUI = { E, kind: pet.k, pid: p.id, mode: "worlds", use: mode, mile: mile ? mile.k : "", pick: cur, strokes: 0, pets: 0, at: null }; petTheme();
   petStroke(stage, E); worldStart(layer);
   if (opts.length === 1 && mode !== "move") worldTry(opts[0]);
+}
+/* The worlds' screen fits its first view. Avsha, 2026-12-08, with a picture of his phone: "the button is covering the
+ * whole bottom row ... I'd prefer the first screen you see when moving to this tab won't look like an oversight". The
+ * button is held at the screen's foot over whatever is too long for it, and on a phone 360 px wide and up to 760 high
+ * that was the second row of worlds (27 to 99 px of it). So the creature's stage gives way by what the screen is too
+ * long, down to WORLD_FIT.min: its size and the painting's place follow --pw. A screen too short even so scrolls as before. */
+const WORLD_FIT = { min: 150 };
+function worldFit() {
+  const inn = $(".worldscr .quiz-in", layer), st = inn && $("#petstage", inn);
+  if (!st) return;
+  if (view === "pet") document.body.classList.add("inworld");   // (the layer's observer says so a moment later, and the room left for the tab bar is part of what is measured: the first choice, opened with the tab, was measured without it)
+  st.style.setProperty("--pw", "");
+  const pw = parseFloat(getComputedStyle(st).getPropertyValue("--pw")) || 252, over = inn.scrollHeight - inn.clientHeight;
+  if (over > 0) st.style.setProperty("--pw", Math.max(WORLD_FIT.min, Math.round(pw - over)) + "px");
 }
 function worldTry(k) {
   const p = me(), pet = p && petOf(p.id), E = PETUI && PETUI.E, W = PET_WORLDS[k];

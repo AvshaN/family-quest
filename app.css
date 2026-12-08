@@ -971,8 +971,13 @@ body.inworld .tabs,.gl body.deep.inworld #tabs{z-index:45;visibility:visible}
 .worldlead{text-align:center;color:var(--text);background:rgba(13,13,22,.72);border-radius:14px;padding:9px 12px}
 
 .worldopts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.worldopt{flex:0 0 calc((100% - 24px) / 4);display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 5px 8px;border-radius:16px;border:1.5px solid var(--hair);background:rgba(16,16,26,.78);color:inherit;font-size:12.5px;text-align:center;min-width:0}
-.worldopts.n5 .worldopt,.worldopts.n3 .worldopt,.worldopts.n2 .worldopt,.worldopts.n1 .worldopt{flex-basis:calc((100% - 16px) / 3)}
+.worldopt{flex:0 0 calc((100% - 24px) / 4);display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 4px 7px;border-radius:16px;border:1.5px solid var(--hair);background:rgba(16,16,26,.78);color:inherit;font-size:12px;text-align:center;min-width:0}
+.worldopts.n5 .worldopt,.worldopts.n3 .worldopt,.worldopts.n2 .worldopt,.worldopts.n1 .worldopt{flex-basis:calc((100% - 16px) / 3);gap:5px;padding:5px 5px 8px;font-size:12.5px}
+/* the screen fits its first view (worldFit in app.js): the stage's height follows its --pw, four to a row are lower
+   tiles, and on a short phone the first choice's five stand in one row */
+.worldscr .petstage.pick{height:max(calc(var(--pw) - 8px),calc(var(--pw) / 272 * var(--rise,0) + 14px))}
+.worldopts:not(.n1):not(.n2):not(.n3):not(.n5) .worldthumb{padding-top:76%}
+@media (max-height:740px){.worldopts.n5{gap:6px}.worldopts.n5 .worldopt{flex-basis:calc((100% - 24px) / 5);gap:4px;padding:4px 3px 7px;font-size:11.5px;border-radius:14px}.worldopts.n5 .worldthumb{border-radius:10px}}
 .worldopt[aria-pressed="true"]{border-color:var(--a3);box-shadow:0 0 0 1px var(--a3),0 0 22px -6px var(--a1)}
 .worldthumb{position:relative;display:block;width:100%;height:0;padding-top:92%;border-radius:11px;background-size:cover;background-position:50% 30%}
 .worldopt.locked .worldthumb{filter:saturate(.4) brightness(.62)}

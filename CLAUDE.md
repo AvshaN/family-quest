@@ -1485,6 +1485,25 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   JSON, so the Sheet's copy carries them with no new script (`petCanon`
   and the merge in `petSync` know them), and a sister's visit and Dad's
   are in her world. Dad's test profile has "every world" among its tools.
+  **The worlds' screen fits its first view** (`worldFit`, `WORLD_FIT`; Avsha,
+  2026-12-08, with a picture of his phone: "the button is covering the
+  whole bottom row ... I'd prefer the first screen you see when moving to
+  this tab won't look like an oversight"). The foot button is held over
+  whatever is too long for the screen, and at 360 px wide and up to 760
+  high that was the second row of worlds, 27 to 99 px of it. Now, moving
+  between hers, there is no instruction card (the locks, the count at the
+  top and the button say it; the button names her world from the start),
+  four to a row are lower tiles, and the creature's stage gives way by
+  what the screen is still too long (its `--pw`, down to 150 px: its size
+  and the painting's place follow it), measured before the engine starts
+  and with the tab bar's room counted (`body.inworld` is set a moment
+  later by the layer's observer: the first choice, opened with the tab,
+  was measured without it). On a phone under 740 high the first choice's
+  five stand in one row. **A screen with a foot button is checked at
+  360 x 640 and 360 x 760 with everything it can hold**: the fault was
+  only on phones shorter than the ones the pictures were taken at.
+  Scratch `look_worlds.js` measures what the button covers in each use at
+  six sizes, `t_worlds.js` walks the three uses by taps at three.
   **Making one**: Meshy `text-to-image`, `nano-banana-pro`, `--aspect-ratio
   3:4`, 9 credits; `python3 tools/art.py world PICTURE KEY` cuts it to
   720 x 960 and a small one for the choice (30 to 60 KB a world);
