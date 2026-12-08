@@ -982,11 +982,14 @@ tests with the girls and gives feedback; Claude writes the code.
   **Ask** what he thought of the fire things (sent as pictures before they
   went out), and what the twelfth week should be.
 
-- **The eighth week's five things wait on the branch for his word**
-  (2026-12-08; `claude/tender-dijkstra-r7ulbm`, not on main). He was sent
-  pictures of each thing on a creature, the choice of five and the rides
-  in use. His "push to main" of that morning was for the streak build and
-  the worlds' screen, not for these. **Ask**: whether "מעטה אש" is the
+- **The eighth week's five things are live** (2026-12-08, fq-53, on his
+  "push to main" after pictures of each thing on a creature, the choice
+  of five and the rides in use; his "push to main" of that morning had
+  been for the streak build and the worlds' screen, and these waited on
+  the branch for a word of their own). They need no script. A girl meets
+  them when the sisters' streak reaches its eighth week, not before.
+  He answered none of the questions sent with the pictures: **ask**
+  whether "מעטה אש" is the
   right name for the fire aura (the halo is already "הילה"); whether the
   rides should have sounds of their own (a hover's hum, a scooter's roll:
   two for Suno; today a ride is silent but for a chime at each star
@@ -2079,7 +2082,8 @@ Avsha, of five ideas offered for the eighth week: "I like all of your
 suggestions for week 8 rewards, let's create all 5 (we promise more
 options)", and: "for the hoverboard and scooter, they need to be
 implemented in a way so the creature can interact with them, maybe not
-only for the walk". **Not on main yet**: see "Asked, waiting on Avsha".
+only for the walk". Live since the same day (fq-53): see "Asked, waiting
+on Avsha" for what he has still to answer.
 
 - **The five** (`tier: 4`, `fire: 1`, at the end of `PET_WEAR`; three new
   places in `PET_SLOTS`: `aura`, `trail`, `ride`): a mantle of fire
