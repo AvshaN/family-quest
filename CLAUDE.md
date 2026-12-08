@@ -998,9 +998,9 @@ tests with the girls and gives feedback; Claude writes the code.
   before its own). He was told. **Ask** what the girls made of the fire
   things when they came, and what the twelfth week should be.
 
-- **A new phone asked her to choose a creature again: mended on the
-  branch, waiting for his word** (2026-12-08, fq-54; found in that
-  review). `petSync` ran once an opening (`greet`), before anyone had said
+- **A new phone asked her to choose a creature again: mended and live**
+  (2026-12-08, fq-54, on his "push to main" the same evening; found in
+  that review). `petSync` ran once an opening (`greet`), before anyone had said
   who she is; so on a phone with nothing kept on it (a new phone, a
   browser's data cleared) her creature's tab showed the choice of six
   although hers was in the Sheet, until the app was next opened, and a
@@ -1012,9 +1012,9 @@ tests with the girls and gives feedback; Claude writes the code.
   dragon of level 3 on its beach, dressed, with nothing sent unless a
   milestone was newly reached; the same with the script before),
   `t_nopet.js PORT` (a girl with no creature is still offered the choice,
-  and it is kept and sent). **He may replace a twin's phone**: this must
-  be on main before he does. The same push carries the fire aura's new
-  name (below).
+  and it is kept and sent). **He may replace a twin's phone**: it was
+  mended before he did, and none of the girls had met it. The same push
+  carried the fire aura's new name (below).
 
 - **The eighth week's five things are live** (2026-12-08, fq-53, on his
   "push to main" after pictures of each thing on a creature, the choice
@@ -1023,7 +1023,7 @@ tests with the girls and gives feedback; Claude writes the code.
   the branch for a word of their own). They need no script. A girl meets
   them when the sisters' streak reaches its eighth week, not before.
   His answers the same afternoon: the fire aura is "הילת אש" ("הילת אש
-  is fine"; it was "מעטה אש", and is renamed on the branch with fq-54);
+  is fine"; it was "מעטה אש", renamed with fq-54);
   of which the girls would want first, "I'd say the vehicles but against
   these other options, it's hard to say. we can offer all 5 as choices",
   which is what the eighth week does; and yes to sounds for the rides:
