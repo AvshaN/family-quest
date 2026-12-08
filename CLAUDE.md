@@ -980,7 +980,17 @@ tests with the girls and gives feedback; Claude writes the code.
   script, the streak counts as before, and the rest of the build (the
   four weeks' popup, the flame, the fourth week's choice) works with api 12.
   **Ask** what he thought of the fire things (sent as pictures before they
-  went out), and what the eighth and twelfth weeks should be.
+  went out), and what the twelfth week should be.
+
+- **The eighth week's five things wait on the branch for his word**
+  (2026-12-08; `claude/tender-dijkstra-r7ulbm`, not on main). He was sent
+  pictures of each thing on a creature, the choice of five and the rides
+  in use. His "push to main" of that morning was for the streak build and
+  the worlds' screen, not for these. **Ask**: whether "מעטה אש" is the
+  right name for the fire aura (the halo is already "הילה"); whether the
+  rides should have sounds of their own (a hover's hum, a scooter's roll:
+  two for Suno; today a ride is silent but for a chime at each star
+  caught); which of the five the girls would want first.
 
 - **The script of api 12 is in the Sheet** (2026-12-07, an hour after
   fq-51: "I updated the script, it says מעודכן"). December is counted with
@@ -1607,9 +1617,11 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   Outfits, seeing each other's creatures, a second creature with a house
   (this can wait as a 2nd creature should be granted after a certain high
   threshold/s), and your own view of them"). Fifteen things in five places
-  (eighteen since 2026-12-07: the sisters' streak's three, below)
-  (`PET_WEAR`, `PET_SLOTS`: head, face, neck, back, and since 2026-12-01
-  its hand; one to a place), each earned and never bought: eleven at
+  (eighteen since 2026-12-07 and twenty-three since 2026-12-08: the
+  sisters' streak's three and then its five, below)
+  (`PET_WEAR`, `PET_SLOTS`: head, face, neck, back, since 2026-12-01
+  its hand, and since 2026-12-08 the fire round it, its tail and what it
+  rides; one to a place), each earned and never bought: eleven at
   first, then a wand in three looks and a space helmet (below).
   **A milestone gives a choice, not a named thing** (the same day, his
   words: "for the milestones rewards, let's allow them to choose an
@@ -2055,11 +2067,146 @@ fourth, and the eighth and twelfth to be designed after.
   weakest. 198 sheets, about 10 MB (`art/` 57.5 MB).
 - **Meshy**: 117 credits (three pictures 27, three models 90). The models
   and their pictures are on `models` (`models/streak/`).
-- **Weeks 8 and 12 are still to design** with him: the eighth "higher
-  tier", 4-5 options (offered: things that move or glow, a vehicle), the
-  twelfth a second creature (a house later, about May).
+- **Week 12 is still to design** with him: a second creature (a house
+  later, about May). Its tier (5) has no things, so the wardrobe's list
+  goes from the 8th week to the 16th.
 - Scratch `t_streak.js fire` plays the fourth week's choice on both
   scripts: offered, tried on, taken, worn, in the Sheet's copy.
+
+### The eighth week: five things, two of them to ride (built 2026-12-08)
+
+Avsha, of five ideas offered for the eighth week: "I like all of your
+suggestions for week 8 rewards, let's create all 5 (we promise more
+options)", and: "for the hoverboard and scooter, they need to be
+implemented in a way so the creature can interact with them, maybe not
+only for the walk". **Not on main yet**: see "Asked, waiting on Avsha".
+
+- **The five** (`tier: 4`, `fire: 1`, at the end of `PET_WEAR`; three new
+  places in `PET_SLOTS`: `aura`, `trail`, `ride`): a mantle of fire
+  (`fireaura`, "מעטה אש"), wings of fire (`firewings`, on its back, so in
+  place of the white wings), a comet's tail (`comet`), a hoverboard
+  (`hover`) and a scooter (`scooter`). The eighth week's choice offers all
+  five in one row (`petOptions`: five for a rung of tier 4 and up, three
+  otherwise; `.petwear.n5`), and its screen fits its first view at
+  360 x 640 as the worlds' screen does (`worldFit(".choosescr")`).
+- **`draw` on a thing of `PET_WEAR`** ("aura", "trail", "ride") says it is
+  not a layer of sheets: the app draws it. `petLayers(worn)` is the worn
+  things that are layers; everything that reads sheets or `PET_BOX` goes
+  through it. `tools/art.py check` leaves `draw` things out of the layers
+  it expects, and knows `art/ride/`.
+  - **The mantle of fire** (`aura` in `petEngine`): the creature's own
+    canvas, drawn small (a seventh), each two-pixel strip stretched up
+    from its feet by a flicker that runs across it, so its top is tongues
+    of flame; filled with a colour and laid **behind** what is on the
+    canvas (`destination-over`) in three coats, each wider (`AURA`),
+    fourteen times a second, with embers rising. It follows any pose and
+    anything worn, wings too, and costs no art. Asleep it burns low. A
+    first try, the whole shape scaled up three times, read as a blurred
+    outline; strips of thirteen read as stairs.
+  - **The comet's tail** (`trail`): a chain of fourteen points on a canvas
+    of its own under the creature (`.petfx.under`), each following the one
+    before with a lag, so it trails up and away at rest and streams behind
+    it when it moves; four ribbons, wide and faint to narrow and bright,
+    and small stars running down it. When the creature goes off one side
+    and comes in from the other the chain starts again (it had crossed the
+    whole screen). Asleep it has none.
+  - **What it rides** (`PET_RIDE`, `E.ride`, `.petride`): a picture or two
+    of `art/ride/` in two holders at the point it stands on, one behind
+    its canvas and one before it, moved by the stage's `--rx`, `--ry`,
+    `--rr` (a lean about the floor), `--rs` (the scooter's pictures turned
+    about their own middle) and `--rf` (the way it faces); the creature is
+    lifted by `--ride` and both bob by `--bob`. **The board** hovers and
+    the creature always stands on it (`stand`); the stage is made taller
+    for it (`petRise`). **The scooter** waits beside it, before it and to
+    its right; ridden, its rear part is behind the creature and its
+    column before it, and the creature takes frame 8 of its walk, which
+    is seen from three quarters as the scooter is. `E.ride`: `at(x, up,
+    turn, face)`, `home()`, `mount(v)`, `hop(on, done)`, `hit(x, y)`,
+    `away()`, `busy`, `lift`, `park`. A ride is put away while it sleeps
+    and in a care scene (but the one played on it), and the creature's
+    reflection in a mirror floor is off while it is on one.
+  - **In the small pictures** (`petPic`): the ride's pictures as more
+    backgrounds (the board under it, the scooter beside it), the tail as
+    a small drawing (`COMET_PIC`), the fire as a glow (`.petpic.afire`).
+- **How she plays with a ride** (his second sentence): **a tap on it is a
+  trick** (`rideTrick`, from `petStroke` when a touch has not moved): on
+  the board, in turn, a hop with the board turning over under it and a
+  jump, board and all, rocking over and back; on the scooter it hops on,
+  jumps with the scooter spun right round under it, and hops off.
+  **Its walk is a ride** (`rideWalk`, from `petAct("k")`): off the left of
+  the screen and in from the right, leaning the way it goes, sparks
+  behind. **Play has a third game** (`petRideGame`, a scene: `PET_SCENES.p`):
+  stars fall and it catches six of them; her finger steers it (it goes
+  to where she touches) and, left alone, it goes for the lowest star;
+  arrows to its two sides are the cue, and there are no words. It is the
+  first game played after she gets a ride (`L.rideGame`), then takes its
+  turn with the swing and the seesaw. **Putting one on shows it off**
+  (`petShowOff`): a ride by its trick, a tail by a dart to each side.
+  With reduced motion a ride is simply there: no trick, the plain walk.
+- **Faults found by looking, each worth knowing**: the scooter's spin was
+  first the holder's `rotate`, about the point on the floor, and it swung
+  down through the floor; then the picture's, whose middle as drawn is
+  its left edge (it is set back by half its width: `transform-origin: 0
+  50%`). It first hopped over to the parked scooter, and a creature of
+  level 7 then rode half off the side of a narrow screen: the scooter
+  rolls in under it, and the creature stays in the middle. The handlebar
+  lay across its mouth at 0.41 of the frame; at 0.37 (`SCOOT`) it is under
+  its chin. The small picture's fire used the class `aura`, which is the
+  page's own background (it vanished); the tail's inline SVG had double
+  quotes inside a style attribute (it vanished too). **A ride taken off
+  or changed in the middle of its trick** (a tap in the wardrobe while it
+  jumps) left a tween reading a ride that was gone, and an error inside a
+  tween stops the engine's frame loop for good: a ride's own functions
+  now go through the ride itself (`me`) and do nothing once it is `gone`,
+  and `dress()` takes its CSS properties off the stage and stands the
+  creature at rest if it was on it. **With reduced motion nothing is
+  drawn again when a scene ends**, so a ride put away for a bath stayed
+  away, the creature on the floor, until the next thing it did: with
+  reduced motion a ride is not put away for a scene (there the scene is
+  its plain motion, with no tub or swing round it); asleep it still is.
+- **Tools.** `tools/spin/rides.py MODELS` makes `art/ride/*.webp` from
+  the two models (`prop.js`, with new shots `fore` and `aft`: a model
+  parted across its own length at `cut`), turns Meshy's cream back to
+  fire (`fire()`), and **writes `PET_RIDE` in app.js: never by hand**;
+  `rides.py MODELS look OUT.jpg [kinds]` shows each creature on the board,
+  by the parked scooter and riding. The wings are `follow.py`'s key
+  `wings` (they follow the white wings): `behind` (the creature hides
+  them wherever the old wings do not show over it) and `flat` (a wide
+  flat thing half faded reads as a dark ghost of itself, so in each frame
+  it is fully there or gone, by how well the old wings were found, and it
+  fades over 14 px at the frame's edge, where it was cut flat).
+  `FOLLOW_HOLD=places.json ... draw` keeps a job's places aside and
+  `follow.py boxes - a.json b.json` merges them into `PET_BOX`, for two
+  jobs side by side. 66 sheets of wings and three ride pictures; `art/`
+  is 66.5 MB.
+- **Walks** (scratch): `w8/look_w8.js PREVIEW OUT tag:kind:items:action
+  [:WxH[:level]]` takes pictures at set times on the demo page (`rest`,
+  `trick`, `walk`, `game`, `gamehand`, `tap`, `actwalk`, `actplay`,
+  `sleep`, `bath`, `ward`, `wear`, `choose`, `tryall`; `-item` is hers and
+  not on; `REDUCED=1`; `#w=WORLD` in the address): every creature was
+  looked at on each ride, a level-7 one at 360 x 640, in a mirror world,
+  asleep, in the bath. `t_streak.js fire8` (in `streak.sh`) plays the
+  eighth week on both scripts at 360 x 640: the streak reaches 8, the five
+  are offered, each is tried on, the board is taken, a tap is a trick,
+  the walk and the play buttons ride, care is counted, the Sheet's copy
+  has it. `w8/t_off.js PREVIEW` takes a ride off, or changes it for the
+  other or for the tail, at four moments of a trick (ten cases): each
+  ends unlocked, at rest, with no ride's property left on the stage, the
+  engine still drawing, no error. `w8/t_plain.js PREVIEW` is what was
+  there before, on a creature with nothing the app draws, one in layers
+  only, and two with rides under reduced motion: a tap, a stroke, the
+  walk, play twice (the swing, then the seesaw), the bath, asleep and
+  awake, each ending free with its ride in place. **A walk waits for the creature to be free** before it acts
+  (`!E.lock && (!E.busy || E.soft) && !E.ride.busy`): the demo's sister
+  has sent a cookie, and for some seconds after its screen opens it eats.
+- **Meshy**: 117 credits (three pictures 27, three models 90; the mantle
+  and the tail none): 1,452 for the app in all by these notes' count. The
+  models are on `models` (`models/streak8/`, with their task ids).
+- **Never seen on a real phone**: the mantle's fourteen redraws a second
+  and the tail's canvas on the old Xiaomi; whether a tap on a small
+  scooter is easy to land (the touch has 8 px of grace round its
+  pictures); how the ride game feels under a finger (it was steered by a
+  mouse here). The rides have no sounds of their own.
 
 ## Reminders (looked into 2026-11-14, not built)
 

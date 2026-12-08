@@ -11,8 +11,11 @@
 // light (clip.html), whole and in two halves, so that the creature can be drawn between them and looks as if it is
 // inside. window.shot("full" | "back" | "front" | "above" | "below") returns a PNG: back and front are what lies
 // behind and before the plane z = split (a share of its depth from its middle, -0.5 to 0.5); above and below are the
-// parts over and under the height y = level (a share of its height), for a seesaw's plank and its base.
-// Options: size, yaw, tilt, fill, split, level, exposure.
+// parts over and under the height y = level (a share of its height), for a seesaw's plank and its base; fore and aft
+// are its own front and back ends, parted across its own length at `cut` (a share of that length from its middle,
+// toward its front, which at yaw 0 points to the left), whichever way it is turned: a scooter's column and front
+// wheel are before its rider and its deck behind, seen from any side.
+// Options: size, yaw, tilt, fill, split, level, cut, exposure.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -51,8 +54,15 @@ new GLTFLoader().load("/model.glb", g => {
   const split = num("split", 0) * size.z, level = num("level", 0.5) * size.y;
   const planes = { full: [], back: [new THREE.Plane(new THREE.Vector3(0, 0, -1), split)], front: [new THREE.Plane(new THREE.Vector3(0, 0, 1), -split)],
     above: [new THREE.Plane(new THREE.Vector3(0, 1, 0), -level)], below: [new THREE.Plane(new THREE.Vector3(0, -1, 0), level)] };
+  // its own length and middle, measured with the turn taken off, and its front's way once turned
+  const yaw = pivot.rotation.y; pivot.rotation.y = 0; pivot.updateMatrixWorld(true);
+  const own = new THREE.Box3().setFromObject(pivot), oc = own.getCenter(new THREE.Vector3()), len = own.max.x - own.min.x;
+  pivot.rotation.y = yaw; pivot.updateMatrixWorld(true);
+  const fwd = new THREE.Vector3(-1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw), mid = new THREE.Vector3(oc.x, 0, oc.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  const at = mid.clone().addScaledVector(fwd, num("cut", 0) * len);
+  planes.fore = [new THREE.Plane(fwd.clone(), -fwd.dot(at))]; planes.aft = [new THREE.Plane(fwd.clone().negate(), fwd.dot(at))];
   window.shot = mode => { renderer.clippingPlanes = planes[mode] || []; renderer.render(scene, camera); return renderer.domElement.toDataURL("image/png"); };
-  window.info = () => ({ size: [size.x, size.y, size.z], d, aim });
+  window.info = () => ({ size: [size.x, size.y, size.z], d, aim, len });
   window.ready = true;
 }, undefined, e => { window.failed = String(e && e.message || e); });
 </script>

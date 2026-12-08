@@ -141,7 +141,7 @@ def world(src, key):
 
 def check():
     js = open(os.path.join(ROOT, "app.js"), encoding="utf-8").read()
-    named = set(re.findall(r'["`/]((?:spin/|em/|prop/)?[a-z0-9-]+\.webp)', js))
+    named = set(re.findall(r'["`/]((?:spin/|em/|prop/|ride/)?[a-z0-9-]+\.webp)', js))
     m = re.search(r"const SUBJ = \{(.*?)\};", js, re.S)
     named |= {f"em/{k}.webp" for k in re.findall(r"(\w+):", m.group(1))}
     m = re.search(r"const SPIN = \{(.*?)\n\};", js, re.S)
@@ -158,7 +158,7 @@ def check():
     # what each creature wears: art/pet/<kind>/<item>/<motion>.webp, a layer for every motion but the two that only
     # close its eyes (they use the resting layer), frame for frame with the creature's sheet and a quarter larger
     m = re.search(r"const PET_WEAR = \{(.*?)\n\};", js, re.S)
-    wear = re.findall(r"^\s*(\w+):\s*\{ slot:", m.group(1), re.M) if m else []
+    wear = re.findall(r"^\s*(\w+):\s*\{ slot:(?![^\n]*draw:)", m.group(1), re.M) if m else []   # (a thing the app draws itself has no layers)
     layers = [c for c in clips if c not in ("blink", "smile")]
     # where each layer's sheet sits in the layer's frame: the table tools/spin/wear.py writes into app.js
     m = re.search(r"/\* PET_BOX:begin \*/\nconst PET_BOX = (\{.*?\});\n/\* PET_BOX:end \*/", js, re.S)

@@ -2,6 +2,8 @@
 
     python3 tools/spin/follow.py look  NEW VIEWS_DIR OUT.jpg [kind,kind] [motion,motion]
     python3 tools/spin/follow.py draw  NEW VIEWS_DIR [kind,kind|all]
+    FOLLOW_HOLD=places.json python3 tools/spin/follow.py draw ...   # the sheets now, PET_BOX left alone
+    python3 tools/spin/follow.py boxes - places.json                # ... and its places into app.js after
 
 Why: the creatures' own 3D models (Meshy's rigged and animated GLBs, from which wear.py draws a thing worn in every
 frame of every motion) were made through Meshy's API from cloud sessions, and are no longer to be had: the API answers
@@ -40,7 +42,11 @@ FOLLOW = {
     "cap":    dict(src="beanie", view=0, w=1.06, cx=0.5, by=1.02, key="firecap"),
     "shades": dict(src="glasses", view=0, w=1.32, cx=0.5, by=1.08, key="fireshades"),
     "torch":  dict(src="wandy", view=0, along=1.0, key="torch"),
+    # the streak's eighth week: wings of flame follow the wings. `behind`: worn on its back, so the creature hides it
+    # wherever the old wings do not show over it; `flat`: a wide flat thing, which a turn squashes (the fit may)
+    "wings":  dict(src="wings", view=0, w=1.3, cx=0.5, by=1.02, key="firewings", behind=True, flat=True),
 }
+FLAT = False   # set for the thing in hand: a flat thing's fit may squash it
 
 js = open(os.path.join(ROOT, "app.js"), encoding="utf-8").read()
 A, B = "/* PET_BOX:begin */\n", "/* PET_BOX:end */"
@@ -105,9 +111,10 @@ def iou(ref, cur, w):
 def sane(w):
     """A map that only moves, turns and grows the thing: no shear, no squash, no flip."""
     sv = np.linalg.svd(w[:, :2], compute_uv=False)
+    if FLAT: return np.linalg.det(w[:, :2]) > 0 and 0.22 < sv.min() and sv.max() < 1.7 and sv.max() / sv.min() < 4.5
     return np.linalg.det(w[:, :2]) > 0 and 0.55 < sv.min() and sv.max() < 1.7 and sv.max() / sv.min() < 1.35
 
-def fit(ref, cur, prev, prev_ang):
+def fit(ref, cur, prev, prev_ang, wide=False):
     """The best of: the move by the shapes' middles, axes and sizes (its turn the one nearest the last frame's), and
     OpenCV's refinement of it and of the last frame's map. Judged by how well rest, so moved, covers this frame."""
     r, c = shape(ref[..., 3]), shape(cur[..., 3])
@@ -117,6 +124,9 @@ def fit(ref, cur, prev, prev_ang):
         if min(r[3], c[3]) < 1.4: d = prev_ang   # all but round: its axis says nothing, keep the last turn
         else: d = min((d + k * np.pi for k in range(-3, 4)), key=lambda x: abs(x - prev_ang))
         cands.append(sim(c[0], d, c[2] / r[2], r[0]))
+        if FLAT and wide:   # a pose with no frame before it (lying in bed): the turn is not known, so each is tried, at two sizes
+            for q in range(12):
+                for g in (1.0, 0.8): cands.append(sim(c[0], q * np.pi / 6, g * c[2] / r[2], r[0]))
     cands.append(prev)
     for init in list(cands):
         for mode in (cv2.MOTION_AFFINE,):
@@ -158,30 +168,55 @@ def follow(kind, new, views, motion):
     """The new thing's frames in a motion: each frame of the old thing fitted to the old thing at rest, and the new one,
     placed at rest, moved so. A motion seen from another side (the walk) is placed afresh on its first frame, in the
     new thing's view from that side, and fitted to that."""
-    spec = FOLLOW[new]; old = layer(kind, spec["src"], motion)
+    global FLAT
+    spec = FOLLOW[new]; old = layer(kind, spec["src"], motion); FLAT = bool(spec.get("flat"))
+    bod = body(kind, motion) if spec.get("behind") else None
     if motion in VIEW: ref = old[0]; base = placed(views, new, spec, ref, VIEW[motion])
     else: ref = layer(kind, spec["src"], "rest")[0]; base = placed(views, new, spec, ref, spec["view"])
     out, w, ang = [], np.float32([[1, 0, 0], [0, 1, 0]]), 0.0
-    full = (ref[..., 3] > 40).sum()
+    full = (ref[..., 3] > 40).sum(); qs = []
     for k, cur in enumerate(old):
         seen = (cur[..., 3] > 40).sum()
-        if seen > 0.15 * full: w, ang = fit(ref, cur, w, ang)
+        if seen > 0.15 * full: w, ang = fit(ref, cur, w, ang, len(old) == 1 and motion != "rest")
         img = cv2.warpAffine(base, w, (L, L), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+        if FLAT and len(old) == 1 and motion != "rest":   # lying in bed: a wide thing is drawn smaller, about the old one's middle, until it is all in the frame (cut flat by the frame's edge, it showed)
+            c0 = shape(cur[..., 3]); g = 1.0
+            while c0 and g > 0.55 and max(img[0, :, 3].max(), img[-1, :, 3].max(), img[:, 0, 3].max(), img[:, -1, 3].max()) > 40:
+                g *= 0.93; w2 = w.copy(); w2[:, :2] *= g; w2[:, 2] = c0[0] + g * (w[:, 2] - c0[0])
+                img = cv2.warpAffine(base, w2, (L, L), flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
         # where the fit says the old thing should show and it does not, the creature is in front: hide the new one there
         want = cv2.warpAffine(ref[..., 3], w, (L, L), flags=cv2.INTER_LINEAR)
         hid = ((want > 120) & (cv2.dilate((cur[..., 3] > 30).astype(np.uint8), K5) == 0)).astype(np.uint8)   # two pixels of slack
         hid = cv2.morphologyEx(hid, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         a = img[..., 3].astype(np.float32) * (1 - cv2.GaussianBlur(hid.astype(np.float32), (0, 0), 1.0))
-        if seen < 0.15 * full: a *= seen / (0.15 * full)   # all but gone (turned away in a flip): so is the new one
+        if bod is not None:   # on its back: the creature is before it, but where the old thing shows over the creature (seen from behind)
+            front = ((bod[k][..., 3] > 110) & (cv2.dilate((cur[..., 3] > 30).astype(np.uint8), K5) == 0)).astype(np.float32)
+            a *= 1 - cv2.GaussianBlur(front, (0, 0), 0.8)
         # a frame the fit cannot follow well (the head seen from behind in a flip) fades the new thing, rather than
         # showing it in a place it is not; and scraps left loose by the hiding are dropped
-        a *= np.clip((iou(ref, cur, w) - 0.25) / 0.25, 0, 1)
+        q = iou(ref, cur, w); qs.append(0.0 if seen < 0.15 * full else q)
+        if not FLAT:
+            if seen < 0.15 * full: a *= seen / (0.15 * full)   # all but gone (turned away in a flip): so is the new one
+            a *= np.clip((q - 0.25) / 0.25, 0, 1)
         n, lab, st, _ = cv2.connectedComponentsWithStats((a > 30).astype(np.uint8))
         if n > 2:
             big = st[1:, cv2.CC_STAT_AREA].max()
             for i in range(1, n):
                 if st[i, cv2.CC_STAT_AREA] < 0.2 * big: a[cv2.dilate((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 0
         img[..., 3] = np.clip(a, 0, 255).astype(np.uint8); out.append(img)
+    if FLAT:
+        # A wide flat thing half faded reads as a dark ghost of itself (wings of flame, seen on a dragon mid-flip and on
+        # a bunny looking aside, where the fit's worth sat inside the fade for many frames). So it is there or it is
+        # not: on above 0.44, off under 0.34, as it was between, and two frames to come or go. And where it reaches the
+        # frame's edge it fades into it over a few pixels: cut flat by the edge, it showed as a straight line.
+        on = qs[0] > 0.39 if qs else True; vis = 1.0 if on else 0.0
+        ex = np.minimum(np.arange(L), np.arange(L)[::-1]).astype(np.float32); edge = np.minimum(ex[None, :], ex[:, None])
+        ramp = np.clip(edge / 14.0, 0, 1)
+        for k, img in enumerate(out):
+            if qs[k] > 0.44: on = True
+            elif qs[k] < 0.34: on = False
+            vis = min(1.0, vis + 0.5) if on else max(0.0, vis - 0.5)
+            img[..., 3] = (img[..., 3].astype(np.float32) * (1.0 if vis >= 1 else 0.0 if vis <= 0 else 0.6) * ramp).astype(np.uint8)
     return out
 
 def axis(c, prev_dir=None):
@@ -226,6 +261,7 @@ def over(a, b):
 if __name__ == "__main__":
     if len(sys.argv) < 4: sys.exit(__doc__)
     mode, new, views = sys.argv[1], sys.argv[2], sys.argv[3]
+    if mode == "boxes": new = "cap"   # (it names no thing: the file does)
     if mode == "look":
         out = sys.argv[4]; kinds = sys.argv[5].split(",") if len(sys.argv) > 5 else KINDS
         motions = sys.argv[6].split(",") if len(sys.argv) > 6 else MOTIONS; per, cell = 6, int(os.environ.get("CELL", 150))
@@ -260,7 +296,19 @@ if __name__ == "__main__":
                 sheet.save(dest, "WEBP", quality=QUALITY, alpha_quality=ALPHA, method=6); total += os.path.getsize(dest)
                 got.setdefault(kind, {})[m] = [int(x0), int(y0), int(w), int(h)]
             print(f"{kind}/{key}: {total // 1024} KB", flush=True)
+        hold = os.environ.get("FOLLOW_HOLD")
+        if hold:   # app.js is in someone's hands: the places wait in a file, for "boxes"
+            json.dump({"key": key, "got": got}, open(hold, "w")); print("the places wait in", hold); sys.exit(0)
         # their places into app.js (PET_BOX), joined with what is there, as wear.py writes them
+        app = os.path.join(ROOT, "app.js"); src = open(app, encoding="utf-8").read()
+        i, j = src.index(A) + len(A), src.index(B)
+        table = json.loads(src[i:j].strip()[len("const PET_BOX = "):].rstrip(";") or "{}")
+        for kind, by in got.items(): table.setdefault(kind, {}).setdefault(key, {}).update(by)
+        rows = ",\n".join(f"  {json.dumps(k)}: " + json.dumps(table[k], separators=(",", ":")) for k in KINDS if k in table)
+        open(app, "w", encoding="utf-8").write(src[:i] + "const PET_BOX = {\n" + rows + "\n};\n" + src[j:])
+        print("PET_BOX in app.js:", sum(len(m) for k in table.values() for m in k.values()), "sheets")
+    elif mode == "boxes":   # follow.py boxes - FILE: the places a held draw left, into app.js
+        held_ = json.load(open(sys.argv[3])); key, got = held_["key"], held_["got"]
         app = os.path.join(ROOT, "app.js"); src = open(app, encoding="utf-8").read()
         i, j = src.index(A) + len(A), src.index(B)
         table = json.loads(src[i:j].strip()[len("const PET_BOX = "):].rstrip(";") or "{}")

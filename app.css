@@ -1059,3 +1059,27 @@ details.how>summary{min-height:44px;display:flex;align-items:center;justify-cont
 @media (prefers-reduced-motion:reduce){.hflame svg,.hflame i,.htrack i.rung.next{animation:none}}
 .sisnext{display:flex;align-items:center;gap:2px;color:var(--text-2)}
 .pchip svg{width:13px;height:13px;vertical-align:-2px;margin-inline-end:3px}
+/* ---------- the streak's eighth week: fire round it, a comet's tail, a thing to ride (app.js: PET_RIDE, petEngine) ----------
+   What it rides is a picture or two in two holders at the point on the floor it stands on, one behind its canvas and
+   one before it, moved by the stage's own --rx, --ry, --rr (and --rf, the way it faces); the creature stands higher by
+   --ride while it is on it, and both bob by --bob (the board hovers). The scooter's rear part is behind the creature
+   only while it is ridden. */
+.petcv{translate:0 calc(var(--py,0px) + var(--ride,0px) + var(--bob,0px));scale:calc(var(--sz,1)*var(--face,1)) var(--sz,1)}
+.petride{position:absolute;left:50%;bottom:calc(var(--pw)*.12);width:0;height:0;pointer-events:none;transform:scale(calc(var(--grow,1)*var(--sz,1)));translate:var(--rx,0px) calc(var(--ry,0px) + var(--bob,0px));rotate:var(--rr,0deg);scale:var(--rf,1) 1;transition:opacity .3s ease,scale .45s var(--ease)}
+.petride.scooter.back{visibility:hidden}
+.petstage.riding .petride.scooter.back{visibility:visible}
+.petstage.riding .petride.scooter.front .aft{visibility:hidden}
+.petride.scooter .prop{rotate:var(--rs,0deg);transform-origin:0 50%}   /* (its middle as drawn: the picture is set back by half its width) */
+.petride .prop.kick{animation:ridekick .7s ease-in-out}
+@keyframes ridekick{0%{transform:translateX(-50%) translateY(0) rotateX(0)}50%{transform:translateX(-50%) translateY(calc(var(--pw)*-.13)) rotateX(180deg)}100%{transform:translateX(-50%) translateY(0) rotateX(360deg)}}
+.petscr.inw .petstage.onride .petcv,.petscr.inw .petstage.riding .petcv{-webkit-box-reflect:none}
+.petpic.afire{filter:drop-shadow(0 0 2px #ffc45a) drop-shadow(0 -1px 5px #ff5a1f)}
+/* a choice of four or five stands in one row, and its screen fits its first view (worldFit(".choosescr")) */
+.choosescr .petstage.pick{height:max(calc(var(--pw) - 8px),calc(var(--pw) / 272 * var(--rise,0) + 14px))}
+.petwear.n5{grid-template-columns:repeat(5,1fr);gap:5px}.petwear.n4{grid-template-columns:repeat(4,1fr);gap:6px}
+.petwear.n5 .pwi,.petwear.n4 .pwi{padding:4px 2px 8px;border-radius:15px}
+.petwear.n5 .pwi .petpic{width:54px;height:54px}.petwear.n4 .pwi .petpic{width:64px;height:64px}
+.petwear.n5 .pwi b,.petwear.n4 .pwi b{font-size:11.5px;line-height:1.2}
+.petwear.n5 .pwi .small,.petwear.n4 .pwi .small{display:none}
+.petwear.n5 .pwfire,.petwear.n4 .pwfire{transform:scale(.8);transform-origin:100% 0}
+@media (prefers-reduced-motion:reduce){.petride .prop.kick{animation:none}}
