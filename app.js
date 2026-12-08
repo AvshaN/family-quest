@@ -2313,7 +2313,7 @@ const PET_WEAR = {
   // it, or a thing it rides (PET_RIDE), which it stands on or by, does a trick on when it is tapped, goes for its
   // walk on, and plays a game on ("they need to be implemented in a way so the creature can interact with them,
   // maybe not only for the walk").
-  fireaura:   { slot: "aura", n: "מעטה אש", tier: 4, fire: 1, draw: "aura" },
+  fireaura:   { slot: "aura", n: "הילת אש", tier: 4, fire: 1, draw: "aura" },
   firewings:  { slot: "back", n: "כנפי אש", tier: 4, fire: 1 },
   comet:      { slot: "trail", n: "שובל שביט", tier: 4, fire: 1, draw: "trail" },
   hover:      { slot: "ride", n: "לוח ריחוף", tier: 4, fire: 1, draw: "ride" },
@@ -2937,7 +2937,8 @@ function openPet() {
   const p = me();
   if (!p) return;
   Q = null;
-  const pet = petOf(p.id);
+  let pet = petOf(p.id);
+  if (!pet) { petSync(); pet = petOf(p.id); }   // never the choice of six while the Sheet holds hers (see "claim")
   if (!pet) { renderPetPick("fox"); return; }
   petCredit(p);
   const T = window.FQ_TEST;   // a walk's creature is housed without the choice (FQ_TEST.world), as petLive is set for a walk
@@ -6184,7 +6185,10 @@ document.addEventListener("click", async e => {
       try { await refresh(); await loadBanks(allPools()); show("who"); } catch (err) { $("#codeMsg").textContent = "הקוד לא נכון, או שאין אינטרנט."; }
       break;
     }
-    case "claim": L.me = b.dataset.id; L.parent = false; save(); dropUnlock(); applyAura(auraOf(me())); show(L.auras[L.me] ? "home" : "aura"); break;
+    // (her creature of the Sheet is taken here too: petSync ran once an opening, before anyone had said who she is, so
+    // on a new phone her creature's tab asked her to choose one, and a creature chosen there took the place of hers
+    // in the Sheet, its level, its things and its worlds with it. Found 2026-12-08 on a copy of the family's rows.)
+    case "claim": L.me = b.dataset.id; L.parent = false; save(); dropUnlock(); petSync(); applyAura(auraOf(me())); show(L.auras[L.me] ? "home" : "aura"); break;
     case "claimParent": L.parent = true; L.me = null; save(); applyAura("chrome"); show("parent"); break;
     case "forget":
       sheet(`<h3>להתנתק?</h3><p class="muted">הטלפון ישכח מי את (ההתקדמות שלך שמורה בגיליון של המשפחה).</p>

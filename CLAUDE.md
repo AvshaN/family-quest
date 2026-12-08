@@ -975,12 +975,46 @@ tests with the girls and gives feedback; Claude writes the code.
 
 ## Asked, waiting on Avsha (2026-11-26)
 
-- **The script of api 13 waits for his paste** (2026-12-07): the week of
-  pause and `since`. Until then his pause card says it needs the new
-  script, the streak counts as before, and the rest of the build (the
-  four weeks' popup, the flame, the fourth week's choice) works with api 12.
-  **Ask** what he thought of the fire things (sent as pictures before they
-  went out), and what the twelfth week should be.
+- **The script of api 13 is in the Sheet by his word** (2026-12-08: "the
+  script is updated, please review"). It cannot be seen from here, and the
+  Sheet shows no trace of it (the `pause` row is written only when he
+  pauses a week): the sign is on his phone, where the script card says it
+  is current and the pause card offers its three weeks. **The review**
+  (scratch `rev1208/t_rev.js`, on a copy of the family's tabs read that
+  afternoon and staged on the repo's script and on the one before it):
+  the script's December board and a phone's are the same on both (the
+  eldest 205 on seven days, the art twin 200 on seven, the gymnast twin
+  175 on six), November as it closed, and the sisters' streak is 3 since
+  the week of 2026-11-15 by script and phone alike (api 13 sends `since`;
+  with api 12 the phone works out the same week). No mark, grade or page
+  waited. **The week of 6-12 December is each girl's fourth full week and
+  the streak's fourth** (each had two days of it on the 8th). Played
+  forward: a girl's fifth day of the week gives her the "weeks 4" token
+  at once (three tokens, 300 ₪, an email each; Thursday the 10th at the
+  earliest), every phone shows the three in the four weeks' popup, and
+  when the last of the three has her fifth day the streak is 4 on the
+  phones and the choice of the three fire things waits on each creature
+  (the script itself says 4 from Sunday the 13th: it counts the weeks
+  before its own). He was told. **Ask** what the girls made of the fire
+  things when they came, and what the twelfth week should be.
+
+- **A new phone asked her to choose a creature again: mended on the
+  branch, waiting for his word** (2026-12-08, fq-54; found in that
+  review). `petSync` ran once an opening (`greet`), before anyone had said
+  who she is; so on a phone with nothing kept on it (a new phone, a
+  browser's data cleared) her creature's tab showed the choice of six
+  although hers was in the Sheet, until the app was next opened, and a
+  creature chosen there was sent and took the place of hers in the Sheet,
+  its level, its things and its worlds with it. Now the Sheet's copy is
+  taken as she says who she is (`case "claim"`) and once more before the
+  choice of six would be drawn (`openPet`). Scratch `rev1208/t_newphone.js
+  PORT GIRL` (on the staged copy: before, the choice of six; after, her
+  dragon of level 3 on its beach, dressed, with nothing sent unless a
+  milestone was newly reached; the same with the script before),
+  `t_nopet.js PORT` (a girl with no creature is still offered the choice,
+  and it is kept and sent). **He may replace a twin's phone**: this must
+  be on main before he does. The same push carries the fire aura's new
+  name (below).
 
 - **The eighth week's five things are live** (2026-12-08, fq-53, on his
   "push to main" after pictures of each thing on a creature, the choice
@@ -988,12 +1022,17 @@ tests with the girls and gives feedback; Claude writes the code.
   been for the streak build and the worlds' screen, and these waited on
   the branch for a word of their own). They need no script. A girl meets
   them when the sisters' streak reaches its eighth week, not before.
-  He answered none of the questions sent with the pictures: **ask**
-  whether "מעטה אש" is the
-  right name for the fire aura (the halo is already "הילה"); whether the
-  rides should have sounds of their own (a hover's hum, a scooter's roll:
-  two for Suno; today a ride is silent but for a chime at each star
-  caught); which of the five the girls would want first.
+  His answers the same afternoon: the fire aura is "הילת אש" ("הילת אש
+  is fine"; it was "מעטה אש", and is renamed on the branch with fq-54);
+  of which the girls would want first, "I'd say the vehicles but against
+  these other options, it's hard to say. we can offer all 5 as choices",
+  which is what the eighth week does; and yes to sounds for the rides:
+  the two prompts are SOUNDS.md's round 4 (`ride_hover`, `ride_scooter`).
+  **When his WAVs come** (on `sounds`, or in the chat): cut each to its
+  steadiest four seconds, loop it, send him the cuts to hear, and only
+  then play them while a ride moves (its ride across the screen and its
+  game), following it across the speakers as the steps do. Until then a
+  ride is silent but for the chime at each star caught.
 
 - **The script of api 12 is in the Sheet** (2026-12-07, an hour after
   fq-51: "I updated the script, it says מעודכן"). December is counted with
@@ -1560,7 +1599,10 @@ from the 6 designs ... eventually I'm sure they'll all be used".
   dressed (`wv`), hearts are joined (`petCanon` tells whether two copies say
   the same). `sent`, `s`, `nw`, `hn` are a phone's own notes and are not
   sent. **With the script of api 8 it lives on her phone alone**: tell
-  him to paste before a phone is replaced.
+  him to paste before a phone is replaced. A phone takes the Sheet's copy
+  at each opening (`greet`) and, since 2026-12-08, as she says who she is
+  and before the choice of six is drawn: until then a new phone offered
+  her the choice of six, and choosing there replaced hers in the Sheet.
 - **The pictures** (`art/pet/<kind>/<motion>.webp`, about 2 MB a creature,
   fetched a motion at a time and kept by the service worker): each creature
   is a Meshy model (image-to-3d with `--pose-mode a-pose`), rigged
@@ -2087,7 +2129,7 @@ on Avsha" for what he has still to answer.
 
 - **The five** (`tier: 4`, `fire: 1`, at the end of `PET_WEAR`; three new
   places in `PET_SLOTS`: `aura`, `trail`, `ride`): a mantle of fire
-  (`fireaura`, "מעטה אש"), wings of fire (`firewings`, on its back, so in
+  (`fireaura`, "הילת אש" by his word that afternoon; first "מעטה אש"), wings of fire (`firewings`, on its back, so in
   place of the white wings), a comet's tail (`comet`), a hoverboard
   (`hover`) and a scooter (`scooter`). The eighth week's choice offers all
   five in one row (`petOptions`: five for a rung of tier 4 and up, three

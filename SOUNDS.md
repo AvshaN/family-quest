@@ -140,5 +140,29 @@ sleeping breaths (of those he had said "leave it as is", and it is the breath it
 the steps (his pick after five rounds, cut to a narrow band where nothing rings). Say so if he asks why they differ. For new prompts, put this first and not last:
 "Recorded completely dry in a small padded vocal booth, close microphone: no reverb, no echo, no room, no delay."
 
+## Round 4 (asked 2026-12-08): the two rides of the streak's eighth week
+
+Avsha, asked whether the hoverboard and the scooter should have sounds of their own: "yes write the two Suno prompts
+for the rides". Until they come a ride is silent, but for the chime at each star caught in its game.
+
+| File | Where it plays | Length | Prompt |
+|---|---|---|---|
+| `ride_hover` | While the board is moving: its ride across the screen (the walk's button) and its game of catching stars | 4 to 5 s, steady, made to repeat | Recorded completely dry in a small padded booth, close microphone: no reverb, no echo, no room, no delay. The sound of a small magical toy hoverboard floating just above the floor: one soft, bright, airy hum with a gentle shimmering whirr in it, like a tiny electric fan or a small toy drone. Light and high, smooth and friendly. Perfectly steady and even for five seconds, the same from start to end: no rise, no fall, no swoosh, no fade in. No deep bass, no rumble, no engine, no words, no music, no background noise. |
+| `ride_scooter` | While the scooter is moving: the same two places | 4 to 5 s, steady, made to repeat | Recorded completely dry in a small padded booth, close microphone: no reverb, no echo, no room, no delay. A child's small kick scooter rolling along smooth pavement: the light, quick, even whirr and soft clicking of two tiny hard plastic wheels turning fast. Small and toy-like, bright and gentle. Perfectly steady for five seconds, the same from start to end: no push-off, no braking, no bumps. No deep bass, no rumble, no footsteps, no bell, no voice, no words, no music, no background noise. |
+
+Why they are worded so. Both will be made to repeat (`--loop`), so each asks for one even sound with no beginning
+and no end: a swell or a push-off would be heard again every few seconds. Both ask for a light, high sound and no
+bass, because a phone's speaker gives almost nothing under 250 Hz: the dressing thumps (44 and 63 Hz) are soft on
+a phone for that, and the first steps (50 Hz) sounded "like a grown human". "Small", "tiny" and "toy" are in each
+for the same reason the steps took five rounds: Suno's first idea of a hum is an engine, and of wheels a skateboard
+in a hall. One take of each is enough; if a download holds several, the steadiest stretch is the one cut.
+
+When they come (WAVs pushed on `sounds`, or dropped in the chat): each is cut to its steadiest four seconds, looped,
+dried as the other effects are and levelled; the cuts go to him as files to hear before they go into the app, beside
+a plain cut where anything was changed. In the app they would start and stop with the ride's movement and follow it
+across the speakers as the steps do (`pan`), at a low `v`: a hum under the creature's own sounds, not over them. A
+trick (a tap on the ride) has no sound in this round; the swing's whoosh could serve it, or a third prompt.
+
+
 Later, if the first round sits well: a voice for each of the six creatures (the fox's chirp, the dragon's little
 growl, the axolotl's bubble), and sounds for the tricks.
