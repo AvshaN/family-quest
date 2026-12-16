@@ -2276,6 +2276,133 @@ fast). Ask Avsha what the girls are learning now, or for their tests, and
 keep `STUDYING` in step: a limited pool runs out sooner, so count its
 listed topics' questions, not the whole bank.
 
+**The twins' refill of 2026-12-16** (the first session on his own PC, his
+"yes, go ahead"; on the branch `twins-questions-dec` until he says "push
+to main"). Their English had run out: the gymnast twin's daily English
+was repeats from 5 December (18 of 29 that month), the art twin's from
+the 10th (12 of 34), and their math had about a week left. Added:
+`g7-eng-129` to `270` (142: Band II, 49 words asked by meaning and 25 in
+a sentence; 11 new sentences for their September word list; 28 reading
+passages; 15 present simple, 14 present progressive) and `g7-math-123`
+to `267` (145: signed numbers 35, perimeter and area 19, equations 16,
+angles 13, expressions 13, ratio 12, order of operations 11, the
+distributive law 9, word problems 7, percent 5, statistics 5).
+- **A Band II word is checked against the Ministry's own list** (the
+  English Inspectorate's "Lexical Band II" spreadsheet of November 2020,
+  its sheet "Band II Core I"): every word asked in the new questions is
+  on it. Of the thirty older ones nine are not there as single words
+  (advice, arrive, choose, decide, explain, famous, mistake, neighbor,
+  worry): easier words, and harmless.
+- **No two matching questions of a pool share a word or a meaning**, and
+  a meaning that reads two ways alone is said in full ("הרגל (משהו
+  שרגילים לעשות)", "מוכר (שכבר מכירים אותו)"): the matching game shows
+  a meaning with no sentence round it. "calm" is asked in a sentence,
+  because "שקט" (the older "quiet") is a fair meaning of it too.
+- **Left out on purpose**, until his word on the art twin's marks of
+  12-15 December: powers of signed numbers (stopped since 26.11), two
+  negative fractions multiplied, an equation with fractions, with a
+  negative coefficient or asking "how many solutions", a negative number
+  multiplying brackets that must be opened, `x/a = b/c`. The new
+  equations are one and two steps with whole numbers; the new ratio
+  questions are price for one, sharing by a ratio, a recipe, a map.
+- **How it was checked**: every math answer worked out by Python beside
+  the question (the scratch `build.py`: it also refuses a word not on
+  the list, a meaning used twice, math outside braces); two reviewers
+  with fresh eyes solved all 287 before looking at the key (no wrong
+  key; one math question read two ways and one English question had a
+  second answer: both mended); a day's five of the new questions played
+  by taps in the offline page (typed, four options, matching).
+- **Played forward from their real rows, 35 days, each girl every day**:
+  the twins never share a question; the gymnast twin's English has no
+  repeat, the art twin's first on 14 January; math repeats only in the
+  weakest-topic question (0 to 9 of 70 at 85-90% right, more when she
+  misses more; before the refill, 60 of 70). Unmet on 16 December:
+  English 84 and 58, math 83 and 79. **The next refill is due by about
+  10 January, English first.** The art twin's weakest topic that day was
+  equations, then ratio (her marks are there too): the app asks one of
+  that topic a day until she is right twice for each miss, so both got
+  eight easy questions more.
+- **Playwright is not on his PC**, so `tools/simulate_days.js` did not
+  run as it is. Its loop ran in the app's browser pane: a page built by
+  `build_preview.py`, with `<script>window.FQ_TEST = {}</script>` before
+  it and the rows as a script file, served by `sheet_sim.js` (it serves
+  any file under the repo's folder).
+- **A bank needs no new `VERSION`**: every opening asks the site for each
+  bank again (`freshBanks`) and takes a changed one before she starts
+  her day.
+
+**The first page a girl sent** (the same session; his "please accept"
+it). The gymnast twin's homework photo of 14 December, filed under Bible,
+is the cover sheet of the beit midrash's roots unit, part A: birth (the
+"first birth" and the "second birth", who she chooses to be; two sources,
+of Rabbi Elimelech Bar Shaul and of the Vilna Gaon; a saying after the
+Jerusalem Talmud). **Only the cover was photographed** in the app: one
+row in Pages, one file in the folder. He then sent the other seven pages
+in the chat (they are in no folder: a later session cannot open them).
+**35 questions**, `g7-midrash-026` to `060`: "שורשים: לידה" (26: the
+cover; source 1, "two births" from Rabbi Bar Shaul's "מצווה ולב", with
+the sheet's own glossary; source 2, the Vilna Gaon on being born anew
+each day; the two "שער לדמות" boxes) and "שורשים: שם" (9: Ecclesiastes
+7:1 and Midrash Tanchuma's three names). `data/pages.json` lists the
+one file with 35, all the booklet gave.
+- **What her copy shows**: she filled the comparison table of the two
+  births, six cells, all right (one after a crossed-out try). Her sheets
+  of the name part are blank, so **the class may not have discussed the
+  three names yet** though the booklet's home tasks for both parts were
+  due on 15.12.2026: he was told, and the name questions wait on his
+  word or a mark.
+- **Beyond the pages**: the plain meaning of "טוב שם משמן טוב"; three
+  questions that draw a conclusion the sheet only asks about (what
+  "התברכה" teaches, what the two sources share, what the second birth
+  and the name one acquires share).
+- **Not written**: the home tasks (her own birth certificate, the
+  interview, her name's story) and the self-evaluation page: they are
+  hers, not knowledge.
+- The cover carries her full name and her class's number, and every
+  page the beit midrash's name: none is in the repo. The chat he named
+  for the same pages is not a session on this PC and could not be read.
+  Neither file needs a new `VERSION` (`pages.json` is asked for at every
+  opening, as the banks are).
+- **Checked** as the refill was: a second reader answered all 35 from
+  the booklet's text before seeing a key and agreed with every one
+  (scratch `midrash-review/`); its notes were wording, and are applied.
+  `037` was written again after that read (it had asked what `029`
+  asks) and was read only by its writer.
+
+**Her marks, read against her twin's answers** (the same day; his words:
+the art twin "is marking too many questions ... probably because the
+structure of the question isn't familiar to her rather than the subject",
+her twin "just probably guessing", and "any other way to approximate
+what learned or not?" without asking their teacher each time). The rows
+of 11.11 to 15.12 (scratch `marks.py`), the seven marks that waited, all
+math, six questions:
+- **The gymnast twin is not guessing**: on the number pad, where there
+  is nothing to guess from, 34 of 41 right over five weeks; no answer
+  under three seconds in 135; a median of 28 seconds. Equations: 7 of 7,
+  five of them typed, one of level 3.
+- **Three of the seven marks are on questions the art twin answered
+  right** (`x/2 + x/3 = 10` typed, `4(x + 2) − 2(x − 3)`, and the second
+  time `(−3/4) · (−8/9)`). Every marked question is in a topic one of the
+  twins answers right elsewhere: what she marks is the harder form, as
+  he thought. Two forms have no sign of being taught: two negative
+  fractions multiplied (marked on 1, 12 and 14 December, the bank's only
+  such question) and `x/12 = 5/8` (wrong twice; neither twin has had one
+  right). `7 − 2x = 15`, wrong twice, is a gap of hers and not an
+  unlearned topic.
+- **She can mark after she has seen she was wrong** (the flag button
+  stays under the answered question), and the rows do not say which came
+  first.
+- **Told to him, his taps**: "זה נלמד" for 034, 019 and 030; "לעצור רק
+  את השאלה" for 015, 055 and 036; no topic stopped.
+- **Offered, not built** (ask before doing any): a reading beside each
+  mark on his Today, worked out from the rows as above (she answered it
+  right; her classmate's typed answers in the topic; nothing either
+  way), with the button it points to lit; her mark asking one more tap,
+  "the topic" or "this kind of question"; keeping whether a mark came
+  before or after her answer. And the plain one: a photo of the latest
+  notebook page in a subject says where the class is, and in three weeks
+  one page came.
+
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
 Ask him which ones the girls talked about, and write more of that kind.
