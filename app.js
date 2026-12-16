@@ -4559,16 +4559,52 @@ function markPast(r) {
   return `<div class="mhist"><b class="small">מה כבר נענה בנושא הזה <span class="faint" style="font-weight:400">· חודשיים אחרונים</span></b>${html}
     ${list.length ? `<details class="pmore"><summary><span>השאלות עצמן</span><span class="pchev">${PCHEV}</span></summary><div class="stack">${list.map(([x, who]) => item(x, who)).join("")}</div></details>` : ""}</div>`;
 }
+/* What the rows say of a mark, as a pointer to one of his buttons (Avsha, 2026-12-16: one twin "is marking too many
+ * questions" where her sister of the same class marks none, "it's not easy to base my decision on that alone, and
+ * I'm not gonna contact their teacher every time. any other way to approximate what learned or not?"). Her classmate
+ * is the yardstick: what one of a class answers right, the class was taught. In order: the question marked on two days
+ * or more is stopped (she means it, and one question is cheap); she or her classmate answered it right, so it was
+ * learned; both got it wrong, so it is stopped; one of them answers the topic's other questions of this level or
+ * harder right (READ.hard of them), so it was learned and the miss is hers; she alone got it wrong READ.tries times,
+ * so it is stopped. Otherwise nothing is pointed at, and a topic the class mostly misses is said in words. It never
+ * points at stopping a topic: that is too much to take from a count. "to" is "un", "q" or nothing. */
+const READ_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>';
+const READ = { again: 2, hard: 2, tries: 2, weakN: 4, weak: 0.4 };
+function markRead(r) {
+  const q = QIDX[r.q], p = profile(r.p);
+  if (!q || !p) return null;
+  const mates = p.pair ? FAM.profiles.filter(x => x.pair === p.pair && x.id !== p.id) : [], cls = {};
+  [p].concat(mates).forEach(x => { cls[x.id] = x; });
+  const all = rows().filter(x => cls[x.p] && x.pool === r.pool), same = all.filter(x => x.q === r.q);
+  const typed = typedOf(q) ? " בהקלדה" : "", days = new Set(same.filter(x => x.f).map(x => x.d)).size;
+  if (days >= READ.again) return { to: "q", why: `סומנה ב־${days} ימים שונים` };
+  if (same.some(x => x.p === p.id && x.ok)) return { to: "un", why: `ענתה עליה נכון${typed}` };
+  const knew = mates.find(m => same.some(x => x.p === m.id && x.ok));
+  if (knew) return { to: "un", why: `${esc(knew.name)} ענתה עליה נכון${typed}` };
+  if (mates.some(m => same.some(x => x.p === m.id))) return { to: "q", why: "אף אחת מהן לא ענתה עליה נכון" };
+  const others = all.filter(x => x.q !== r.q && QIDX[x.q] && QIDX[x.q].topic === q.topic);
+  const hard = id => others.filter(x => x.p === id && x.ok && QIDX[x.q].level >= q.level).length;
+  if (hard(p.id) >= READ.hard) return { to: "un", why: `כבר ענתה נכון על ${hard(p.id)} שאלות ברמה הזאת בנושא` };
+  const able = mates.find(m => hard(m.id) >= READ.hard);
+  if (able) return { to: "un", why: `${esc(able.name)} ענתה נכון על ${hard(able.id)} שאלות ברמה הזאת בנושא` };
+  if (same.length >= READ.tries) return { to: "q", why: `טעתה בה ${same.length} פעמים` };
+  const k = others.filter(x => x.ok).length;
+  if (others.length >= READ.weakN && k <= READ.weak * others.length) return { to: "", why: `הנושא קשה ${mates.length ? "לכיתה" : "לה"}: ${k} נכון מתוך ${others.length}` };
+  return null;
+}
 function markRow(r) {
   const q = QIDX[r.q], p = profile(r.p), topic = q ? q.topic : r.t, n = q ? (BANKS[q.pool] || []).filter(x => x.topic === topic).length : 0;
   const data = `data-p="${esc(r.p)}" data-d="${esc(r.d)}" data-q="${esc(r.q)}" data-pool="${esc(r.pool)}" data-t="${esc(topic)}"`;
   const both = p.pair && FAM.profiles.filter(x => x.pair === p.pair).length > 1;
+  // the reading, and the button it points to: lit only where that button is there to tap
+  const read = markRead(r), lit = read && (read.to === "q" ? (canDecide() ? "q" : "") : read.to === "un" && canUnflag() ? "un" : "");
   return `<div class="markrow"><div class="rv mq"><span class="mk flagmk">${ICON.flag}</span><span class="t"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span> <span class="small faint">${+r.d.slice(8)}.${+r.d.slice(5, 7)} · ${r.ok ? "ענתה נכון" : "טעתה"}</span>
       <br><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(topic)}</b>${q ? ` <span class="small faint">רמה ${q.level} מתוך 3</span>` : ""}<br><span class="muted" dir="${optDir(q ? q.q : r.f)}">${fmt(q ? q.q : r.f)}</span>
       ${q ? `<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>` : ""}</span></div>
     ${markPast(r)}
-    <div class="markacts">${canUnflag() ? `<button type="button" class="btn btn-ghost btn-sm" data-act="unflag" ${data}>זה נלמד: להסיר</button>` : ""}
-      ${canDecide() ? `<button type="button" class="btn btn-ghost btn-sm" data-act="block" data-kind="q" ${data}>לעצור רק את השאלה</button>
+    ${read ? `<div class="mread small${read.to ? "" : " flat"}">${READ_ICON}<span>${read.why}</span></div>` : ""}
+    <div class="markacts">${canUnflag() ? `<button type="button" class="btn btn-ghost btn-sm${lit === "un" ? " lit" : ""}" data-act="unflag" ${data}>זה נלמד: להסיר</button>` : ""}
+      ${canDecide() ? `<button type="button" class="btn btn-ghost btn-sm${lit === "q" ? " lit" : ""}" data-act="block" data-kind="q" ${data}>לעצור רק את השאלה</button>
       <button type="button" class="btn btn-ghost btn-sm" data-act="block" data-kind="t" ${data}>לעצור את כל הנושא${n ? ` (${n} שאלות)` : ""}</button>` : ""}</div>
     ${canDecide() ? `<p class="small faint">״לעצור״: ${both ? "אצל שתי התאומות, " : ""}עד שתפתח מחדש. סימון לא משנה כלום עד שתחליט.</p>` : ""}</div>`;
 }
@@ -6321,7 +6357,7 @@ async function boot() {
   greet();
 }
 /* For tools/simulate_days.js: the page's own pick and scoring, driven from a test (never set in the app). */
-if (window.FQ_TEST) window.FQ_TEST.api = { dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
+if (window.FQ_TEST) window.FQ_TEST.api = { markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
   round: () => Q, typedOf, matchOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
   shareOf, stuckOf, fixOffer, bandOf, take, pastExams, trendOf, gradeDue, sisOf, versusSelf, pages, pagesCounted, newsItems, blocks, studied, examCount, factOf, otherPool, me, family: () => FAM, bank: p => BANKS[p],
   petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, PET_WORLDS, PET_MILES, PET, PET_RIDE, rideTrick, rideWalk, petSceneRun, petAct, worldOf, worldDue, pageKind, view: () => view, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };

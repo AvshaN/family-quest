@@ -586,6 +586,11 @@ button.chip{min-height:44px;padding:4px 14px}
 .markrow:first-of-type{border-top:0;padding-top:0}
 .markacts{display:flex;flex-wrap:wrap;gap:8px}
 .markacts .btn{flex:1 1 auto}
+/* the reading beside a mark: a compass and why, and the button it points to wears the section's gold */
+.mread{display:flex;align-items:center;gap:8px;color:var(--gold)}
+.mread svg{flex:none}
+.mread.flat{color:var(--muted)}
+.markacts .btn.lit{border-color:rgba(242,197,107,.75);background:rgba(242,197,107,.14);box-shadow:0 0 18px -6px rgba(242,197,107,.8)}
 .sheet.news{gap:12px}
 .newsrow{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;padding:10px 0;border-top:1px solid var(--hair)}
 .newsrow .chip{flex:none}

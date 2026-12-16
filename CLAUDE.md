@@ -2392,16 +2392,39 @@ math, six questions:
 - **She can mark after she has seen she was wrong** (the flag button
   stays under the answered question), and the rows do not say which came
   first.
-- **Told to him, his taps**: "זה נלמד" for 034, 019 and 030; "לעצור רק
-  את השאלה" for 015, 055 and 036; no topic stopped.
-- **Offered, not built** (ask before doing any): a reading beside each
-  mark on his Today, worked out from the rows as above (she answered it
-  right; her classmate's typed answers in the topic; nothing either
-  way), with the button it points to lit; her mark asking one more tap,
-  "the topic" or "this kind of question"; keeping whether a mark came
-  before or after her answer. And the plain one: a photo of the latest
-  notebook page in a subject says where the class is, and in three weeks
-  one page came.
+- **Registered by Claude, at his word** (the same day: "the marks:
+  please register them following your 'i'd tap' recommendation"): "זה
+  נלמד" for 034, 019 and 030; "לעצור רק את השאלה" for 015, 055 and
+  036; no topic stopped. Done with the Sheets connector as the script
+  does it: the seven flag cells of the Answers tab emptied (column K,
+  the rows read again the minute before), and three entries added to
+  the `blocked` setting's list (one cell of Settings; column A read to
+  find the row). Read back after: one mark waits, the eldest's
+  (`g10-heb-043`), and it is his. **This is the way only when he says
+  so in so many words**; otherwise a mark is his tap in the app.
+- **The yardstick** (`markRead`, `READ`, `.mread`, `.btn.lit`; his "add
+  the yardstick option as well"; fq-55, on the branch `mark-yardstick`
+  until he says "push to main"). Beside each waiting mark, on his Today
+  and in the popup, a compass and a few words, and the button they
+  point to lit in the section's gold. The rules, in order: marked on
+  two days or more, stop the question; she or her classmate answered it
+  right ("בהקלדה" is said when it was typed), it was learned; both got
+  it wrong, stop the question; one of them answered two of the topic's
+  other questions of this level or harder right, it was learned and
+  the miss is hers; she alone got it wrong twice, stop the question; a
+  topic the class mostly misses is said in words with nothing lit;
+  otherwise nothing is shown. **It never points at stopping a topic.**
+  On a copy of the rows as they were before the marks were registered
+  (the simulator, his screen at 375 px) it pointed where the by-hand
+  reading had for six of the seven, and showed nothing for 036, whose
+  evidence was the weakest: that one was stopped on Claude's call. It
+  needs no script. The evening email does not carry it (the script
+  does not know a question's topic).
+- **Offered, not built** (ask before doing either): her mark asking one
+  more tap, "the topic" or "this kind of question"; keeping whether a
+  mark came before or after her answer. And the plain one: a photo of
+  the latest notebook page in a subject says where the class is, and in
+  three weeks one page came.
 
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
