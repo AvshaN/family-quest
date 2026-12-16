@@ -67,4 +67,50 @@ it (`typedOf`, `matchOf` in `app.js`):
   pair with their meanings: its own and three more of the same pool.
 - **Four options:** everything else.
 
+## A sketch for a graph question
+
+A math question that describes something on a pair of axes (a line, points,
+a triangle by its vertices, a parabola), or that came with a graph on the
+test or the worksheet it was taken from, carries a `fig`: what the app draws
+under the question (`figSVG` in `app.js`; the eldest asked for it,
+2026-12-16).
+
+```json
+"fig": {"lines": [{"m": 2, "b": -1, "t": "y = 2x − 1"}], "pts": [[4, 1, "(4, 1)"]]}
+```
+
+- `lines`: each is `{"m", "b"}` (y = mx + b), `{"x"}` (a vertical line) or
+  `{"p": [x1, y1, x2, y2]}` (through two points); `"t"` is its label,
+  `"dash": 1` draws it dashed (a helper line the question itself gives,
+  never the line it asks for).
+- `pts`: `[x, y]` a dot, `[x, y, "label"]` a named one; a fourth item (`"n"`,
+  `"sw"` ...) puts the label on that side when the app's own choice is poor.
+- `segs`: `[x1, y1, x2, y2]` a segment (a fifth item makes it dashed);
+  `poly`: three or more `[x, y]`, a filled shape; `par`: `{"a", "b", "c"}`
+  with `"t"`, a parabola.
+- `win`: `[x0, x1, y0, y1]` when the app's own window is poor (a line that
+  meets an axis far away); `"free": 1` lets the two axes have different
+  scales.
+
+The rules:
+
+- **It is a sketch**: true in its shape, with no grid and no numbers on the
+  axes, so nothing can be read off it.
+- **A label says only what the question says.** A point the question calls
+  `(1, k)` is drawn where it really is and labelled `(1, k)`; the point she
+  is asked for is a dot with no label. The checker refuses a label that
+  holds the right answer.
+- **What she is asked for is not drawn** when drawing it would narrow the
+  answers: the line the question asks for is left out (its lean alone
+  rules out two of four equations), and so is a point whose place the
+  drawn lines do not already show. A point that the givens show anyway
+  (where two drawn lines meet, the middle of a drawn segment, where a
+  drawn line meets an axis) may be a dot with no label.
+- **No sketch where the picture alone is the answer**: "in how many points
+  do they meet", "are they perpendicular". A horizontal line whose slope is
+  asked is fine: she still has to know what that means.
+- Labels are math, left to right, with no Hebrew, and the minus is `−`.
+- Look at every new sketch drawn before publishing (a page with
+  `FQ_TEST.api.figSVG`, or the question itself in Dad's test profile).
+
 Check a bank before using it: `python3 tools/check_bank.py`.

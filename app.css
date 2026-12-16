@@ -1088,3 +1088,83 @@ details.how>summary{min-height:44px;display:flex;align-items:center;justify-cont
 .petwear.n5 .pwi .small,.petwear.n4 .pwi .small{display:none}
 .petwear.n5 .pwfire,.petwear.n4 .pwfire{transform:scale(.8);transform-origin:100% 0}
 @media (prefers-reduced-motion:reduce){.petride .prop.kick{animation:none}}
+
+/* ---------- a sketch for a graph question (app.js, figSVG): axes with no grid and no numbers, each line in a colour of its own,
+   the words in the text's ink with a dark edge so that a line under a label does not eat it ---------- */
+.qfig{margin:-6px 0 -2px;display:grid;place-items:center}
+.qfig svg{display:block;width:100%;max-width:322px;height:auto;direction:ltr;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid var(--hair)}
+.qfig .ax{fill:none;stroke:var(--text-3);stroke-width:1.2}
+.qfig .axh{fill:var(--text-3)}
+.qfig .ln{fill:none;stroke-width:2.2;stroke-linecap:round}
+.qfig .l0{stroke:#4A98F2}.qfig .l1{stroke:#E87650}.qfig .l2{stroke:#A688F2}.qfig .l3{stroke:#C0943E}   /* four that stay apart for every eye, whatever her own colours are (two of the auras are near greys) */
+.qfig .dash{stroke-dasharray:5 6}
+.qfig .sg{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round}
+.qfig .pl{fill:#4A98F2;fill-opacity:.18;stroke:var(--text);stroke-width:1.6;stroke-linejoin:round}
+.qfig .pt{fill:var(--text);stroke:var(--bg);stroke-width:2}
+.qfig text{font:500 12.5px var(--f-body);fill:var(--text);paint-order:stroke;stroke:rgba(9,9,15,.86);stroke-width:3.2px;stroke-linejoin:round;unicode-bidi:isolate}
+.qfig text.axn{font-size:13.5px;font-style:italic;font-weight:400;fill:var(--text-2)}
+.exq+.qfig{margin:0}
+
+/* ---------- 2026-12-16: Dad's screen in a PC window (app.js, deskParent). The same screen as his phone's, laid out for
+   a wide window: a rail at the side (the tabs, the tab's sections, the Sheet's last reading, the lock), the sections in
+   two columns, the three girls side by side. body.desk is set only for his unlocked screen at 1000 px and more. ---------- */
+body.desk .app{max-width:1600px;display:grid;grid-template-columns:232px minmax(0,1fr);column-gap:36px;align-items:start;padding-block:0;padding-inline:30px}
+.drail{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:20px;padding-block:28px 22px;overflow-y:auto;scrollbar-width:none}
+.drail::-webkit-scrollbar{display:none}
+.dbrand{display:flex;flex-direction:column;gap:4px;padding-inline:6px}
+.dbrand h1{font-size:34px;line-height:1.05;margin:4px 0 0}
+.dtabs{display:flex;flex-direction:column;gap:3px}
+.dtabs button{display:flex;align-items:center;gap:11px;min-height:46px;padding:0 14px;border-radius:14px;font-size:15.5px;font-weight:500;color:var(--text-2);text-align:start;transition:background .2s,color .2s}
+.dtabs button svg{width:19px;height:19px;flex:none}
+.dtabs button:hover{background:var(--glass)}
+.dtabs button[aria-selected="true"]{background:var(--text);color:#0B0B12;font-weight:600}
+.dtabs button b{margin-inline-start:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--gold);color:#17130a}
+body.desk .pjump{flex-direction:column;gap:1px;margin:0;padding:12px 0 0;overflow:visible;border-top:1px solid var(--hair)}
+body.desk .pjump button{min-height:38px;padding:0 14px;border:0;border-radius:11px;background:none;justify-content:flex-start;font-size:14px}
+body.desk .pjump button:hover,body.desk .pjump button[aria-current="true"]{background:var(--glass-hi);color:var(--text)}
+body.desk .pjump button.has{background:rgba(242,197,107,.08)}
+body.desk .pjump button b{margin-inline-start:auto}
+.dfoot{margin-top:auto;display:flex;align-items:center;gap:10px;padding-inline:2px}
+.dfoot .round:last-child{margin-inline-start:auto}
+.dfoot .round.busy svg{animation:dspin 1s linear infinite}
+@keyframes dspin{to{transform:rotate(360deg)}}
+.dmain{display:flex;flex-direction:column;gap:26px;min-width:0;padding-block:30px 64px}   /* the foot's room is the column's, so that the rail is held to the page's very end */
+.dcols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:30px;align-items:start}
+.dcols.one{grid-template-columns:minmax(0,1fr)}
+.dcol{display:flex;flex-direction:column;gap:26px;min-width:0}
+body.desk .psec{margin-top:0;scroll-margin-top:24px}
+body.desk #ps-girls{flex-direction:row;flex-wrap:wrap;gap:14px;align-items:flex-start}
+body.desk #ps-girls>.ptitle{flex:0 0 100%}
+body.desk #ps-girls>*{flex:1 1 300px;min-width:0}
+body.desk .psec.call>.glass{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 30px;align-items:start}   /* what waits, side by side */
+body.desk .psec.call>.glass>.row:first-child{grid-column:1/-1}
+body.desk .psec.call .markrow:first-of-type{border-top:1px solid var(--hair);padding-top:12px}
+body.desk .dcols.one .dcol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 30px;align-items:start}
+body.desk .toast{max-width:520px}
+@media (max-width:1239px){.dcols,body.desk .dcols.one .dcol{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.dfoot .round.busy svg{animation:none;opacity:.5}.dtabs button{transition:none}}
+/* the PC's own tab: eight weeks day by day, the day chosen, the new questions left */
+.dline{display:flex;flex-direction:column;gap:7px}
+.dl-row{display:grid;grid-template-columns:118px repeat(8,minmax(0,1fr));gap:12px;align-items:center}
+.dl-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dc{position:relative;display:block;height:28px;padding:0;border-radius:7px;border:1px solid var(--hair);background:none}
+i.dc.off{border-style:dashed;opacity:.35}
+.dc.p{border-color:transparent}
+.dc.p::before,.dc.part::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--a1);opacity:var(--o,.14)}
+.dc.part{border-style:dashed;border-color:var(--hair-hi)}
+button.dc:hover{border-color:var(--text-2)}
+.dc.now::after{content:"";position:absolute;inset-inline:25%;bottom:-6px;height:2px;border-radius:2px;background:var(--text-3)}
+.dc.on{outline:2px solid var(--text);outline-offset:1px}
+.ddhead{display:flex;align-items:center;gap:12px;margin-top:8px}
+.ddhead h3{font-size:25px;margin:0;line-height:1.1;min-width:11ch;text-align:center}
+.ddhead .round{width:38px;height:38px}
+.ddhead .round[disabled]{opacity:.3;pointer-events:none}
+.d3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.dgirl{border-inline-start:3px solid var(--a1)}
+.dflag{padding:2px 6px;vertical-align:middle}.dflag svg{width:13px;height:13px;display:block}
+.dsrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,110px) auto;gap:12px;align-items:center;min-height:34px}
+.dsrow .nm{min-width:0}
+.dbar{display:block;height:6px;border-radius:999px;background:var(--glass-hi);overflow:hidden}
+.dbar i{display:block;height:100%;border-radius:inherit;background:var(--a1)}
+.dsrow .chip{min-width:74px;justify-content:center;text-align:center}

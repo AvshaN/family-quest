@@ -24,6 +24,55 @@ POOLS = {
 HEBREW = re.compile(r"[֐-׿]")
 
 
+
+def check_fig(fig, it):
+    """A question's sketch (data/README.md, app.js figSVG): its shape, and that no label gives the answer away."""
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if not isinstance(fig, dict) or not fig:
+        return ["must be an object with something in it"]
+    errs = [f"unknown key {k!r}" for k in fig if k not in ("pts", "lines", "segs", "poly", "par", "win", "free")]
+    labels = []
+    for p in fig.get("pts", []):
+        if not (isinstance(p, list) and 2 <= len(p) <= 4 and num(p[0]) and num(p[1])):
+            errs.append(f"a point is [x, y] or [x, y, label] or [x, y, label, side]: {p!r}")
+            continue
+        if len(p) > 2:
+            labels.append(p[2])
+        if len(p) > 3 and p[3] not in ("n", "s", "e", "w", "ne", "nw", "se", "sw"):
+            errs.append(f"a label's side is one of n s e w ne nw se sw: {p!r}")
+    for l in fig.get("lines", []):
+        ok = isinstance(l, dict) and (
+            (isinstance(l.get("p"), list) and len(l["p"]) == 4 and all(map(num, l["p"])) and l["p"][:2] != l["p"][2:])
+            or num(l.get("x")) or (num(l.get("m")) and num(l.get("b"))))
+        if not ok or set(l) - {"p", "x", "m", "b", "t", "dash"}:
+            errs.append(f"a line is {{m, b}}, {{x}} or {{p: [x1, y1, x2, y2]}}, with t and dash if wanted: {l!r}")
+        elif "t" in l:
+            labels.append(l["t"])
+    for s in fig.get("segs", []):
+        if not (isinstance(s, list) and len(s) in (4, 5) and all(map(num, s[:4]))):
+            errs.append(f"a segment is [x1, y1, x2, y2] (a fifth item makes it dashed): {s!r}")
+    poly = fig.get("poly", [])
+    if poly and not (isinstance(poly, list) and len(poly) >= 3 and all(isinstance(p, list) and len(p) == 2 and all(map(num, p)) for p in poly)):
+        errs.append("poly is three or more [x, y]")
+    for q in fig.get("par", []):
+        if not (isinstance(q, dict) and num(q.get("a")) and q.get("a") and num(q.get("b")) and num(q.get("c")) and not set(q) - {"a", "b", "c", "t"}):
+            errs.append(f"a parabola is {{a, b, c}} with a not 0, and t if wanted: {q!r}")
+        elif "t" in q:
+            labels.append(q["t"])
+    win = fig.get("win")
+    if win is not None and not (isinstance(win, list) and len(win) == 4 and all(map(num, win)) and win[0] < win[1] and win[2] < win[3]):
+        errs.append("win is [x0, x1, y0, y1]")
+    plain = lambda t: str(t).replace("{", "").replace("}", "").replace(" ", "")
+    answer = plain((it.get("options") or [""])[0])
+    for t in labels:
+        if not isinstance(t, str) or not t.strip():
+            errs.append(f"a label is text: {t!r}")
+        elif HEBREW.search(t):
+            errs.append(f"a label is math, left to right, with no Hebrew: {t!r}")
+        elif len(answer) >= 4 and answer in plain(t):
+            errs.append(f"the label {t!r} gives the answer away")
+    return errs
+
 def check_file(path):
     errors, warnings = [], []
     pool = os.path.splitext(os.path.basename(path))[0]
@@ -45,9 +94,11 @@ def check_file(path):
         for key in ("id", "topic", "level", "q", "options", "explain"):
             if key not in it:
                 errors.append(f"{where}: missing {key!r}")
-        extra = set(it) - {"id", "topic", "level", "q", "options", "explain", "ltr", "choice"}
+        extra = set(it) - {"id", "topic", "level", "q", "options", "explain", "ltr", "choice", "fig"}
         if extra:
             errors.append(f"{where}: unknown fields {sorted(extra)}")
+        if "fig" in it:
+            errors.extend(f"{where}: fig: {e}" for e in check_fig(it["fig"], it))
         qid = it.get("id", "")
         if not str(qid).startswith(pool + "-"):
             errors.append(f"{where}: id must start with '{pool}-'")

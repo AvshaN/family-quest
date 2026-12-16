@@ -438,6 +438,41 @@ tests with the girls and gives feedback; Claude writes the code.
   English test of 24.11.2026 was her sheet "Module E - Test 2 Vocabulary":
   each of its 43 words is asked by translation (matched), by definition and
   in a sentence (`Vocabulary: Test 2`, 129 questions).
+- **A sketch for a graph question** (`figSVG`, `figOf`, a question's `fig`;
+  the eldest, by Avsha, 2026-12-16: "in math questions that describes an
+  x/y graph or will include the graph if appeared in a test or worksheet,
+  please add a sketch of the graph and lines to them (as we done with
+  formulas)"). A question's `fig` names what is in the picture (points,
+  lines, segments, a shape, a parabola: `data/README.md` has the format and
+  the rules) and the app draws it under the question, and under a lesson's
+  worked example: a pair of axes with no grid and no numbers, so nothing
+  can be read off it; a label says only what the question says ("(1, k)"
+  stands where k really is). **The line she is asked for is not drawn**:
+  ten sketches first had it dashed, and its lean alone ruled out two of
+  the four equations in five of them and nearly gave the slope in three
+  more (counted, scratch `figs/tighten.py`); a point she is asked for is
+  a dot with no name only where the drawn givens show its place anyway
+  (two drawn lines meeting, the middle of a drawn segment). **A question whose picture
+  alone would answer it has none** (how many points do they meet in, are
+  they perpendicular). 98 of the grade-10 math questions have one (the
+  line's topics, the parabola, midpoint, distance, a triangle's area, the
+  parallelograms on the axes); five were left without on purpose (074,
+  090, 121, 029, and 103 which has no axes); the twins' bank has no such
+  question yet. **When a page of hers shows a graph, the question written
+  from it gets its `fig`.** The lines' four colours are fixed, not her
+  aura's (two of the auras are near greys), and were run through the
+  dataviz skill's palette check on the picture's ground. A label is set by
+  the app where it touches the least (`place`); a fourth item on a point
+  forces its side. The picture is 204 px high so that the four answers and
+  the tools stay on the first screen of a 390 x 844 phone; a question
+  typed on the number pad scrolls. `tools/check_bank.py` checks a sketch's
+  shape and refuses a label that holds the answer. **How it was checked**:
+  every sketch drawn and looked at, the labels' overlaps measured in the
+  page; a second reader, blind, worked each question out again and
+  compared the lines, the points and the hidden values with the sketch;
+  one question played in Dad's test profile at 390 x 844. **Not seen on a
+  real phone: ask the eldest** whether it helps, whether it is large
+  enough, and whether any picture says too much.
 - **The formula sheet** (`FORMULAS`, `openFormulas`; the eldest, 2026-11-22):
   a math question has a "formulas" button that opens the sheet her class is
   handed in tests, whole, over the question. Only what the Ministry's sheet
@@ -740,6 +775,50 @@ tests with the girls and gives feedback; Claude writes the code.
   passes under it), and whether 115 px of bar is too much of a small
   screen: ask. The girls' tabs were not touched: offer the same if he
   likes it.
+- **Dad's screen in a PC window** (2026-12-16; app.js "Dad's screen in a PC
+  window", app.css's last block). His words, of the read-only page first
+  made for his PC ("His PC", near the end): "I described it as a companion
+  app which wasn't the correct term, I'd like this app to have the same
+  options/features like the parent phone app and then some. it's easier
+  and more useful for me to review everything on this pc than on the
+  phone, which the email provides to some degree but not interactively. I
+  only use my phone when necessary". So the PC's app **is this screen**,
+  opened on the PC from the family's link and installed from the browser
+  as an app: every tab, button and write is the phone's, by the same code,
+  with his code and PIN typed by him as on the phone. In a window of 1000
+  px and more (`DESK`, set in `show`; `body.desk`) the tabs stand in a rail
+  at the side with the tab's sections under them, the Sheet's last reading
+  and the lock at its foot (`deskParent`); the sections lie in two columns
+  from 1240 px (`DESK_SIDE` names the second column's, `DESK_WIDE` the
+  ones that take the whole width); what waits for him is first, its rows
+  side by side; a girl's fold is open until he shuts it and the three
+  stand side by side. Under 1000 px it is the phone's screen to the
+  letter. **One tab is the PC's alone, "מעקב"** (`parentTrack`): eight
+  weeks day by day for the three (a cell in her colour, fuller the more of
+  her five were right; a tap shows what each was asked that day and how
+  she answered, arrows step a day), and **the new questions left in each
+  subject as days of play** (`stockOf`: her share of the pool that her
+  class has reached and that neither she nor her classmate has met, at
+  two a day for math and English and by the subject's weight for the
+  fifth; under 14 days gold, under 7 red: this is where a refill is seen
+  coming). It reads the rows the app holds (two months). A PC window is
+  left open, so it reads the Sheet again when he comes back to it, five
+  minutes apart at most, and by the round button (`deskSync`); it starts
+  a new day by itself after midnight; his PIN can be typed on the
+  keyboard; the rail offers "install" where the browser allows it. **A
+  new section of his gets a place**: add its id to `DESK_SIDE` or
+  `DESK_WIDE`, or it goes to the first column. Walked on the simulator
+  with a copy of the family's rows (scratch `companion-test/stage.js`
+  stages it; `_yard.html?k=TEST42`): every tab at 1440, 1100 and 400 px
+  (no sideways scroll; at 400 the phone's four tabs), a mark taken off
+  from the PC layout reaching the Sheet, a day chosen and stepped, the
+  reading again, the lock and the typed PIN, his test profile and back.
+  **Not seen from here**: the live site in his own browser on the PC, the
+  install as an app, how the popups (phone-shaped sheets in the middle)
+  feel on a wide window. **Ask.** Next, his to choose: the popups and
+  sheets laid out for the PC; a notebook photo opened large beside its
+  row; the bank's questions by topic with who answered what; the points
+  and the board by any week.
 - **The girls' tabs are laid out as his** (2026-12-01, the same day: "do
   the same for the girls' tabs with a few updates"; app.js "the girls' tab
   bar", "the girls' tabs, laid out as his"). **Six tabs**: today, her
@@ -2584,6 +2663,15 @@ on this computer allowing me better visibility and more").
   waits, and a notice when something new does (each asks his leave
   once); the yardstick beside each mark; the live version against the
   repo's; anything he misses in it.
+- **The PC's app is Dad's screen itself, not that page** (the same
+  evening, on seeing it: "a companion app ... wasn't the correct term").
+  See "Dad's screen in a PC window" above: fq-57. The page in Claude is
+  still there, private and read-only, and still wants a rebuild after a
+  refill for as long as it is kept: **ask whether to delete it** (a
+  delete is his word; `tools/companion/` would go with it). What it had
+  that his screen did not, the days of new questions left and the weeks
+  day by day, is in the PC's tab "מעקב" now, by the app's own functions
+  and not a second copy of them.
 - **Not on this PC**: Playwright (the walks of this guide), ffmpeg,
   Android's USB tools. A walk here is the simulator, a test page with
   `FQ_TEST` (`_yard.html`: index.html with the flag set before app.js;

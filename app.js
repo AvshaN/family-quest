@@ -4106,6 +4106,8 @@ function show(v, quiet) {
   if (v === "pet" && (!petOn() || !me())) v = "home";
   view = v;
   layer.innerHTML = "";
+  DESK = v === "parent" && parentOK && DESK_MQ.matches;   // Dad's screen in a PC window
+  document.body.classList.toggle("desk", DESK);
   const girlTabs = GIRL_VIEWS.includes(v);
   tabsEl.hidden = !girlTabs;
   if (v === "pet") {   // her creature's world is a screen over the page (the layer); the tab bar stays over it (body.inworld)
@@ -4121,7 +4123,7 @@ function show(v, quiet) {
   if (!quiet) window.scrollTo(0, 0);
   auraMood({ calm: 0, energy: v === "parent" ? 0.15 : v === "know" ? 0.2 : 0.32 });
   if (v === "home") setTimeout(tokenCheck, 500);
-  if (girlTabs) pspy();
+  if (girlTabs || DESK) pspy();
 }
 const flavorTitle = p => ({ portfolio: "Portfolio", routine: "The season", stage: "Setlist" })[p.flavor] || "החודש";
 
@@ -4381,15 +4383,130 @@ function renderParent() {
       <div class="keypad" dir="ltr">${keys}<span></span><button type="button" data-act="pin" data-k="0">0</button><button type="button" data-act="pin" data-k="del" aria-label="מחיקה">⌫</button></div>
       ${LIVE ? "" : `<p class="small faint">בתצוגה לדוגמה הקוד הוא 1234</p>`}</div>`;
   }
-  const tabs = [["today", "היום"], ["month", "החודש"], ["life", "מכל הזמנים"], ["settings", "הגדרות"]];
-  const secs = { today: parentToday, month: parentMonth, life: parentLife, settings: parentSettings }[ptab]().filter(Boolean);
+  const tabs = [["today", "היום"], ["month", "החודש"], ["life", "מכל הזמנים"]].concat(DESK ? [["track", "מעקב"]] : [], [["settings", "הגדרות"]]);
+  if (!tabs.some(t => t[0] === ptab)) ptab = "today";   // the PC's own tab, in a window made narrow
+  const secs = { today: parentToday, month: parentMonth, life: parentLife, track: parentTrack, settings: parentSettings }[ptab]().filter(Boolean);
   const named = secs.filter(x => x.id);
+  if (DESK) return deskParent(tabs, secs, named);
   return `
   <header class="top"><button type="button" class="round" data-act="leaveParent" aria-label="יציאה">${ICON.back}</button><span class="eyebrow">Parent</span><span style="width:44px"></span></header>
   <h1 class="display" style="font-size:36px">${D} ${MONTHS[M - 1]}, יום ${DAYS_FULL[new Date(Y, M - 1, D).getDay()]}</h1>
   <nav class="pnav"><div class="ptabs" role="tablist">${tabs.map(([k, t]) => `<button type="button" role="tab" data-act="ptab" data-k="${k}" aria-selected="${k === ptab}">${t}</button>`).join("")}</div>
     ${named.length > 2 ? `<div class="pjump">${named.map(x => `<button type="button" data-act="pjump" data-to="ps-${x.id}"${x.n ? ' class="has"' : ""}>${PICON[x.id] || ""}<span>${x.name}</span>${x.n ? `<b class="num">${x.n}</b>` : ""}</button>`).join("")}</div>` : ""}</nav>
   ${secs.map(psecHTML).join("")}`;
+}
+
+/* ---------- Dad's screen in a PC window (Avsha, 2026-12-16) ----------
+ * His words, of a read-only page first made for his PC: "I'd like this app to have the same options/features like the
+ * parent phone app and then some. it's easier and more useful for me to review everything on this pc than on the
+ * phone, which the email provides to some degree but not interactively. I only use my phone when necessary". So it is
+ * this screen itself, opened on the PC from the family's link and installed from the browser as an app: every tab,
+ * button and write is the phone's, by the same code, and nothing is written a second time. In a window 1000 px wide or
+ * more (DESK) the tabs stand in a rail at the side with the tab's sections under them, the sections lie in two columns
+ * (DESK_SIDE names the second column's, DESK_WIDE the ones that take the whole width), and each girl's fold is open,
+ * the three side by side. One tab is the PC's alone, "מעקב" (parentTrack): eight weeks day by day for the three, any
+ * day's questions as each answered them, and the new questions left in each subject. A window left open reads the
+ * Sheet again when he comes back to it, every five minutes at most (deskSync), and by the round button at the rail's
+ * foot. Under 1000 px it is the phone's screen, to the letter. */
+const DESK_MQ = window.matchMedia("(min-width:1000px)");
+let DESK = false, DDAY = "", DSYNC = Date.now(), DSYNC_BUSY = false;
+const DESK_SIDE = { exams: 1, pets: 1, more: 1, streak: 1, all: 1, coin: 1, pause: 1, lab: 1, sys: 1 }, DESK_WIDE = { call: 1, girls: 1, days: 1, stock: 1 };
+const DICON = {
+  today: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), month: I('<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
+  life: I('<path d="M4 16.5l5-5 3.5 3L20 7"/><path d="M15.5 7H20v4.5"/>'), track: I('<path d="M4 6.5h16M4 12h16M4 17.5h16"/><path d="M8 4.6v3.8M15 10.1v3.8M10.5 15.6v3.8"/>'),
+  settings: I('<path d="M5 7h7M16.5 7H19M5 12h2M11.5 12H19M5 17h8M17.5 17H19"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="9.2" cy="12" r="2.1"/><circle cx="15.2" cy="17" r="2.1"/>'),
+  sync: I('<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.4v4.3h-4.3"/>'),
+  prev: I('<path d="M9 5l7 7-7 7"/>'), next: I('<path d="M15 5l-7 7 7 7"/>'),
+  install: I('<path d="M12 4v10.5M7.8 10.6l4.2 4.2 4.2-4.2"/><path d="M5 19.5h14"/>')
+};
+/* what waits for his word: the marks, the grades to confirm, the notebook pages */
+function waitsN() {
+  const marks = canFlag() ? marksWaiting().slice(0, 20).length : 0, grades = canProve() ? pastExams().filter(e => waitsYes(e) && profile(e.p)).length : 0;
+  const pgs = canPage() ? pages().filter(x => !x.st && profile(x.p)).length : 0;
+  return { marks, grades, pgs, n: marks + grades + pgs };
+}
+function deskParent(tabs, secs, named) {
+  const top = [], a = [], b = [], end = []; let seen = false;
+  secs.forEach(x => { if (!x.id) (seen ? b : top).push(x); else if (DESK_WIDE[x.id]) (seen ? end : top).push(x); else { seen = true; (DESK_SIDE[x.id] ? b : a).push(x); } });
+  const wn = waitsN().n, at = new Date(DSYNC), col = l => l.map(psecHTML).join("");
+  return `<aside class="drail">
+    <div class="dbrand"><span class="eyebrow">Aura · Parent</span><h1 class="display">${D} ${MONTHS[M - 1]}</h1><span class="small muted">יום ${DAYS_FULL[new Date(Y, M - 1, D).getDay()]}</span></div>
+    <nav class="dtabs" role="tablist" aria-label="לשוניות">${tabs.map(([k, t]) => `<button type="button" role="tab" data-act="ptab" data-k="${k}" aria-selected="${k === ptab}">${DICON[k] || ""}<span>${t}</span>${k === "today" && wn ? `<b class="num" aria-label="מחכים לך ${wn}">${wn}</b>` : ""}</button>`).join("")}</nav>
+    ${named.length > 1 ? `<nav class="pjump" aria-label="חלקי המסך">${named.map(x => `<button type="button" data-act="pjump" data-to="ps-${x.id}"${x.n ? ' class="has"' : ""}>${PICON[x.id] || ""}<span>${x.name}</span>${x.n ? `<b class="num">${x.n}</b>` : ""}</button>`).join("")}</nav>` : ""}
+    <div class="dfoot">${LIVE ? `<button type="button" class="round${DSYNC_BUSY ? " busy" : ""}" data-act="dsync" aria-label="קריאה מחדש מהגיליון" title="קריאה מחדש מהגיליון">${DICON.sync}</button><span class="small faint num" title="נקרא מהגיליון" dir="ltr">${pad2(at.getHours())}:${pad2(at.getMinutes())}</span>` : "<span></span>"}
+      ${deferredInstall && !(window.matchMedia && matchMedia("(display-mode: standalone)").matches) ? `<button type="button" class="round" data-act="install" aria-label="להתקין כאפליקציה במחשב" title="להתקין כאפליקציה במחשב">${DICON.install}</button>` : ""}
+      <button type="button" class="round" data-act="leaveParent" aria-label="נעילה ויציאה" title="נעילה ויציאה">${ICON.lock}</button></div>
+  </aside>
+  <div class="dmain">${col(top)}${a.length || b.length ? `<div class="dcols${a.length && b.length ? "" : " one"}">${a.length ? `<div class="dcol">${col(a)}</div>` : ""}${b.length ? `<div class="dcol">${col(b)}</div>` : ""}</div>` : ""}${col(end)}</div>`;
+}
+function deskSync(force) {
+  if (!LIVE || !BOOTED || !DESK || DSYNC_BUSY || document.hidden || (!force && Date.now() - DSYNC < 5 * 60000)) return;
+  DSYNC_BUSY = true;
+  const btn = $("[data-act=dsync]", app); if (btn) btn.classList.add("busy");
+  sync().catch(() => false).then(() => { DSYNC = Date.now(); DSYNC_BUSY = false; repaint(); const b2 = $("[data-act=dsync]", app); if (b2) b2.classList.remove("busy"); });
+}
+setInterval(() => {   // a window left open over midnight starts the new day by itself; nothing brings a PC's window "back to the front"
+  if (DESK && ymd(new Date()) !== TODAY && !layer.innerHTML && !$("input:focus, textarea:focus", app)) return location.reload();
+  deskSync(false);
+}, 60000);
+/* a PC has a keyboard: his PIN can be typed, Backspace takes a digit back (the pad's own buttons do the work) */
+document.addEventListener("keydown", e => {
+  if (view !== "parent" || parentOK || layer.innerHTML || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = /^[0-9]$/.test(e.key) ? e.key : e.key === "Backspace" ? "del" : "", b = k && $(`.keypad [data-act=pin][data-k="${k}"]`, app);
+  if (b) { e.preventDefault(); b.click(); }
+});
+document.addEventListener("visibilitychange", () => deskSync(false));
+window.addEventListener("focus", () => deskSync(false));
+DESK_MQ.addEventListener("change", () => { if (view === "parent" && parentOK && !layer.innerHTML) { const y = window.scrollY; show("parent", true); window.scrollTo(0, y); } });
+
+/* the PC's own tab. A day is a cell in her colour, fuller the more of her five were right; a tap on any cell shows what
+ * each of the three was asked that day and how she answered. */
+const TRACK_WEEKS = 8;
+function dayRow(r) {
+  const q = QIDX[r.q], kind = r.r === 1 ? "נקמה" : r.r === 2 ? "תרגול" : r.r === 3 ? "חיזוק" : "";
+  return `<div class="rv mq"><span class="mk ${r.ok ? "ok" : "no"}">${r.ok ? "✓" : "✗"}</span><span class="t"><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(q ? q.topic : r.t)}</b>${kind ? ` <span class="chip">${kind}</span>` : ""}${+r.s > 0 ? ` <span class="small faint">${secText(+r.s)}</span>` : ""}${r.f ? ` <span class="chip warn dflag" role="img" aria-label="סימנה: עוד לא למדנו" title="סימנה: עוד לא למדנו">${ICON.flag}</span>` : ""}
+    ${q ? `<br><span class="muted" ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</span>${r.ok ? "" : `<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>`}` : ""}</span></div>`;
+}
+/* the new questions she has left in each subject, and for how many days of play: the questions of her share of the pool
+ * (shareOf) that her class has reached (studied) and that neither she nor a girl of her class has met, at two a day for
+ * math and English and by the subject's weight for the fifth. An estimate: an exam's week and the weakest-topic
+ * question draw otherwise. */
+function stockOf(p) {
+  const tr = TRACKS[p.track] || TRACKS.g7, all = rows();
+  const others = tr.other.filter(([pool]) => asks(p, pool)), sum = others.reduce((s, o) => s + o[1], 0) || 1;
+  return [[tr.math, 2], [tr.eng, 2]].concat(others.map(([pool, w]) => [pool, w / sum])).filter(([pool]) => asks(p, pool)).map(([pool, rate]) => {
+    const ids = new Set(sharers(p, pool).map(x => x.id)), met = new Set(all.filter(r => r.pool === pool && ids.has(r.p)).map(r => r.q));
+    const mine = shareOf(p, pool).filter(q => studied(p, q)), left = mine.filter(q => !met.has(q.id)).length;
+    return { pool, left, of: mine.length, days: Math.floor(left / rate) };
+  }).sort((x, y) => x.days - y.days);
+}
+function parentTrack() {
+  const ps = FAM.profiles, all = rows(), s0 = addDays(weekStart(TODAY), -7 * (TRACK_WEEKS - 1));
+  if (!DDAY || DDAY > TODAY || DDAY < s0) DDAY = TODAY;
+  const by = {};
+  all.forEach(r => { if (r.d < s0) return; const e = (by[r.p + "|" + r.d] = by[r.p + "|" + r.d] || { reg: 0, ok: 0, all: [] }); e.all.push(r); if (!r.r) { e.reg++; if (r.ok) e.ok++; } });
+  const weeks = Array.from({ length: TRACK_WEEKS }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(s0, w * 7 + i)));
+  const dm = d => `${+d.slice(8)}.${+d.slice(5, 7)}`;
+  const cell = (p, d) => { if (d > TODAY) return `<i class="dc off"></i>`;
+    const e = by[p.id + "|" + d], full = e && e.reg >= 5, part = e && !full && e.all.length;
+    const say = `${dm(d)} · ${full ? `${e.ok} מתוך 5` : part ? "יום חלקי" : "לא שיחקה"}`;
+    return `<button type="button" class="dc${full ? " p" : part ? " part" : ""}${d === DDAY ? " on" : ""}${d === TODAY ? " now" : ""}" ${full ? `style="--o:${[0.2, 0.26, 0.36, 0.5, 0.7, 1][e.ok]}" ` : ""}data-act="dday" data-d="${d}" aria-label="${esc(p.name)}, ${say}" title="${say}"></button>`; };
+  const line = `<section class="glass pad stack"><div class="dline">
+    <div class="dl-row dl-head"><span></span>${weeks.map(w => `<span class="small faint num" dir="ltr">${dm(w[0])}</span>`).join("")}</div>
+    ${ps.map(p => `<div class="dl-row" style="--a1:${AURAS[auraOf(p)].c[0]}">${nameCell(p)}${weeks.map(w => `<span class="dl-wk">${w.map(d => cell(p, d)).join("")}</span>`).join("")}</div>`).join("")}</div></section>`;
+  const dd = parseYmd(DDAY), head = `<div class="ddhead"><button type="button" class="round" data-act="dstep" data-n="-1" aria-label="היום הקודם"${DDAY <= s0 ? " disabled" : ""}>${DICON.prev}</button>
+    <h3 class="display">יום ${DAYS_FULL[dd.getDay()]}, ${dd.getDate()} ${MONTHS[dd.getMonth()]}</h3>
+    <button type="button" class="round" data-act="dstep" data-n="1" aria-label="היום הבא"${DDAY >= TODAY ? " disabled" : ""}>${DICON.next}</button></div>`;
+  const day = `<div class="d3">${ps.map(p => { const e = by[p.id + "|" + DDAY], rs = e ? e.all.slice().sort((x, y) => (x.r | 0) - (y.r | 0)) : [];
+    const secs = rs.filter(r => !r.r).map(r => +r.s).filter(x => x > 0), full = e && e.reg >= 5;
+    const gist = full ? `<span class="num" dir="ltr"><b>${e.ok}</b><span class="faint">/5</span></span>${secs.length ? `<span class="small muted">${secText(median(secs))}</span>` : ""}${fastOnes(rs.filter(r => !r.r)) >= RUSH.n ? `<span class="chip bad">מהר מדי</span>` : ""}` : `<span class="small ${rs.length ? "muted" : "bad-t"}">${rs.length ? "יום חלקי" : "לא שיחקה"}</span>`;
+    return `<section class="glass pad stack dgirl" style="--a1:${AURAS[auraOf(p)].c[0]}"><div class="row"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="pgist">${gist}</span></div>${rs.map(dayRow).join("")}</section>`; }).join("")}</div>`;
+  const stock = `<div class="d3">${ps.map(p => `<section class="glass pad stack dgirl" style="--a1:${AURAS[auraOf(p)].c[0]}"><div class="row"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span></div>
+    ${stockOf(p).map(x => { const s = subjOf(x.pool), k = x.days < 7 ? " bad" : x.days < 14 ? " warn" : "";
+      return `<div class="dsrow" title="${x.left} שאלות חדשות מתוך ${x.of}"><span class="nm">${emb(s)}${SUBJ[s]}</span><i class="dbar"><i style="width:${x.of ? Math.round(x.left / x.of * 100) : 0}%"></i></i><span class="chip${k} num">${x.days > 60 ? "60+" : x.days} ימים</span></div>`; }).join("")}</section>`).join("")}</div>`;
+  return [
+    psec("days", "יום אחר יום", "יום אחר יום", line + head + day),
+    psec("stock", "שאלות חדשות", "שאלות חדשות שנשארו", stock, `<span class="small muted">ימי משחק עד שהשאלות חוזרות</span>`)];
 }
 
 /* ---------- Dad's screen, laid out to be found in (Avsha, 2026-12-01) ----------
@@ -4428,7 +4545,7 @@ const PICON = {
 const psec = (id, name, title, html, aside, n) => html ? { id, name, title, html, aside: aside || "", n: n || 0 } : null;
 const psecHTML = x => !x.id ? x.html || "" : `<section class="psec${x.id === "call" ? " call" : ""}" id="ps-${x.id}"><div class="ptitle"><span class="pico">${PICON[x.id] || ""}</span><h2 class="display">${x.title}</h2>${x.aside ? `<span class="paside">${x.aside}</span>` : ""}</div>${x.html}</section>`;
 function pfold(key, sum, body, open, cls, style) {
-  const kept = (L.pfold || {})[key], always = open === "always", isOpen = always ? true : kept == null ? !!open : kept;
+  const kept = (L.pfold || {})[key], always = open === "always", isOpen = always ? true : kept == null ? !!open || (DESK && /\bgirl\b/.test(cls || "")) : kept;
   return `<details class="glass pfold${cls ? " " + cls : ""}"${always ? "" : ` data-fold="${esc(key)}"`}${style ? ` style="${style}"` : ""}${isOpen ? " open" : ""}><summary>${sum}<span class="pchev">${PCHEV}</span></summary><div class="pfold-in stack">${body}</div></details>`;
 }
 const pmore = (key, label, body) => `<details class="pmore" data-fold="${esc(key)}"${(L.pfold || {})[key] ? " open" : ""}><summary><span>${label}</span><span class="pchev">${PCHEV}</span></summary><div class="stack">${body}</div></details>`;
@@ -4437,10 +4554,10 @@ document.addEventListener("toggle", e => { const d = e.target; if (d && d.datase
 let PSPY = 0;
 function pspy() {
   const jump = $(".pjump", app), nav = $(".pnav", app);
-  if (!nav) return;
-  nav.classList.toggle("stuck", nav.getBoundingClientRect().top <= 0.5 && window.scrollY > 4);
+  if (!nav && !DESK) return;
+  if (nav) nav.classList.toggle("stuck", nav.getBoundingClientRect().top <= 0.5 && window.scrollY > 4);
   if (!jump) return;
-  const line = nav.getBoundingClientRect().bottom + 90;   // a section is the one in view once its title is in the screen's top part
+  const line = nav ? nav.getBoundingClientRect().bottom + 90 : 170;   // a section is the one in view once its title is in the screen's top part
   let cur = "";
   $$(".psec", app).forEach(x => { if (x.getBoundingClientRect().top <= line) cur = x.id; });
   $$("button", jump).forEach(b => { const on = b.dataset.to === cur;
@@ -4456,6 +4573,7 @@ window.addEventListener("scroll", () => { if (!PSPY && (view === "parent" || GIR
  * What is long is a fold with its gist on it: each subject of her map, the weeks behind her chart, the older exams
  * and pages. On a copy of the family's rows her map was 5.2 screens and is 1.7. */
 Object.assign(PICON, {
+  days: DICON.month, stock: I('<path d="M4.5 8 12 4l7.5 4-7.5 4z"/><path d="M4.5 12 12 16l7.5-4M4.5 16 12 20l7.5-4"/>'),   // the PC's own tab
   week: ICON.flame, month: ICON.cal, subj: TAB_ICON.know, self: PICON.time, path: ICON.flame,
   prize: PICON.gift, share: ICON.cam, shared: ICON.image, look: ICON.star, set: I('<path d="M5 7h7M16.5 7H19M5 12h2M11.5 12H19M5 17h8M17.5 17H19"/><circle cx="14.2" cy="7" r="2.1"/><circle cx="9.2" cy="12" r="2.1"/><circle cx="15.2" cy="17" r="2.1"/>'),
   dad: I('<path d="M2.8 12s3.4-6.3 9.2-6.3 9.2 6.3 9.2 6.3-3.4 6.3-9.2 6.3S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/>')
@@ -4517,8 +4635,7 @@ function parentToday() {
     const k = [...a].filter(x => b.has(x)).length;
     return `${joinHe(g.map(p => esc(p.name)))} קיבלו היום ${k ? `${k} שאלות משותפות` : "שאלות שונות לגמרי"}.`;
   }).join(" ");
-  const marks = canFlag() ? marksWaiting().slice(0, 20).length : 0, grades = canProve() ? pastExams().filter(e => waitsYes(e) && profile(e.p)).length : 0;
-  const pgs = canPage() ? pages().filter(x => !x.st && profile(x.p)).length : 0;
+  const { marks, grades, pgs } = waitsN();
   return [
     { html: scriptCard(true) },
     psec("call", "מחכה לך", "מחכה לך", (canFlag() ? flagsCard() : "") + gradesCard() + (pgs ? pagesWaitCard() : ""), "", marks + grades + pgs),
@@ -5521,7 +5638,7 @@ function startFix() {
     <h2 class="display fixhead">${esc(fx.st.topic)}</h2>
     ${fx.idea ? `<section class="glass pad stack"><span class="eyebrow">The idea</span><ul class="idea">${fx.idea.map(t => `<li>${fmt(t)}</li>`).join("")}</ul></section>` : ""}
     ${ex ? `<section class="glass pad stack"><span class="eyebrow">Worked example</span>
-      <p class="exq" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.q)}</p>
+      <p class="exq" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.q)}</p>${figOf(ex)}
       <p>התשובה: <b dir="${optDir(ex.options[0])}">${fmt(ex.options[0])}</b></p>
       <p class="muted" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.explain)}</p></section>` : ""}
     <button type="button" class="btn btn-primary wide" data-act="fixGo">הבנתי, לשאלות</button>
@@ -5584,6 +5701,110 @@ function segs() {
     return `<span class="seg ${it.rev ? "rev" : ""} ${st} ${redo && k === at ? "now" : ""}"><i></i></span>`;
   }).join("")}</div>`;
 }
+/* ---------- a sketch for a graph question (the eldest, 2026-12-16) ----------
+ * Her words, by Dad: "in math questions that describes an x/y graph or will include the graph if appeared in a test or
+ * worksheet, please add a sketch of the graph and lines to them (as we done with formulas)". A question's `fig`
+ * (data/README.md) names what is in the picture: points, lines, segments, a shape, a parabola; figSVG draws it on a pair
+ * of axes, under the question. It is a sketch as a teacher draws one on the board: true in its shape, with no grid and no
+ * numbers on the axes, so nothing can be read off it, and a label says only what the question says ("(1, k)" stands
+ * where k really is). The line she is asked for is not drawn (its lean alone rules out half the answers), and a
+ * question whose picture alone would answer it (in how many points do they meet, are they perpendicular) has none. Each label is set where it touches the least (place); each line has a colour of its own,
+ * four that stay apart for every eye, and the words stay in the text's ink. */
+function figSVG(f) {
+  const W = 320, H = 204, PAD = 27, E = 7, FS = 12.5;   // low, so that the answers stay on a phone's first screen
+  const r1 = v => Math.round(v * 10) / 10;
+  const L = (f.lines || []).map(l => l.p ? l.p : l.x != null ? [l.x, 0, l.x, 1] : [0, l.b, 1, l.m + l.b]);
+  const pars = f.par || [], pts = f.pts || [], segs = f.segs || [], poly = f.poly || [];
+  const pv = (q, x) => q.a * x * x + q.b * x + q.c;
+  let x0, x1, y0, y1;
+  if (f.win) [x0, x1, y0, y1] = f.win;
+  else {   // the window holds the origin and everything the picture names: points, where a line meets the axes and another line
+    const P = [[0, 0]];
+    pts.forEach(p => P.push([p[0], p[1]]));
+    segs.forEach(s => P.push([s[0], s[1]], [s[2], s[3]]));
+    poly.forEach(p => P.push(p));
+    (f.lines || []).forEach(l => { if (l.p) P.push([l.p[0], l.p[1]], [l.p[2], l.p[3]]); else if (l.x != null) P.push([l.x, 0]); else { P.push([0, l.b]); if (l.m) P.push([-l.b / l.m, 0]); } });
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], rx = a[2] - a[0], ry = a[3] - a[1], sx = b[2] - b[0], sy = b[3] - b[1], den = rx * sy - ry * sx;
+      if (Math.abs(den) > 1e-9) { const t = ((b[0] - a[0]) * sy - (b[1] - a[1]) * sx) / den; P.push([a[0] + t * rx, a[1] + t * ry]); }
+    }
+    pars.forEach(q => { const vx = -q.b / (2 * q.a), disc = q.b * q.b - 4 * q.a * q.c, half = disc > 0 ? Math.sqrt(disc) / Math.abs(2 * q.a) : 0;
+      const d = Math.max(half * 1.45, Math.abs(vx) * 1.15, 1.5 / Math.sqrt(Math.abs(q.a)));
+      P.push([vx, pv(q, vx)], [0, q.c], [vx - d, pv(q, vx - d)], [vx + d, pv(q, vx + d)]); });
+    const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+    x0 = Math.min(...xs); x1 = Math.max(...xs); y0 = Math.min(...ys); y1 = Math.max(...ys);
+    if (x1 - x0 < 1e-6) { x0 -= 1; x1 += 1; }
+    if (y1 - y0 < 1e-6) { y0 -= 1; y1 += 1; }
+    const mx = (x1 - x0) * 0.2, my = (y1 - y0) * 0.2;
+    x0 -= mx; x1 += mx; y0 -= my; y1 += my;
+  }
+  const iw = W - 2 * PAD, ih = H - 2 * PAD;
+  let sx = iw / (x1 - x0), sy = ih / (y1 - y0);
+  if (!f.free && !pars.length) {   // one scale for both axes, so that a right angle looks like one
+    const s = Math.min(sx, sy), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    x0 = cx - iw / s / 2; x1 = cx + iw / s / 2; y0 = cy - ih / s / 2; y1 = cy + ih / s / 2; sx = sy = s;
+  }
+  const X = x => PAD + (x - x0) * sx, Y = y => H - PAD - (y - y0) * sy;
+  const mid = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* the part of a line that is inside a box: [x1, y1, x2, y2], or null */
+  const within = (ax, ay, bx, by, l, t, r, b, whole) => {
+    const dx = bx - ax, dy = by - ay; let t0 = whole ? -1e9 : 0, t1 = whole ? 1e9 : 1;
+    const edge = (p, q) => { if (Math.abs(p) < 1e-9) return q >= 0; const k = q / p; if (p < 0) { if (k > t1) return false; if (k > t0) t0 = k; } else { if (k < t0) return false; if (k < t1) t1 = k; } return true; };
+    return edge(-dx, ax - l) && edge(dx, r - ax) && edge(-dy, ay - t) && edge(dy, b - ay) && t1 - t0 > 1e-9 ? [ax + t0 * dx, ay + t0 * dy, ax + t1 * dx, ay + t1 * dy] : null;
+  };
+  const strokes = [], taken = [], out = [], words = [];
+  const ox = mid(X(0), E + 4, W - E - 4), oy = mid(Y(0), E + 4, H - E - 4);
+  strokes.push([E, oy, W - E, oy], [ox, E, ox, H - E]);
+  out.push(`<path class="ax" d="M${E} ${r1(oy)}H${W - E - 2}M${r1(ox)} ${H - E}V${E + 2}"/><path class="axh" d="M${W - E + 1} ${r1(oy)}l-8 -3.6v7.2zM${r1(ox)} ${E - 1}l-3.6 8h7.2z"/>`);
+  const xn = { x: W - E - 13, y: oy + 5 > H - 22 ? oy - 21 : oy + 5, w: 11, h: 16 }, yn = { x: ox + 7 > W - 20 ? ox - 18 : ox + 7, y: E - 1, w: 11, h: 16 };
+  taken.push(xn, yn);
+  words.push(`<text class="axn" x="${r1(xn.x + 5.5)}" y="${r1(xn.y + 12.5)}" text-anchor="middle">x</text><text class="axn" x="${r1(yn.x + 5.5)}" y="${r1(yn.y + 12.5)}" text-anchor="middle">y</text>`);
+  if (poly.length) {
+    out.unshift(`<polygon class="pl" points="${poly.map(p => r1(X(p[0])) + "," + r1(Y(p[1]))).join(" ")}"/>`);
+    poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; strokes.push([X(p[0]), Y(p[1]), X(q[0]), Y(q[1])]); });
+  }
+  const drawn = L.map((l, i) => { const c = within(X(l[0]), Y(l[1]), X(l[2]), Y(l[3]), E, E, W - E, H - E, true);
+    if (c) { strokes.push(c); out.push(`<path class="ln l${i % 4}${f.lines[i].dash ? " dash" : ""}" d="M${r1(c[0])} ${r1(c[1])}L${r1(c[2])} ${r1(c[3])}"/>`); }
+    return c; });
+  const curves = pars.map((q, i) => { const pp = [];
+    for (let k = 0; k <= 56; k++) { const x = x0 + (x1 - x0) * (k / 56 * 1.1 - 0.05); pp.push([X(x), Y(pv(q, x))]); }
+    const seen = pp.filter(p => p[0] > E && p[0] < W - E && p[1] > E && p[1] < H - E);
+    pp.forEach((p, k) => { if (k) strokes.push([pp[k - 1][0], pp[k - 1][1], p[0], p[1]]); });
+    out.push(`<path class="ln l${(L.length + i) % 4}" d="M${pp.map(p => r1(p[0]) + " " + r1(mid(p[1], -400, 800))).join("L")}"/>`);
+    return seen; });
+  segs.forEach(s => { const c = [X(s[0]), Y(s[1]), X(s[2]), Y(s[3])]; strokes.push(c); out.push(`<path class="sg${s[4] ? " dash" : ""}" d="M${r1(c[0])} ${r1(c[1])}L${r1(c[2])} ${r1(c[3])}"/>`); });
+  pts.forEach(p => { const x = X(p[0]), y = Y(p[1]); taken.push({ x: x - 5, y: y - 5, w: 10, h: 10 }); out.push(`<circle class="pt" cx="${r1(x)}" cy="${r1(y)}" r="4.2"/>`); });
+  /* a label goes where it is inside the picture, on no other label and across the fewest lines; earlier in the list wins a tie */
+  const crossed = (b, s) => !!within(s[0], s[1], s[2], s[3], b.x, b.y, b.x + b.w, b.y + b.h);
+  const place = (t, cands) => {
+    const w = String(t).length * FS * 0.55 + 6, h = FS + 4; let best = null;
+    cands(w, h).forEach((c, i) => { const b = { x: mid(c[0], 3, W - 3 - w), y: mid(c[1], 3, H - 3 - h), w, h };
+      const k = (Math.abs(b.x - c[0]) + Math.abs(b.y - c[1])) * 1.5 + i * 0.7
+        + taken.reduce((n, o) => n + (b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h ? 120 : 0), 0)
+        + strokes.reduce((n, s) => n + (crossed(b, s) ? 14 : 0), 0);
+      if (!best || k < best.k) best = { b, k }; });
+    taken.push(best.b);
+    words.push(`<text x="${r1(best.b.x + w / 2)}" y="${r1(best.b.y + h - 4.5)}" text-anchor="middle">${esc(t)}</text>`);
+  };
+  const named = pts.filter(p => p[2]), all = named.length ? named.map(p => [X(p[0]), Y(p[1])]).concat(poly.map(p => [X(p[0]), Y(p[1])])) : [];
+  const cen = all.length > 1 ? [all.reduce((n, p) => n + p[0], 0) / all.length, all.reduce((n, p) => n + p[1], 0) / all.length] : [ox, oy];
+  const DIRS = { ne: [1, -1], nw: [-1, -1], se: [1, 1], sw: [-1, 1], n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+  named.forEach(p => { const x = X(p[0]), y = Y(p[1]), vx = x - cen[0], vy = y - cen[1], vl = Math.hypot(vx, vy) || 1;
+    const dirs = p[3] ? [DIRS[p[3]]] : Object.values(DIRS).map(d => [d, (d[0] * vx + d[1] * vy) / vl / Math.hypot(d[0], d[1])]).sort((a, b) => b[1] - a[1]).map(d => d[0]);
+    place(p[2], (w, h) => [].concat(...[1, 2.3].map(k => dirs.map(d => [d[0] > 0 ? x + 7 * k : d[0] < 0 ? x - 7 * k - w : x - w / 2, d[1] < 0 ? y - 6 * k - h : d[1] > 0 ? y + 6 * k : y - h / 2])))); });   // near it, then a step further
+  (f.lines || []).forEach((l, i) => { const c = drawn[i]; if (!l.t || !c) return;
+    const dx = c[2] - c[0], dy = c[3] - c[1], len = Math.hypot(dx, dy) || 1; let nx = -dy / len, ny = dx / len;
+    if (ny > 0 || (!ny && nx < 0)) { nx = -nx; ny = -ny; }   // first the side that looks up
+    const up = c[1] < c[3] ? [0.86, 0.14, 0.68, 0.32] : [0.14, 0.86, 0.32, 0.68];   // first the end that is higher
+    place(l.t, (w, h) => [].concat(...up.map(t => [1, -1].map(sd => { const off = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2 + 5;
+      return [c[0] + dx * t + sd * nx * off - w / 2, c[1] + dy * t + sd * ny * off - h / 2]; })))); });
+  pars.forEach((q, i) => { const s = curves[i]; if (!q.t || !s.length) return;
+    const a = s[Math.floor(s.length * 0.12)], b = s[Math.floor(s.length * 0.88)], v = [X(-q.b / (2 * q.a)), Y(pv(q, -q.b / (2 * q.a)))], dn = q.a > 0 ? 1 : -1;
+    place(q.t, (w, h) => [[b[0] + 8, b[1] - h / 2], [a[0] - 8 - w, a[1] - h / 2], [v[0] - w / 2, v[1] + (dn > 0 ? 9 : -9 - h)], [b[0] - 8 - w, b[1] - h / 2], [a[0] + 8, a[1] - h / 2], [v[0] - w / 2, v[1] - (dn > 0 ? 40 + h : -40)],
+      [W - 10 - w, dn > 0 ? H - 10 - h : 10], [10, dn > 0 ? H - 10 - h : 10], [W - 10 - w, dn > 0 ? 10 : H - 10 - h], [10, dn > 0 ? 10 : H - 10 - h]]); });   // by an arm, by its vertex, then a corner
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סקיצה של מערכת הצירים">${out.join("")}${words.join("")}</svg>`;
+}
+const figOf = q => q && q.fig ? `<figure class="qfig">${figSVG(q.fig)}</figure>` : "";
 function renderQuestion(keepClock) {
   const k = Q.queue[Q.i], it = Q.items[k], q = it.q, ltr = !!q.ltr, redo = again(), n = tryNo(), half = Q.halfAt === Q.i;
   const T = half ? null : typedOf(q), pairs = half || T ? null : matchOf(profile(Q.pid), q);
@@ -5617,6 +5838,7 @@ function renderQuestion(keepClock) {
       <span class="combo" id="combo" ${Q.combo >= 2 ? "" : "hidden"}>${ICON.flame.replace("<svg", '<svg width="20" height="20"')}<span dir="ltr">×${Q.combo}</span></span></div>
     <div class="qsubj"><span class="chip emchip">${emb(subjOf(q.pool))}${SUBJ[subjOf(q.pool)]} · ${esc(q.topic)}</span><span class="lvl-dots" aria-label="רמה ${q.level} מתוך 3">${lv}</span>${tag}</div>
     ${pairs ? `<h2 class="q">חברי כל מילה לפירוש שלה</h2>${pairs.decoy ? `<p class="small muted" style="margin-top:-10px">יש פירוש אחד מיותר.</p>` : ""}` : `<h2 class="q" ${ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</h2>`}
+    ${pairs ? "" : figOf(q)}
     ${SANDBOX && !pairs ? `<p class="small faint sandhint">ניסיון · התשובה הנכונה: <b dir="${optDir(q.options[0])}">${fmt(q.options[0])}</b></p>` : ""}
     ${body}
     <div class="qtools">${pairs ? "<span></span>" : `<button type="button" class="tool" data-act="fifty" ${Q.fifty ? "disabled" : ""}>${ICON.half} 50:50${Q.fifty ? " · נוצל" : ""}</button>`}
@@ -5982,7 +6204,7 @@ document.addEventListener("click", async e => {
     case "photoOff": delete L.avatars[me().id]; save(); show("me"); sharePhoto(); toast("התמונה הוסרה"); break;
     case "toggle": L[b.dataset.k] = !L[b.dataset.k]; save(); b.setAttribute("aria-checked", String(L[b.dataset.k])); if (b.dataset.k === "sound") soundSwitched(); else SFX.tap(); break;
     case "soundTest": soundTest(); break;
-    case "install": if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } break;
+    case "install": if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; if (DESK) repaint(); } break;
     case "become": L.me = b.dataset.id; save(); applyAura(auraOf(me())); show("home"); break;
     case "parent": parentOK = false; pin = ""; dropUnlock(); applyAura("chrome"); show("parent"); break;
     case "leaveParent": parentOK = false; pin = ""; dropUnlock(); if (me()) { applyAura(auraOf(me())); show("home"); } else if (LIVE && L.parent) show("parent"); else show("home"); break;
@@ -6112,6 +6334,9 @@ document.addEventListener("click", async e => {
       SFX.coin(); show("vault"); break;
     }
     case "closeSheet": layer.innerHTML = ""; break;
+    case "dday": DDAY = b.dataset.d; { const y = window.scrollY; show("parent", true); window.scrollTo(0, y); } break;
+    case "dstep": DDAY = addDays(DDAY || TODAY, +b.dataset.n); { const y = window.scrollY; show("parent", true); window.scrollTo(0, y); } break;
+    case "dsync": deskSync(true); break;
     case "ptab": ptab = b.dataset.k; if (parentOK) keepUnlock(); SFX.tap(); show("parent"); break;
     case "pjump": { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); break; }
     case "sandbox": {
@@ -6266,7 +6491,7 @@ document.addEventListener("change", e => {
     e.target.value = ""; pageThumbs();
   }
 });
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; if (DESK) repaint(); });   // on the PC the rail offers it
 window.addEventListener("online", () => { if (LIVE) flush().then(() => { if (pendWaiting()) pushPend(); }); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE && BOOTED && pendWaiting()) pushPend(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE && BOOTED && L.outbox && L.outbox.length) flush(); });
@@ -6377,7 +6602,7 @@ async function boot() {
   greet();
 }
 /* For tools/simulate_days.js: the page's own pick and scoring, driven from a test (never set in the app). */
-if (window.FQ_TEST) window.FQ_TEST.api = { flush, outbox: v => v ? (L.outbox = v) : L.outbox, markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
+if (window.FQ_TEST) window.FQ_TEST.api = { figSVG, flush, outbox: v => v ? (L.outbox = v) : L.outbox, markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
   round: () => Q, typedOf, matchOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
   shareOf, stuckOf, fixOffer, bandOf, take, pastExams, trendOf, gradeDue, sisOf, versusSelf, pages, pagesCounted, newsItems, blocks, studied, examCount, factOf, otherPool, me, family: () => FAM, bank: p => BANKS[p],
   petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, PET_WORLDS, PET_MILES, PET, PET_RIDE, rideTrick, rideWalk, petSceneRun, petAct, worldOf, worldDue, pageKind, view: () => view, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };
