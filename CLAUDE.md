@@ -2462,14 +2462,24 @@ weak points and blind spots you found, and improvements you suggested
 like auto updates instead of my manual ones, a companion app that sits
 on this computer allowing me better visibility and more").
 - **The script by one command, not his paste**: `clasp` 3.4.1 is
-  installed (`npm install -g @google/clasp`). **Waiting on him**: the
-  Apps Script API switched on (script.google.com/home/usersettings) and
-  `clasp login` in a terminal, both his own sign-in. Then: find the
-  Sheet's script (`clasp list`), keep its id in `.clasp.json` (ignored
-  by git: the repo is public), push `backend/Code.gs` and deploy **over
-  the same deployment** (`clasp deploy -i ID`), or the web app's address
-  changes and every phone is cut off. He asked for this, which is his
-  word that Claude runs the deployment; his sign-in stays his.
+  installed and **he is signed in** (2026-12-16; the Apps Script API is
+  on in his account). Three things learned on the way: **a global npm
+  install from Claude's own shell lands in a copy of AppData that only
+  the Claude app sees**, so his terminal did not find `clasp`; install
+  such a tool through his Terminal panel (`run_in_terminal`). His
+  PowerShell does not run scripts (the execution policy; left as it
+  is), so there it is `clasp.cmd`, never `clasp`. And **the Sheet's
+  script is bound to the Sheet, so `clasp list-scripts` does not show
+  it**: its Script ID is his to copy (the Sheet, Extensions, Apps
+  Script, the gear "Project Settings", "Script ID"). **Waiting on him:
+  that id.** Then: keep it in `.clasp.json` (ignored by git: the repo
+  is public), push `backend/Code.gs` and deploy **over the same
+  deployment** (`clasp.cmd create-deployment -i ID`; the ID is the
+  long part of the address in config.js), or the web app's address
+  changes and every phone is cut off. Read the deployments first
+  (`list-deployments`) and try the whole of it on a copy before the
+  family's. He asked for this, which is his word that Claude runs the
+  deployment; his sign-in stays his.
 - **The companion is not built yet.** Thought of: a page on this PC
   that plays the app against a fresh copy of the family's rows (the
   simulator) and says what needs him: how many days each pool has left
