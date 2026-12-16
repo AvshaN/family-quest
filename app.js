@@ -1291,7 +1291,20 @@ function takeState(s, asked) {
 }
 /* back: the last batch asks for the Sheet as it now is in the same answer (api 12; an older script ignores it). Says
  * "fresh" when that came, true when all is sent, false when something waits. */
-async function flush(back) {
+/* One run at a time (2026-12-16, found reading the code on Avsha's PC): flush is called from the opening, from the end
+ * of a round and from the connection coming back, and two runs at once both sent the first waiting round and then
+ * each dropped "the first" from the outbox, so with two rounds waiting the second left the phone unsent, for good. A
+ * second caller now waits for the run that is on and sends only what is still waiting after it; a round leaves the
+ * outbox by being that round, not by being first. And a send that got no answer goes again in 20 seconds and when
+ * the app comes to the front: it used to wait for the next opening. */
+let FLUSHING = null, OUT_RETRY = 0;
+function flush(back) {
+  if (FLUSHING) return FLUSHING.then(() => L.outbox.length ? flush(back) : true, () => flush(back));
+  const done = v => { FLUSHING = null; clearTimeout(OUT_RETRY); if (v === false && L.outbox.length) OUT_RETRY = setTimeout(() => { if (LIVE && L.outbox.length) flush(); }, 20000); return v; };
+  FLUSHING = flushRun(back).then(done, e => { done(false); throw e; });
+  return FLUSHING;
+}
+async function flushRun(back) {
   let got = null;
   while (L.outbox.length) {
     // The rows stay in what the phone holds once the Sheet has them. They used to leave the outbox here and come
@@ -1299,7 +1312,7 @@ async function flush(back) {
     // and its home screen, drawn then, kept the start button (one twin played 22.11 twice, for a second revenge round).
     try {
       const b = L.outbox[0], asked = Date.now(), j = await api("submit", back && L.outbox.length === 1 ? Object.assign({ back: "state" }, b) : b);
-      if (FAM && FAM.rows) FAM.rows = FAM.rows.concat(b.rows); L.sent = (L.sent || []).concat({ at: Date.now(), rows: b.rows }); L.outbox.shift(); save();
+      if (FAM && FAM.rows) FAM.rows = FAM.rows.concat(b.rows); L.sent = (L.sent || []).concat({ at: Date.now(), rows: b.rows }); L.outbox = L.outbox.filter(x => x !== b); save();
       if (j.state) got = { s: j.state, asked };
     } catch (e) { return false; }
   }
@@ -4782,7 +4795,7 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 13;
+const SCRIPT_API = 14;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
@@ -4790,7 +4803,7 @@ const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, א
   10: "הניקוד מדצמבר בלי נקודות על חיזוק, כדי שיום מושלם יהיה תמיד השווה ביותר (עד ההדבקה גם האפליקציה סופרת בדרך הישנה)",
   11: "שינוי המספר של היעד המשפחתי מההגדרות שכאן",
   12: "הניקוד מדצמבר בלי נקודות על סיבוב נקמה, כדי שמי שעונה נכון יותר בפעם הראשונה תוביל (עד ההדבקה גם האפליקציה סופרת בדרך הישנה); אישורים מהירים יותר",
-  13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)" };
+  13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)", 14: "אסימון נפדה פעם אחת, גם אם לחצו פעמיים" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
@@ -6088,7 +6101,13 @@ document.addEventListener("click", async e => {
     }
     case "redeemYes": {
       const id = me().id;
-      if (LIVE) { try { await sendNow("redeem", { p: id }, F => { F.tokens[id] = Math.max(0, (+F.tokens[id] || 0) - 1); F.tokenLog = (F.tokenLog || []).concat({ d: TODAY, p: id, change: -1, reason: "redeemed for " + (+FAM.settings.tokenValue || 100) }); }, b); } catch (err) { toast("לא עבר. נסי שוב כשיש אינטרנט."); layer.innerHTML = ""; break; } toast("נשלח לאבא"); }
+      // A cashing that got no answer may still have reached the Sheet: a second tap then took a second token (100 ₪ of
+      // his). The tap carries a number of its own, the same one for ten minutes after a try that got no answer, and the
+      // script of api 14 cashes a number once. An older script takes no notice of it.
+      const kept = L.cashing && L.cashing.p === id && Date.now() - L.cashing.at < 600000 ? L.cashing : null;
+      const rid = kept ? kept.rid : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      if (LIVE) { L.cashing = { p: id, rid, at: kept ? kept.at : Date.now() }; save(); }
+      if (LIVE) { try { await sendNow("redeem", { p: id, rid }, F => { F.tokens[id] = Math.max(0, (+F.tokens[id] || 0) - 1); F.tokenLog = (F.tokenLog || []).concat({ d: TODAY, p: id, change: -1, reason: "redeemed for " + (+FAM.settings.tokenValue || 100) }); }, b); } catch (err) { toast("לא עבר. נסי שוב כשיש אינטרנט."); layer.innerHTML = ""; break; } delete L.cashing; save(); toast("נשלח לאבא"); }
       else { FAM.tokens[id] = Math.max(0, (+FAM.tokens[id] || 0) - 1); L.demoTokens = FAM.tokens; L.demoLog = (L.demoLog || []).concat({ d: TODAY, p: id, change: -1, reason: "redeemed for " + (+FAM.settings.tokenValue || 100) }); save(); toast("בגרסה האמיתית אבא מקבל על זה מייל"); }
       SFX.coin(); show("vault"); break;
     }
@@ -6250,6 +6269,7 @@ document.addEventListener("change", e => {
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
 window.addEventListener("online", () => { if (LIVE) flush().then(() => { if (pendWaiting()) pushPend(); }); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE && BOOTED && pendWaiting()) pushPend(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE && BOOTED && L.outbox && L.outbox.length) flush(); });
 // (her creature's screen is no round: left open on its tab overnight, the app must still start the new day)
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ymd(new Date()) !== TODAY && !$(".quiz:not(.petscr)", layer)) location.reload(); });
 
@@ -6357,7 +6377,7 @@ async function boot() {
   greet();
 }
 /* For tools/simulate_days.js: the page's own pick and scoring, driven from a test (never set in the app). */
-if (window.FQ_TEST) window.FQ_TEST.api = { markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
+if (window.FQ_TEST) window.FQ_TEST.api = { flush, outbox: v => v ? (L.outbox = v) : L.outbox, markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
   round: () => Q, typedOf, matchOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
   shareOf, stuckOf, fixOffer, bandOf, take, pastExams, trendOf, gradeDue, sisOf, versusSelf, pages, pagesCounted, newsItems, blocks, studied, examCount, factOf, otherPool, me, family: () => FAM, bank: p => BANKS[p],
   petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, PET_WORLDS, PET_MILES, PET, PET_RIDE, rideTrick, rideWalk, petSceneRun, petAct, worldOf, worldDue, pageKind, view: () => view, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };

@@ -58,7 +58,7 @@ var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson:
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 13;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`)
+var API = 14;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -613,10 +613,15 @@ function knowAll_(from) {
   return out;
 }
 
+/* A cashing is done once (api 14, 2026-12-16): the phone sends a number of its own with the tap (`rid`), kept in a fifth
+ * column of the Tokens tab, and a tap that comes again with a number already there (the first got no answer on the
+ * phone, and she tapped again) is answered as done, with no second token taken and no second email. */
 function redeem_(b) {
   var prof = needProfile_(b.p), have = tokens_()[b.p] || 0;
+  var rid = String(b.rid || "").slice(0, 40);
+  if (rid && values_("Tokens").some(function (r) { return String(r[4] || "") === rid; })) return { ok: true, again: true };
   if (have < 1) throw new Error("no tokens");
-  addToken_(b.p, -1, "redeemed for " + (Number(setting_("token_value")) || 100) + " ₪");
+  sheet_("Tokens").appendRow([new Date(), b.p, -1, "redeemed for " + (Number(setting_("token_value")) || 100) + " ₪", rid]); wrote_();
   var value = Number(setting_("token_value")) || 100;
   mail_(appName_() + " · " + prof.name + " פדתה אסימון",
     shell_(nm_(prof.name) + " פדתה אסימון", value + " ₪ · נשארו לה " + (have - 1) + " אסימונים בכספת", [], footer_()));

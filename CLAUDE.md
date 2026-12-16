@@ -2426,6 +2426,37 @@ math, six questions:
   the latest notebook page in a subject says where the class is, and in
   three weeks one page came.
 
+**Two faults of sending, mended** (the same day, from the review of the
+first session on his PC; fq-56 and the script of api 14, on the branch
+`safer-sends`, which carries the yardstick too, until he says "push to
+main"; **the script is not in the Sheet until it is put there**).
+- **A waiting round could be dropped** (`flush`, `flushRun`,
+  `FLUSHING`). `flush` runs from the opening, from a round's end and
+  from the connection coming back; two runs at once each sent the first
+  waiting round and each then dropped "the first" of the outbox, so with
+  two rounds waiting the second left the phone unsent. Now one run at a
+  time (a second caller waits and sends what is still there), a round
+  leaves the outbox by being that round, and a send with no answer goes
+  again in 20 seconds and when the app comes to the front (it waited
+  for the next opening). Read in the code, not seen happen: no row of
+  the Sheet says a round was lost this way. On the simulator, three
+  runs at once with two rounds waiting: both in the Sheet, five rows
+  each, none twice.
+- **A token could be cashed twice** (`redeem_`, `L.cashing`, `rid`): a
+  cashing that got no answer on the phone may have reached the Sheet,
+  and her second tap took a second token (100 ₪). The tap carries a
+  number of its own, the same for ten minutes after a try with no
+  answer, kept in a fifth column of the Tokens tab; the script of
+  api 14 answers a number it has as done, with no token taken and no
+  email. On the simulator: three taps with one number, one token and
+  one email; a new number, another; a phone of the older app (no
+  number) as before.
+- **Found in the same review and not touched, each his to decide**:
+  anyone with the family code can cash a sister's token with no PIN
+  (he gets the email) and send answers for past days; the PIN can be
+  guessed with no limit. A stranger with only the site's address gets
+  nothing.
+
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
 Ask him which ones the girls talked about, and write more of that kind.
