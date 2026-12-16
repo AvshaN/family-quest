@@ -91,24 +91,36 @@ under the question (`figSVG` in `app.js`; the eldest asked for it,
 - `win`: `[x0, x1, y0, y1]` when the app's own window is poor (a line that
   meets an axis far away); `"free": 1` lets the two axes have different
   scales.
+- `"after": 1`: the sketch is shown under the explanation, once she has
+  answered, and not under the question.
 
 The rules:
 
 - **It is a sketch**: true in its shape, with no grid and no numbers on the
   axes, so nothing can be read off it.
 - **A label says only what the question says.** A point the question calls
-  `(1, k)` is drawn where it really is and labelled `(1, k)`; the point she
-  is asked for is a dot with no label. The checker refuses a label that
-  holds the right answer.
+  `(1, k)` is drawn where it really is and labelled `(1, k)`. The checker
+  refuses a label that holds the right answer.
 - **What she is asked for is not drawn** when drawing it would narrow the
   answers: the line the question asks for is left out (its lean alone
   rules out two of four equations), and so is a point whose place the
   drawn lines do not already show. A point that the givens show anyway
   (where two drawn lines meet, the middle of a drawn segment, where a
   drawn line meets an axis) may be a dot with no label.
-- **No sketch where the picture alone is the answer**: "in how many points
-  do they meet", "are they perpendicular". A horizontal line whose slope is
-  asked is fine: she still has to know what that means.
+- **Where the picture shows the answer itself among the four, it comes
+  after** (`"after": 1`). A picture with no numbers still shows which
+  side of an axis a point is on, whether a line rises or falls, and
+  (the two axes share a scale) whether it is steeper than 45°. So for a
+  question with four answers, look at the four: if only the right one
+  fits what the picture shows ("where does y = 2x − 6 meet the x axis":
+  only one answer is on the positive x axis; a slope of −2 among 2, −1/2
+  and 0; the fourth vertex of a parallelogram), the sketch is marked
+  `after`. A question typed on the number pad needs no such care: a
+  sign is not a number.
+- A question that asks what a picture simply shows ("in how many points
+  do they meet", "are they perpendicular") has no sketch, or one marked
+  `after`. A horizontal line whose slope is asked is fine before: she
+  still has to know what that means.
 - Labels are math, left to right, with no Hebrew, and the minus is `−`.
 - Look at every new sketch drawn before publishing (a page with
   `FQ_TEST.api.figSVG`, or the question itself in Dad's test profile).

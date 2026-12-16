@@ -452,12 +452,27 @@ tests with the girls and gives feedback; Claude writes the code.
   the four equations in five of them and nearly gave the slope in three
   more (counted, scratch `figs/tighten.py`); a point she is asked for is
   a dot with no name only where the drawn givens show its place anyway
-  (two drawn lines meeting, the middle of a drawn segment). **A question whose picture
-  alone would answer it has none** (how many points do they meet in, are
-  they perpendicular). 98 of the grade-10 math questions have one (the
+  (two drawn lines meeting, the middle of a drawn segment). **Where the
+  picture itself shows the answer among the four, it comes after she
+  answers, under the explanation** (`"after": 1`, `figOf(q, "after")`): a
+  picture with no numbers still shows which side of an axis a point is
+  on, which way a line leans and whether it is steeper than 45 degrees,
+  and the wrong answers of these questions are mostly a wrong sign or a
+  wrong axis. Twenty-two are so (017, 018, 019, 027, 028, 030, 062, 065,
+  068, 073, 080, 083, 085, 086, 095, 117, 118, 142, 145, 146, 157, 167):
+  every one where only the right answer of the four fits what the
+  picture shows (a count by signs and steepness, scratch
+  `figs/tighten.py` and the session's notes), and three the second reader
+  named. In 38 more a sketch shown before still rules out one or two of
+  the four (two left in 23, three in 15): that is what a sketch does, on
+  paper too, and **he was told; stricter is his word** (after for every
+  four-answer question, or before only where she types the number). 98 of the grade-10 math questions have one (the
   line's topics, the parabola, midpoint, distance, a triangle's area, the
   parallelograms on the axes); five were left without on purpose (074,
-  090, 121, 029, and 103 which has no axes); the twins' bank has no such
+  090, 121, 029, which ask what a picture simply shows and could get an
+  `after` sketch, and 103 which has no axes); sixteen draw an unknown at
+  its true place, fourteen of them typed on the number pad, where a sign
+  is no answer; the twins' bank has no such
   question yet. **When a page of hers shows a graph, the question written
   from it gets its `fig`.** The lines' four colours are fixed, not her
   aura's (two of the auras are near greys), and were run through the
@@ -469,8 +484,10 @@ tests with the girls and gives feedback; Claude writes the code.
   shape and refuses a label that holds the answer. **How it was checked**:
   every sketch drawn and looked at, the labels' overlaps measured in the
   page; a second reader, blind, worked each question out again and
-  compared the lines, the points and the hidden values with the sketch;
-  one question played in Dad's test profile at 390 x 844. **Not seen on a
+  compared the lines, the points and the hidden values with the sketch
+  (no mistake in any; scratch `figs-review/verify.py`);
+  two questions played in Dad's test profile at 390 x 844, one before
+  and one after. **Not seen on a
   real phone: ask the eldest** whether it helps, whether it is large
   enough, and whether any picture says too much.
 - **The formula sheet** (`FORMULAS`, `openFormulas`; the eldest, 2026-11-22):

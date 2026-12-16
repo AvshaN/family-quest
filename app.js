@@ -5638,7 +5638,7 @@ function startFix() {
     <h2 class="display fixhead">${esc(fx.st.topic)}</h2>
     ${fx.idea ? `<section class="glass pad stack"><span class="eyebrow">The idea</span><ul class="idea">${fx.idea.map(t => `<li>${fmt(t)}</li>`).join("")}</ul></section>` : ""}
     ${ex ? `<section class="glass pad stack"><span class="eyebrow">Worked example</span>
-      <p class="exq" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.q)}</p>${figOf(ex)}
+      <p class="exq" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.q)}</p>${figOf(ex, "any")}
       <p>התשובה: <b dir="${optDir(ex.options[0])}">${fmt(ex.options[0])}</b></p>
       <p class="muted" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.explain)}</p></section>` : ""}
     <button type="button" class="btn btn-primary wide" data-act="fixGo">הבנתי, לשאלות</button>
@@ -5804,7 +5804,10 @@ function figSVG(f) {
       [W - 10 - w, dn > 0 ? H - 10 - h : 10], [10, dn > 0 ? H - 10 - h : 10], [W - 10 - w, dn > 0 ? 10 : H - 10 - h], [10, dn > 0 ? 10 : H - 10 - h]]); });   // by an arm, by its vertex, then a corner
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סקיצה של מערכת הצירים">${out.join("")}${words.join("")}</svg>`;
 }
-const figOf = q => q && q.fig ? `<figure class="qfig">${figSVG(q.fig)}</figure>` : "";
+/* when: nothing, under the question (not a sketch marked `after`: its picture shows the answer itself among the four,
+ * the side of the axes a point is on, the way a line leans); "after", under the explanation, for those; "any", a
+ * worked example, which gives its answer anyway */
+const figOf = (q, when) => q && q.fig && (when === "any" || !q.fig.after === (when !== "after")) ? `<figure class="qfig">${figSVG(q.fig)}</figure>` : "";
 function renderQuestion(keepClock) {
   const k = Q.queue[Q.i], it = Q.items[k], q = it.q, ltr = !!q.ltr, redo = again(), n = tryNo(), half = Q.halfAt === Q.i;
   const T = half ? null : typedOf(q), pairs = half || T ? null : matchOf(profile(Q.pid), q);
@@ -5922,7 +5925,7 @@ function settle(ok, el, shown) {
   const head = ok ? (redo ? "עכשיו כן." : ["בול.", "נכון.", "יש.", "מדויק.", "בדיוק ככה."][(Q.i + Q.combo) % 5])
     : redo ? "עוד לא. היא תחזור שוב." : "כמעט. היא תחזור בסוף.";
   $("#explain", layer).innerHTML = `<section class="glass explain ${ok ? "ok" : "no"}"><h3>${head}</h3>
-    ${shown ? `<p>התשובה: <b dir="${optDir(shown)}">${fmt(shown)}</b></p>` : ""}<p ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.explain)}</p>
+    ${shown ? `<p>התשובה: <b dir="${optDir(shown)}">${fmt(shown)}</b></p>` : ""}<p ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.explain)}</p>${figOf(q, "after")}
     <button type="button" class="btn btn-primary wide" data-act="next">${last ? (day ? "לתוצאה" : "לסיכום") : toRedo ? "לתיקונים" : "הבאה"}</button></section>`;
   const nb = $("[data-act=next]", layer);
   nb.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" });
