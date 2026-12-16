@@ -75,7 +75,9 @@ tests with the girls and gives feedback; Claude writes the code.
   a week of pause for the sisters' streak, and the week the streak began,
   `sis.since`):
   the app is live
-  the minute it is pushed, the script only when Avsha pastes it, so anything
+  the minute it is pushed, the script only when it is put in the Sheet
+  (until 2026-12-16 by his paste; since then by one command on his PC,
+  `node tools/script_update.js go`: "His PC", near the end), so anything
   the old script would get wrong (practice rows, deleting an exam) is shown
   only when `api` is 2. Test a build against the old script too.
   Dad's Settings tab says whether the script in the Sheet is current
@@ -908,6 +910,9 @@ tests with the girls and gives feedback; Claude writes the code.
   `/__score`. Run a build against the script of `origin/main` too (a copy of
   the repo with that `Code.gs`, on another port), and Dad's test profile
   with the POSTs counted.
+- `node tools/script_update.js` (his PC only) reads the Sheet's own
+  script: which api the web app runs, whether it is `backend/Code.gs`,
+  and that its address is config.js's. It changes nothing; `go` does.
 - `node tools/sheet_sim.js 8765` runs `Code.gs` on an in-memory Sheet and
   serves the app live against it (`/?k=TEST42`; `/__run?fn=...&now=...`
   runs a timer, `/__sheet?tab=...` shows a tab, `/__now?t=...` sets the
@@ -2429,7 +2434,9 @@ math, six questions:
 **Two faults of sending, mended** (the same day, from the review of the
 first session on his PC; fq-56 and the script of api 14, on the branch
 `safer-sends`, which carries the yardstick too, until he says "push to
-main"; **the script is not in the Sheet until it is put there**).
+main"; **the script of api 14 is in the Sheet since that evening**, the
+first put there by the command and not his paste, so only the app's
+side waits).
 - **A waiting round could be dropped** (`flush`, `flushRun`,
   `FLUSHING`). `flush` runs from the opening, from a round's end and
   from the connection coming back; two runs at once each sent the first
@@ -2461,25 +2468,57 @@ main"; **the script is not in the Sheet until it is put there**).
 weak points and blind spots you found, and improvements you suggested
 like auto updates instead of my manual ones, a companion app that sits
 on this computer allowing me better visibility and more").
-- **The script by one command, not his paste**: `clasp` 3.4.1 is
-  installed and **he is signed in** (2026-12-16; the Apps Script API is
-  on in his account). Three things learned on the way: **a global npm
-  install from Claude's own shell lands in a copy of AppData that only
-  the Claude app sees**, so his terminal did not find `clasp`; install
-  such a tool through his Terminal panel (`run_in_terminal`). His
-  PowerShell does not run scripts (the execution policy; left as it
-  is), so there it is `clasp.cmd`, never `clasp`. And **the Sheet's
-  script is bound to the Sheet, so `clasp list-scripts` does not show
-  it**: its Script ID is his to copy (the Sheet, Extensions, Apps
-  Script, the gear "Project Settings", "Script ID"). **Waiting on him:
-  that id.** Then: keep it in `.clasp.json` (ignored by git: the repo
-  is public), push `backend/Code.gs` and deploy **over the same
-  deployment** (`clasp.cmd create-deployment -i ID`; the ID is the
-  long part of the address in config.js), or the web app's address
-  changes and every phone is cut off. Read the deployments first
-  (`list-deployments`) and try the whole of it on a copy before the
-  family's. He asked for this, which is his word that Claude runs the
-  deployment; his sign-in stays his.
+- **The script by one command, not his paste: built, and used once**
+  (`tools/script_update.js`, its head says the rest; api 14 went into
+  the Sheet by it on 2026-12-16, version 16, the web app's address
+  unchanged). `node tools/script_update.js` looks and changes nothing:
+  the api the web app runs, whether that and the editor's code are
+  `backend/Code.gs`, the address, the manifest. `go` puts
+  `backend/Code.gs` in the editor, makes a version and moves **the one
+  deployment of config.js** to it (`clasp update-deployment`), then
+  reads back that it landed at the same address; `go --dry` says what
+  it would do; `back N` moves the web app to an older version (before
+  api 14 it was 15). **It is run by Claude when a change to Code.gs is
+  ready, at his word for the change** (he asked for "auto updates
+  instead of my manual ones", gave the Script ID after being told the
+  web app would be updated with it, and watched it run in his Terminal
+  panel); his sign-in stays his. **Its stops**: a manifest in the Sheet
+  that is not `backend/appsscript.json` (it holds who the web app runs
+  as and who may reach it: change it only with him); a script that
+  does not parse; a push that reads back otherwise; and **a script
+  that uses a Google service the running one does not**, which needs a
+  permission only he can give: the code goes into the editor, the web
+  app is not moved, and he runs `setup` there and allows (SETUP.md),
+  then `go --allowed`. **It never calls the web app**: that the address
+  still serves is read from Google's list of the deployment's entry
+  points, and the last check is his phone, where the script card in
+  his Settings gives the number ("14"). Asked to look; **his answer
+  was not in when this was written.**
+  What it rests on, read and not guessed: the Sheet's project is one
+  file, `Code`, and a manifest with the `webapp` block; it has two
+  deployments, the editor's own `@HEAD` and the web app's; the code in
+  the Sheet before the update was main's `Code.gs` to the letter (so
+  every paste of his had taken); clasp's `update-deployment` calls
+  `deployments.update` with the manifest's name, so the web app is
+  kept for as long as the manifest has that block. The timers run the
+  editor's code and the web app its version: after `go` they are one.
+  **No copy of the family's project was made to try it on** (a second
+  public web app in his account was not asked for): its stops and its
+  dry run were rehearsed on a scratch copy of the repo with the Sheet
+  only read, and the first real run was the family's, with `back 15`
+  at hand.
+  Three things learned on the way: **a global npm install from
+  Claude's own shell lands in a copy of AppData that only the Claude
+  app sees**, so his terminal did not find `clasp`; install such a
+  tool through his Terminal panel (`run_in_terminal`). His PowerShell
+  does not run scripts (the execution policy; left as it is), so there
+  it is `clasp.cmd`, never `clasp` (the tool goes through `cmd`, so it
+  runs in either shell). And **the Sheet's script is bound to the
+  Sheet, so `clasp list-scripts` does not show it**: its Script ID is
+  in `.clasp.json` at the repo's top, on this PC only (ignored by git:
+  the repo is public; on another machine he copies it again from the
+  Sheet: Extensions, Apps Script, the gear, "Script ID"). If clasp
+  says he is signed out, `clasp.cmd login` in his terminal is his.
 - **The companion is not built yet.** Thought of: a page on this PC
   that plays the app against a fresh copy of the family's rows (the
   simulator) and says what needs him: how many days each pool has left

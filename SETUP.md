@@ -71,7 +71,19 @@ and a reason.
 5. Send that URL to Claude, or paste it yourself into
    [`config.js`](config.js) between the quotes of `apiUrl`.
 
-If you change `Code.gs` later, in this order:
+If you change `Code.gs` later: on the PC where `clasp` is signed in (since
+16.12.2026) it is one command, which Claude runs, or you in the project's
+folder:
+
+    node tools/script_update.js go
+
+It puts the new code in the Sheet and moves the web app to it at the same
+address. If the new code needs a permission the old one did not have, it
+stops before the web app and says so: then do step 2 below, and after it
+`node tools/script_update.js go --allowed`. `node tools/script_update.js`
+alone only looks, and says which version is running.
+
+By hand, on any computer, in this order:
 
 1. Paste the new code over the old and click **Save**.
 2. Choose `setup` next to **Run** and click **Run**. If the new code needs a
