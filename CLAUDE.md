@@ -913,6 +913,9 @@ tests with the girls and gives feedback; Claude writes the code.
 - `node tools/script_update.js` (his PC only) reads the Sheet's own
   script: which api the web app runs, whether it is `backend/Code.gs`,
   and that its address is config.js's. It changes nothing; `go` does.
+- `node tools/companion/build.js` (his PC) after a change to the
+  companion's page, the banks or `STUDYING`; `node tools/companion/serve.js`
+  for a look at it ("His PC", near the end).
 - `node tools/sheet_sim.js 8765` runs `Code.gs` on an in-memory Sheet and
   serves the app live against it (`/?k=TEST42`; `/__run?fn=...&now=...`
   runs a timer, `/__sheet?tab=...` shows a tab, `/__now?t=...` sets the
@@ -2282,8 +2285,8 @@ keep `STUDYING` in step: a limited pool runs out sooner, so count its
 listed topics' questions, not the whole bank.
 
 **The twins' refill of 2026-12-16** (the first session on his own PC, his
-"yes, go ahead"; on the branch `twins-questions-dec` until he says "push
-to main"). Their English had run out: the gymnast twin's daily English
+"yes, go ahead"; live since that evening on his "Push to main", with
+everything else of that day: fq-56). Their English had run out: the gymnast twin's daily English
 was repeats from 5 December (18 of 29 that month), the art twin's from
 the 10th (12 of 34), and their math had about a week left. Added:
 `g7-eng-129` to `270` (142: Band II, 49 words asked by meaning and 25 in
@@ -2408,8 +2411,8 @@ math, six questions:
   (`g10-heb-043`), and it is his. **This is the way only when he says
   so in so many words**; otherwise a mark is his tap in the app.
 - **The yardstick** (`markRead`, `READ`, `.mread`, `.btn.lit`; his "add
-  the yardstick option as well"; fq-55, on the branch `mark-yardstick`
-  until he says "push to main"). Beside each waiting mark, on his Today
+  the yardstick option as well"; live since that evening, fq-56, on his
+  "Push to main"). Beside each waiting mark, on his Today
   and in the popup, a compass and a few words, and the button they
   point to lit in the section's gold. The rules, in order: marked on
   two days or more, stop the question; she or her classmate answered it
@@ -2432,11 +2435,10 @@ math, six questions:
   three weeks one page came.
 
 **Two faults of sending, mended** (the same day, from the review of the
-first session on his PC; fq-56 and the script of api 14, on the branch
-`safer-sends`, which carries the yardstick too, until he says "push to
-main"; **the script of api 14 is in the Sheet since that evening**, the
-first put there by the command and not his paste, so only the app's
-side waits).
+first session on his PC; fq-56 and the script of api 14; **both live
+since that evening**: the script first, put in the Sheet by the command
+and not his paste, then the app on his "Push to main", the site read
+back a minute later with fq-56 on it).
 - **A waiting round could be dropped** (`flush`, `flushRun`,
   `FLUSHING`). `flush` runs from the opening, from a round's end and
   from the connection coming back; two runs at once each sent the first
@@ -2519,13 +2521,69 @@ on this computer allowing me better visibility and more").
   the repo is public; on another machine he copies it again from the
   Sheet: Extensions, Apps Script, the gear, "Script ID"). If clasp
   says he is signed out, `clasp.cmd login` in his terminal is his.
-- **The companion is not built yet.** Thought of: a page on this PC
-  that plays the app against a fresh copy of the family's rows (the
-  simulator) and says what needs him: how many days each pool has left
-  for each girl, marks and pages that wait, the live version against
-  the repo's. It would read the Sheet through the web app with the
-  family code he types once on his PC (kept outside the repo, never in
-  the chat). Ask him what he most wants to see before building far.
+- **The companion: its first version is built** (`tools/companion/`;
+  his "a companion app that sits on this computer allowing me better
+  visibility and more"). A page of his own in Claude, "Aura companion",
+  private to him, which the Claude desktop app installs as an app with
+  its own window and icon (the page's own button, or "Install as app"
+  in its menu). **It reads the Sheet when it is opened, through his
+  Google Sheets connector** (one tool, `get_values`), so no family code
+  is on the PC and nothing of the family is in the page or the repo:
+  names and rows come from the Sheet each time. It never writes. It
+  reads Profiles A to G (not the photos, not the creatures), Answers,
+  Tests, Pages, Tokens, the names in column A of Settings and then only
+  the cells of `blocked`, `pause` and `goal`.
+  **What it shows**: first what waits for him (marks, grades to
+  confirm, pages, a subject with new questions for under 14 days, the
+  facts' last three weeks, a girl who can no longer reach five days
+  this week), the sisters' streak with each girl's days of the week,
+  the family goal; then a panel a girl, in her own colours: today's
+  five, the week, accuracy over 28 days against the 28 before, full
+  weeks, the month's perfect days, accuracy week by week and by
+  subject, **the new questions left in each subject, as days**, eight
+  weeks day by day, the topics that keep going wrong; then the exams.
+  In Hebrew, with few words: a number's meaning is on its hover.
+  **"Days left" is the app's own split of a pool**: `hash`, `rng`,
+  `shuffle`, `permOf`, `sharers`, `shareOf` and `studied` are written
+  again in the page (**change one in app.js and it changes there
+  too**): the questions of her share that neither she nor her classmate
+  has met, at two a day for math and English and by the subject's
+  weight for the fifth question. On the rows of 16 December it gave the
+  twins' English 84 and 58 unmet, as the count by hand had that
+  morning. An estimate: an exam's week and the weakest-topic question
+  draw otherwise. The family goal is counted as `scoreMonth_` counts
+  `right`. **Points are not shown**: the board's rule already lives in
+  two places; ask before a third.
+  **The banks' outline goes with the page** (`data.json`: each
+  question's id, topic and level, the tracks, `STUDYING`, the facts'
+  count; a page in Claude may load nothing from another site). So
+  **after a refill or a change to `STUDYING`, build and publish it
+  again**, or its days are of the old banks: `node
+  tools/companion/build.js` writes `tools/companion/dist/` (and refuses
+  a page whose script does not parse), then `publish_files` with the
+  slug of `tools/companion/published.json`, the version `get_artifact`
+  gives, and the three files of `dist`. Which Sheet it reads is
+  `tools/companion/sheet.json`. Both notes are on this PC only (ignored
+  by git). What the page may use (`mcp`: Google Sheets, `get_values`;
+  `desktop`) was declared once and is carried over by a republish.
+  **A look without Claude**: `node tools/companion/serve.js 8791
+  ROWS.json` serves `dist` with a stand-in for the connector that
+  answers from a file of the tabs (kept in scratch: it holds names);
+  `?fail=CODE` and `?lag=MS` in the address. With no rows file, or
+  where the Sheet cannot be read, the page shows made-up girls, marked
+  as an example.
+  **Checked** on the stand-in with a copy of the family's tabs of that
+  evening: 1440, 1280 and 400 px wide (no sideways scroll), the wait,
+  a reading that fails (each reason has its own words; rows he may no
+  longer read leave the screen), and that it asks for nothing of
+  Settings but the three cells. **Not seen from here**: the page inside
+  Claude reading the real Sheet, the question Claude asks him the first
+  time (to allow Google Sheets for this page), and the installed
+  window. **Ask what he saw.**
+  **Next, his to choose**: an icon by the clock with the count of what
+  waits, and a notice when something new does (each asks his leave
+  once); the yardstick beside each mark; the live version against the
+  repo's; anything he misses in it.
 - **Not on this PC**: Playwright (the walks of this guide), ffmpeg,
   Android's USB tools. A walk here is the simulator, a test page with
   `FQ_TEST` (`_yard.html`: index.html with the flag set before app.js;

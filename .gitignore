@@ -8,3 +8,8 @@ __pycache__/
 .clasp.json
 sounds/
 _yard.html
+# the companion: what is published (built), which Sheet it reads, where it is published
+tools/companion/dist/
+tools/companion/sheet.json
+tools/companion/published.json
+.claude/launch.json

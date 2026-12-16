@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aura companion</title>
+<meta name="claude:search" content="A parent's desktop view of a family study app. It reads the family's own spreadsheet live and shows, for each child, today's five questions, the week, accuracy by subject and how many unseen questions each subject has left, with what waits for the parent on top. Dark and quiet, in Hebrew, installable as a desktop app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bellefair&family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* The companion: Avsha's desk view of Aura. One visual world, the app's own (dark, glass, each girl's colours), so
+ * single-theme by choice. Layout: what waits for him first, then a panel a girl, side by side, then the exams. */
+:root{
+  color-scheme: dark;
+  --bg:#09090F; --bg-2:#111119; --card:rgba(255,255,255,.045); --card-hi:rgba(255,255,255,.08);
+  --hair:rgba(255,255,255,.10); --hair-hi:rgba(255,255,255,.22);
+  --text:#F3F1F7; --text-2:rgba(243,241,247,.68); --text-3:rgba(243,241,247,.44);
+  --good:#3EE6A4; --bad:#FF5C72; --gold:#F2C56B;
+  --f-display:"Bellefair","Frank Ruhl Libre",Georgia,serif;
+  --f-body:"Heebo","Segoe UI",system-ui,-apple-system,sans-serif;
+  --r:22px; --r-sm:12px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:400 15px/1.5 var(--f-body);min-height:100%;
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(168,85,247,.16), transparent 60%),
+    radial-gradient(760px 460px at 4% 2%, rgba(99,102,241,.13), transparent 62%),
+    var(--bg);background-attachment:fixed}
+button{font:inherit;color:inherit}
+bdi{unicode-bidi:isolate}
+.wrap{max-width:1560px;margin:0 auto;padding:18px clamp(16px,2.4vw,34px) 40px;display:flex;flex-direction:column;gap:22px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+
+/* the bar at the top: the name, the day, how fresh the rows are */
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mark{font:400 34px/1 var(--f-display);letter-spacing:.02em;direction:ltr;background:linear-gradient(100deg,#C084FC,#F472B6 55%,#818CF8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.day{color:var(--text-2);font-size:15px}
+.grow{flex:1}
+.fresh{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:13px;font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}
+.dot.old{background:var(--gold)} .dot.off{background:var(--text-3)}
+.btn{border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.btn:hover{background:var(--card-hi);border-color:var(--hair-hi)}
+.btn.icon{padding:7px;width:36px;height:36px;justify-content:center}
+.btn.gold{border-color:rgba(242,197,107,.55);background:rgba(242,197,107,.12)}
+.btn[disabled]{opacity:.5;cursor:default}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.demo{border:1px dashed rgba(242,197,107,.6);color:var(--gold);border-radius:999px;padding:3px 12px;font-size:13px}
+
+/* a word from the page itself: the Sheet could not be read, and what to do */
+.note{border:1px solid rgba(242,197,107,.4);background:rgba(242,197,107,.08);border-radius:var(--r-sm);padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note p{margin:0;flex:1;min-width:220px}
+
+/* the family's row: what waits for him, the sisters' streak, the month's goal */
+.family{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:18px 20px;min-width:0}
+.card h2{font:400 22px/1.1 var(--f-display);margin:0 0 12px;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
+.card h2 svg{flex:none;color:var(--text-2)}
+.waits{border-color:rgba(242,197,107,.45);background:linear-gradient(180deg,rgba(242,197,107,.10),rgba(242,197,107,.03))}
+.waits h2 svg{color:var(--gold)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hair);border-radius:999px;padding:5px 12px 5px 10px;background:rgba(0,0,0,.22);font-size:14px}
+.pill b{font-weight:600;font-variant-numeric:tabular-nums}
+.pill svg{flex:none}
+.pill.warn{border-color:rgba(242,197,107,.5)} .pill.warn svg{color:var(--gold)}
+.pill.crit{border-color:rgba(255,92,114,.6)} .pill.crit svg{color:var(--bad)}
+.calm{color:var(--text-2);display:flex;align-items:center;gap:8px}
+.calm svg{color:var(--good)}
+.hero{display:flex;align-items:baseline;gap:10px}
+.hero .n{font:400 46px/1 var(--f-display);font-variant-numeric:tabular-nums}
+.hero .of{color:var(--text-3);font-variant-numeric:tabular-nums}
+.sub{color:var(--text-2);font-size:13.5px}
+.meter{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--fill,#A78BFA)}
+.faces{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.face{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+
+/* a girl's panel, in her own colours */
+.girls{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+.girl{--c1:#A855F7;--c2:#EC4899;display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden}
+.girl::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.who{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font:400 22px/1 var(--f-display);background:linear-gradient(135deg,var(--c1),var(--c2));color:#0B0B12}
+.av.sm{width:20px;height:20px;font-size:12px}
+.who .name{font:400 30px/1 var(--f-display)}
+.who .grade{color:var(--text-3);font-size:13px}
+.coin{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.coin i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE9B0,#F2C56B 55%,#B8873A);display:block}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lab{color:var(--text-3);font-size:12.5px;min-width:52px}
+.five{display:flex;gap:7px}
+.five i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--hair-hi);display:grid;place-items:center}
+.five i.ok{background:var(--good);border-color:var(--good)} .five i.no{background:var(--bad);border-color:var(--bad)}
+.five i svg{width:11px;height:11px;color:#07130E} .five i.no svg{color:#1A0509}
+.week{display:flex;gap:5px}
+.wd{width:30px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--text-3)}
+.wd i{width:26px;height:26px;border-radius:8px;border:1.5px solid var(--hair);display:block}
+.wd.played i{background:color-mix(in oklab,var(--c1) calc(30% + var(--k,.5)*60%),transparent);border-color:transparent}
+.wd.perfect i{background:var(--gold);border-color:transparent}
+.wd.partial i{border-style:dashed;border-color:var(--hair-hi)}
+.wd.future i{opacity:.35}
+.wd.today{color:var(--text)} .wd.today i{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--hair-hi)}
+.count{font-variant-numeric:tabular-nums;color:var(--text-2);display:inline-flex;align-items:center;gap:6px}
+.count svg{color:var(--bad)} .count.tight svg{color:var(--gold)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:rgba(0,0,0,.22);border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;min-width:0}
+.tile .v{font:400 28px/1.1 var(--f-display);font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}
+.tile .v small{font:500 12px/1 var(--f-body);color:var(--text-2);display:inline-flex;align-items:center;gap:2px}
+.tile .v small.up{color:var(--good)} .tile .v small.down{color:var(--bad)}
+.tile .k{color:var(--text-3);font-size:12px;margin-top:4px}
+.block h3{font:500 12.5px/1 var(--f-body);color:var(--text-3);margin:0 0 9px;display:flex;align-items:center;gap:8px}
+.block h3 span{flex:1;height:1px;background:var(--hair)}
+.spark{width:100%;height:auto;max-height:110px;display:block}
+.list{display:grid;grid-template-columns:minmax(64px,auto) 1fr auto;gap:7px 12px;align-items:center}
+.list .nm{font-size:13.5px;color:var(--text-2);white-space:nowrap}
+.list .tr{height:8px;border-radius:999px;background:rgba(255,255,255,.07);position:relative}
+.list .tr i{position:absolute;inset:0 0 0 auto;border-radius:999px;background:var(--c1)}
+.list .fg{font-size:13px;font-variant-numeric:tabular-nums;color:var(--text);display:inline-flex;align-items:center;gap:6px;justify-content:flex-end;min-width:44px}
+.list .fg svg{flex:none}
+.list .fg.warn svg{color:var(--gold)} .list .fg.crit svg{color:var(--bad)}
+.list .tr.thin i{opacity:.45}
+.list .tr.warn i{background:var(--gold)} .list .tr.crit i{background:var(--bad)}
+.heat{display:flex;gap:4px;justify-content:flex-start}
+.heat .wk{display:flex;flex-direction:column;gap:4px;width:18px;flex:none}
+.heat .wk.names{width:14px;font-size:10.5px;color:var(--text-3)}
+.heat .wk.names span{height:18px;display:grid;place-items:center}
+.heat i{display:block;width:18px;height:18px;border-radius:5px;background:rgba(255,255,255,.05)}
+.heat i.played{background:color-mix(in oklab,var(--c1) calc(25% + var(--k,.5)*65%),transparent)}
+.heat i.perfect{background:var(--gold)}
+.heat i.partial{background:transparent;border:1.5px dashed var(--hair-hi)}
+.heat i.future{background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--hair);border-radius:999px;padding:4px 11px;font-size:13px;display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.22)}
+.chip .x{color:var(--bad);font-variant-numeric:tabular-nums} .chip .v{color:var(--good);font-variant-numeric:tabular-nums}
+.chip.stuck{border-color:rgba(255,92,114,.55)}
+.none{color:var(--text-3);font-size:13px}
+
+/* the exams */
+.exams{display:flex;flex-direction:column;gap:8px}
+.ex{display:grid;grid-template-columns:86px auto 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}
+.ex:first-child{border-top:0}
+.ex .when{font-variant-numeric:tabular-nums;color:var(--text-2);font-size:13.5px}
+.ex .in{border-radius:999px;padding:2px 10px;font-size:12.5px;border:1px solid var(--hair);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex .in.near{border-color:rgba(242,197,107,.6);color:var(--gold)}
+.ex .what{display:flex;align-items:center;gap:8px;min-width:0}
+.ex .what span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex .gr{font-variant-numeric:tabular-nums;color:var(--text-2);font-size:13.5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.foot{color:var(--text-3);font-size:12.5px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.skel{min-height:120px;position:relative;overflow:hidden}
+.skel.tall{min-height:520px}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.05) 50%,transparent 70%);animation:sheen 1.6s linear infinite}
+@keyframes sheen{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#1B1B26;border:1px solid var(--hair-hi);border-radius:10px;padding:6px 10px;font-size:13px;max-width:280px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;white-space:pre-line}
+@media (max-width:520px){ .tiles{grid-template-columns:repeat(3,1fr)} .wd{width:26px} .wd i{width:22px;height:22px} .ex{grid-template-columns:72px auto 1fr} .ex .gr{display:none} }
+@media (prefers-reduced-motion:reduce){ .spin,.skel::after{animation:none} }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="tip" role="tooltip"></div>
+<script>
+(() => {
+"use strict";
+/* ---------- small tools ---------- */
+const SVGNS = "http://www.w3.org/2000/svg";
+function put(el, attrs, kids) {
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "text") el.textContent = v;
+    else if (k === "style") for (const s in v) el.style.setProperty(s, v[s]);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids) if (c != null && c !== false) el.append(c);     // strings become text nodes: never markup
+  return el;
+}
+const h = (tag, attrs, ...kids) => put(document.createElement(tag), attrs, kids.flat());
+const s = (tag, attrs, ...kids) => put(document.createElementNS(SVGNS, tag), attrs, kids.flat());
+const ICONS = {     // 20 px line icons, drawn here
+  bell: "M10 3a5 5 0 0 0-5 5c0 4-1.5 5-1.5 5h13S15 12 15 8a5 5 0 0 0-5-5zM8.5 16a1.6 1.6 0 0 0 3 0",
+  flag: "M5 17V4m0 0h9l-1.5 3L14 10H5",
+  check: "M4.5 10.5l3.5 3.5 7.5-8",
+  x: "M5.5 5.5l9 9m0-9l-9 9",
+  page: "M6 3h6l3 3v11H6zM12 3v3h3M8.5 10h4M8.5 13h4",
+  grade: "M10 3l2.2 4.4 4.8.7-3.5 3.4.8 4.8L10 14l-4.3 2.3.8-4.8L3 8.1l4.8-.7z",
+  fuel: "M4 16V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v11M3 16h10M12 8h2l1.5 1.5V14a1 1 0 0 0 2 0V8l-2-2M6 7h4v3H6z",
+  alert: "M10 3.5l7 12.5H3zM10 8.5v3.5m0 2.2v.1",
+  flame: "M10 17c3 0 5-2 5-5 0-2.5-1.7-3.6-2.5-6C11 7 10.500 8 10.200 9.200 9.500 8.500 8.500 7.300 8.500 5.500 6.500 7 5 9.300 5 12c0 3 2 5 5 5z",
+  target: "M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm0-3.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zm0-3.400v-.2",
+  cal: "M4 6h12v10H4zM4 9h12M7 4v3m6-3v3",
+  refresh: "M15.500 8A6 6 0 0 0 4.600 7M4.500 12a6 6 0 0 0 10.900 1M15.500 4v4h-4M4.500 16v-4h4",
+  bulb: "M7.500 13a4.500 4.500 0 1 1 5 0c-.5.5-.7 1-.7 2H8.200c0-1-.2-1.500-.7-2zM8.500 17h3",
+  down: "M10 5v10m0 0l-4-4m4 4l4-4", up: "M10 15V5m0 0l-4 4m4-4l4 4",
+  app: "M4 5h12v8H4zM8 16h4M10 13v3"
+};
+const icon = (name, size, label) => s("svg", { viewBox: "0 0 20 20", width: size || 18, height: size || 18, fill: "none", stroke: "currentColor", "stroke-width": 1.6,
+  "stroke-linecap": "round", "stroke-linejoin": "round", role: label ? "img" : null, "aria-label": label || null, "aria-hidden": label ? null : "true" }, s("path", { d: ICONS[name] }));
+
+const p2 = n => String(n).padStart(2, "0");
+const parse = d => new Date(d + "T00:00:00Z");
+const ymd = dt => dt.toISOString().slice(0, 10);
+const addDays = (d, n) => ymd(new Date(parse(d).getTime() + n * 864e5));
+const dow = d => parse(d).getUTCDay();
+const weekStart = d => addDays(d, -dow(d));
+const between = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const todayIL = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const dm = d => +d.slice(8) + "." + +d.slice(5, 7);
+const DAYS = ["א", "ב", "ג", "ד", "ה", "ו", "ש"], DAYNAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
+const pct = x => Math.round(x * 100) + "%";
+const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+
+/* ---------- the app's own way of splitting a pool (app.js: hash, rng, shuffle, permOf, sharers, shareOf, studied) ---------- */
+function hash(str) { let x = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function shuffle(arr, r) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+let DATA = null;
+const PERM = {};
+const permOf = pool => PERM[pool] || (PERM[pool] = shuffle(DATA.banks[pool].q.map((_, i) => i), rng(hash("order|" + pool))));
+const trackPools = tr => { const t = DATA.tracks[tr]; return t ? [t.math, t.eng, ...t.other.map(o => o[0])] : []; };
+const subjOf = pool => String(pool || "").split("-")[1] || "math";
+const subjName = pool => DATA.subj[subjOf(pool)] || pool;
+function sharers(S, prof, pool) {
+  if (!prof.pair) return [prof];
+  return S.profiles.filter(p => p.pair === prof.pair && trackPools(p.track).includes(pool)).sort((a, b) => (a.slot - b.slot) || (a.id < b.id ? -1 : 1));
+}
+function shareOf(S, prof, pool) {       // her questions of the pool, as [id, topic, level], in her order
+  const bank = DATA.banks[pool]; if (!bank) return [];
+  const grp = sharers(S, prof, pool), gi = Math.max(0, grp.findIndex(p => p.id === prof.id));
+  return permOf(pool).filter((_, k) => k % grp.length === gi).map(i => [bank.q[i][0], bank.topics[bank.q[i][1]], bank.q[i][2]]);
+}
+function studied(S, prof, pool, id, topic) {
+  const t = (DATA.studying[prof.track] || {})[pool], scope = prof.pair || prof.id;
+  if (t && !t.includes(topic)) return false;
+  return !S.blocked.some(b => b.s === scope && b.pool === pool && (b.q ? b.q === id : b.t === topic));
+}
+
+/* ---------- reading the Sheet, through his own Google connector ---------- */
+const SERVER = "Google Sheets", TOOL = "get_values", MIN = 60e3, DAY = 864e5;
+let MCP = null, SHEET = null;
+class ReadError extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
+async function read(range, fresh, again) {
+  try {
+    const r = await MCP.callTool(SERVER, TOOL, { spreadsheetId: SHEET.spreadsheetId, range },
+      { cache: fresh ? { refresh: true, staleTime: 5 * MIN, gcTime: DAY } : { staleTime: 5 * MIN, gcTime: DAY } });
+    let p = r.payload;
+    if (typeof p === "string") { try { p = JSON.parse(p); } catch (e) { p = null; } }
+    if (!p || typeof p !== "object") for (const b of r.content || []) { if (b && b.type === "text") { try { p = JSON.parse(b.text); break; } catch (e) {} } }
+    if (!p || typeof p !== "object") throw new ReadError("tool_error", "תשובה לא צפויה מ־Google Sheets");
+    const st = r.cache && r.cache.storedAt, at = typeof st === "number" ? st : (st && Date.parse(st)) || Date.now();
+    return { values: Array.isArray(p.values) ? p.values : [], at };
+  } catch (e) {
+    if (e instanceof ReadError) throw e;
+    const code = (e && e.code) || "upstream_error";
+    if (e && e.retryable && !again) { await new Promise(ok => setTimeout(ok, Math.min(e.retryAfterMs || 1500 + Math.random() * 1500, 20000))); return read(range, fresh, true); }
+    throw new ReadError(code, code === "held_export" && e && e.message ? e.message : e && e.message);
+  }
+}
+const table = v => { const head = (v[0] || []).map(x => String(x).trim()); return v.slice(1).map(r => { const o = {}; head.forEach((k, i) => { o[k] = r[i] == null ? "" : String(r[i]); }); o._ = r; return o; }); };
+const yes = v => v === "1" || v === 1 || v === true || /^true$/i.test(String(v));
+async function loadSheet(fresh) {
+  const first = await read("Profiles!A1:G14", fresh);            // alone, so one question to him and not six
+  const rest = await Promise.all([read("Tests!A1:H600", fresh), read("Pages!A1:I600", fresh), read("Tokens!A1:E1500", fresh), read("Settings!A1:A40", fresh)]);
+  const ans = []; let at = Math.min(first.at, ...rest.map(r => r.at));
+  for (let from = 1, CH = 2500; ; from += CH) {                   // the answers in runs, so a long year still fits an answer
+    const part = await read("Answers!A" + from + ":K" + (from + CH - 1), fresh);
+    at = Math.min(at, part.at);
+    ans.push(...part.values);
+    if (part.values.length < CH) break;
+  }
+  // the settings: column A names the rows; only the three this page needs are then read (never the code or the PIN)
+  const keys = rest[3].values.map(r => String(r[0] || "")), want = {};
+  for (const k of ["blocked", "pause", "goal"]) { const i = keys.indexOf(k); if (i >= 0) { const c = await read("Settings!B" + (i + 1), fresh); want[k] = String(((c.values[0] || [])[0]) || ""); } }
+  const json = (t, d) => { try { const j = JSON.parse(t); return Array.isArray(j) ? j : d; } catch (e) { return d; } };
+  // a column is found by its name in the head row, and by its place where the head does not name it
+  const head = (ans[0] || []).map(x => String(x).trim()), col = (n, at) => { const k = head.indexOf(n); return k < 0 ? at : k; };
+  const C = { d: col("date", 1), p: col("profile", 2), q: col("question", 3), pool: col("pool", 4), topic: col("topic", 5), lvl: col("level", 6), ok: col("right", 7), r: col("revenge", 8), secs: col("secs", 9), flag: col("flag", 10) };
+  return {
+    live: true, at, today: todayIL(),
+    profiles: table(first.values).filter(p => p.id).map(p => ({ id: p.id, name: p.name || p.id, track: p.track, pair: p.pair, slot: +p.slot || 0, aura: p.aura })),
+    answers: ans.slice(1).filter(r => r[C.d] && r[C.p]).map(r => ({ d: String(r[C.d]), p: String(r[C.p]), q: String(r[C.q] || ""), pool: String(r[C.pool] || ""), topic: String(r[C.topic] || ""),
+      lvl: +r[C.lvl] || 0, ok: yes(r[C.ok]), r: +r[C.r] || 0, secs: +r[C.secs] || 0, flag: String(r[C.flag] || "") })),
+    tests: rest[0].values.slice(1).filter(r => r[1] && r[2]).map(r => ({ p: String(r[1]), date: String(r[2]), subj: String(r[3] || ""), note: String(r[4] || ""), grade: String(r[5] || ""), photo: String(r[6] || ""), ok: String(r[7] || "") })),
+    pages: rest[1].values.slice(1).filter(r => r[2]).map(r => ({ d: String(r[1] || ""), p: String(r[2]), subj: String(r[3] || ""), note: String(r[4] || ""), status: String(r[6] || ""), n: +r[7] || 0 })),
+    tokens: rest[2].values.slice(1).filter(r => r[1]).map(r => ({ p: String(r[1]), n: +r[2] || 0, reason: String(r[3] || "") })),
+    blocked: json(want.blocked, []), pause: json(want.pause, []), goal: +want.goal || 300
+  };
+}
+
+/* ---------- an example, for a window that cannot read the Sheet: made-up girls, clearly marked ---------- */
+function demo() {
+  const today = todayIL(), r = rng(7), S = { live: false, at: Date.now(), today, blocked: [], pause: [], goal: 300,
+    profiles: [{ id: "a", name: "מאיה", track: "g10-bio", pair: "", slot: 0, aura: "orchid" }, { id: "b", name: "טל", track: "g7", pair: "twins", slot: 0, aura: "lagoon" },
+               { id: "c", name: "שיר", track: "g7-art", pair: "twins", slot: 1, aura: "ember" }], answers: [], tests: [], pages: [], tokens: [] };
+  const skill = { a: .9, b: .8, c: .72 }, skip = { a: .1, b: .16, c: .2 }, seen = {};
+  for (let back = 37; back >= 0; back--) {
+    const d = addDays(today, -back);
+    S.profiles.forEach(g => {
+      if (r() < skip[g.id] || (back === 0 && g.id === "c")) return;
+      const t = DATA.tracks[g.track], other = t.other[Math.floor(r() * t.other.length)][0];
+      [t.math, t.math, t.eng, t.eng, other].forEach((pool, i) => {
+        const q = shareOf(S, g, pool).find(x => !seen[x[0]] && studied(S, g, pool, x[0], x[1])); if (!q) return;
+        seen[q[0]] = 1;
+        S.answers.push({ d, p: g.id, q: q[0], pool, topic: q[1], lvl: q[2], ok: r() < skill[g.id] - (q[2] - 1) * .07, r: 0, secs: 6 + Math.floor(r() * 50),
+          flag: g.id === "c" && back < 4 && i === 1 && r() < .6 ? "…" : "" });
+      });
+    });
+  }
+  S.tests = [{ p: "a", date: addDays(today, 5), subj: "eng", note: "", grade: "", photo: "", ok: "" }, { p: "b", date: addDays(today, 12), subj: "math", note: "", grade: "", photo: "", ok: "" },
+             { p: "c", date: addDays(today, 12), subj: "math", note: "", grade: "", photo: "", ok: "" }, { p: "a", date: addDays(today, -9), subj: "heb", note: "", grade: "91", photo: "x", ok: "" }];
+  S.pages = [{ d: addDays(today, -1), p: "b", subj: "sci", note: "", status: "", n: 0 }];
+  S.tokens = [{ p: "a", n: 2 }, { p: "b", n: 3 }, { p: "b", n: -1 }, { p: "c", n: 2 }];
+  return S;
+}
+
+/* ---------- what the rows say ---------- */
+function model(S) {
+  const today = S.today, ws = weekStart(today), month = today.slice(0, 7);
+  const girls = S.profiles.filter(p => DATA.tracks[p.track]);
+  const rowsOf = {}; girls.forEach(g => { rowsOf[g.id] = []; });
+  S.answers.forEach(r => { if (rowsOf[r.p]) rowsOf[r.p].push(r); });
+  const out = { today, girls: [], waits: [], exams: [], past: [] };
+
+  girls.forEach(g => {
+    const rows = rowsOf[g.id], first = rows.filter(r => r.r === 0), byDay = {};
+    first.forEach(r => { (byDay[r.d] || (byDay[r.d] = [])).push(r); });
+    const dayOf = d => { const a = byDay[d] || [], five = a.slice(0, 5), right = five.filter(r => r.ok).length;
+      return { d, n: a.length, right, played: a.length >= 5, perfect: a.length >= 5 && right === 5 }; };
+    const inWeek = w => { let n = 0; for (let i = 0; i < 7; i++) if (dayOf(addDays(w, i)).played) n++; return n; };
+    // the week
+    const week = []; let playedN = 0, open = 0;
+    for (let i = 0; i < 7; i++) { const d = addDays(ws, i), x = dayOf(d); x.future = d > today; x.today = d === today; week.push(x); if (x.played) playedN++; else if (d >= today) open++; }
+    // full weeks, and hers in a row
+    let full = 0, streak = 0;
+    for (let w = DATA.path.start; w < ws; w = addDays(w, 7)) { if (inWeek(w) >= DATA.rules.weekDays) { full++; streak++; } else streak = 0; }
+    if (playedN >= DATA.rules.weekDays) { full++; streak++; }
+    // accuracy: the last four weeks beside the four before
+    const win = (a, b) => first.filter(r => { const k = between(r.d, today); return k >= a && k < b; });
+    const now28 = win(0, 28), was28 = win(28, 56), acc = a => a.length ? a.filter(r => r.ok).length / a.length : null;
+    const accNow = acc(now28), accWas = was28.length >= 10 ? acc(was28) : null;
+    // week by week, eight of them (the oldest first)
+    const weeks = []; for (let k = 7; k >= 0; k--) { const w = addDays(ws, -7 * k), a = first.filter(r => r.d >= w && r.d < addDays(w, 7)); weeks.push({ w, n: a.length, acc: a.length >= 5 ? acc(a) : null }); }
+    // day by day, the same eight weeks
+    const heat = weeks.map(x => { const col = []; for (let i = 0; i < 7; i++) { const d = addDays(x.w, i), y = dayOf(d); y.future = d > today; col.push(y); } return col; });
+    // by subject
+    const pools = trackPools(g.track), subjects = [];
+    pools.forEach(pool => { const a = now28.filter(r => r.pool === pool); if (a.length) subjects.push({ pool, name: subjName(pool), n: a.length, ok: a.filter(r => r.ok).length }); });
+    // pace
+    const secs = now28.filter(r => r.secs > 0).map(r => r.secs);
+    let rushed = 0; Object.keys(byDay).forEach(d => { if (between(d, today) < 28 && byDay[d].slice(0, 5).filter(r => r.secs > 0 && r.secs < 3).length >= 3) rushed++; });
+    // the topics that go wrong: a miss counts one, a right answer takes half off (the app's own measure)
+    const tp = {};
+    rows.forEach(r => { if (r.r === 2 || between(r.d, today) >= 28 || between(r.d, today) < 0) return; const k = r.pool + "|" + r.topic, t = tp[k] || (tp[k] = { pool: r.pool, topic: r.topic, miss: 0, right: 0 }); r.ok ? t.right++ : t.miss++; });
+    const weak = Object.values(tp).map(t => Object.assign(t, { score: t.miss - t.right / 2 })).filter(t => t.score >= 2).sort((a, b) => b.score - a.score).slice(0, 3);
+    // the month
+    let mDays = 0, mPerfect = 0; Object.keys(byDay).forEach(d => { if (d.slice(0, 7) !== month) return; const x = dayOf(d); if (x.played) mDays++; if (x.perfect) mPerfect++; });
+    // how many unseen questions each subject still has for her, and for about how many days
+    const t = DATA.tracks[g.track], fuel = [], weights = {};
+    const asks = pool => shareOf(S, g, pool).some(q => studied(S, g, pool, q[0], q[1]));
+    const others = t.other.filter(o => asks(o[0])), sum = others.reduce((a, o) => a + o[1], 0) || 1;
+    weights[t.math] = 2; weights[t.eng] = 2; others.forEach(o => { weights[o[0]] = o[1] / sum; });
+    pools.forEach(pool => {
+      const mine = shareOf(S, g, pool).filter(q => studied(S, g, pool, q[0], q[1])); if (!mine.length) return;
+      const mates = sharers(S, g, pool).map(p => p.id), met = new Set(S.answers.filter(r => r.pool === pool && mates.includes(r.p)).map(r => r.q));
+      const left = mine.filter(q => !met.has(q[0])).length, core = pool === t.math || pool === t.eng, days = Math.floor(left / (weights[pool] || 1));
+      fuel.push({ pool, name: subjName(pool), left, total: mine.length, days, core, level: days < 7 ? "crit" : days < 14 ? "warn" : "" });
+    });
+    const marks = rows.filter(r => r.flag);
+    const tokens = S.tokens.filter(x => x.p === g.id).reduce((a, x) => a + x.n, 0);
+    const aura = DATA.auras[g.aura] || DATA.auras.orchid;
+    out.girls.push({ g, c1: aura[0], c2: aura[1], grade: t.grade, today: dayOf(today), todayRows: (byDay[today] || []).slice(0, 5), week, playedN, open,
+      can: playedN + open >= DATA.rules.weekDays, tight: playedN < DATA.rules.weekDays && playedN + open === DATA.rules.weekDays,
+      full, streak, accNow, accWas, nNow: now28.length, weeks, heat, subjects, pace: median(secs), rushed, weak, mDays, mPerfect, fuel, marks, tokens, inWeek });
+  });
+
+  // the sisters' streak: weeks in a row in which every one of them had a full week (a paused week cannot break it)
+  let sis = 0; const pause = new Set(S.pause || []);
+  for (let w = DATA.path.start; w < ws; w = addDays(w, 7)) { const all = out.girls.every(x => x.inWeek(w) >= DATA.rules.weekDays); if (all) sis++; else if (!pause.has(w)) sis = 0; }
+  const allNow = out.girls.length > 0 && out.girls.every(x => x.playedN >= DATA.rules.weekDays);
+  if (allNow) sis++;
+  out.sis = { n: sis, done: allNow, risk: out.girls.filter(x => !x.can).map(x => x.g), tight: out.girls.filter(x => x.tight).map(x => x.g), paused: pause.has(ws) };
+  // the family's goal, as the script counts it (scoreMonth_'s `right`): on a day she played, the five and the revenge
+  // round's right answers; practice and a lesson's right answers on any day
+  let right = 0;
+  out.girls.forEach(x => { const by = {}; rowsOf[x.g.id].forEach(r => { if (r.d.slice(0, 7) !== month) return;
+      if (r.r >= 2) { if (r.ok) right++; return; }
+      const e = by[r.d] || (by[r.d] = { reg: 0, ok: 0 }); if (!r.r) e.reg++; if (r.ok) e.ok++; });
+    Object.values(by).forEach(e => { if (e.reg >= 5) right += e.ok; }); });
+  out.goal = { n: right, of: S.goal };
+
+  // the exams
+  const who = id => out.girls.find(x => x.g.id === id);
+  S.tests.forEach(tst => { const x = who(tst.p); if (!x) return; const k = between(today, tst.date);
+    if (k >= 0) out.exams.push({ x, date: tst.date, subj: tst.subj, note: tst.note, in: k });
+    else if (k > -45) out.past.push({ x, date: tst.date, subj: tst.subj, grade: tst.grade, ok: tst.ok, waits: !!tst.grade && !tst.ok }); });
+  out.exams.sort((a, b) => a.date < b.date ? -1 : 1); out.past.sort((a, b) => a.date < b.date ? 1 : -1);
+
+  // what waits for him
+  const marks = out.girls.reduce((a, x) => a + x.marks.length, 0), grades = out.past.filter(e => e.waits).length, pages = S.pages.filter(pg => !pg.status && who(pg.p)).length;
+  if (marks) out.waits.push({ icon: "flag", n: marks, text: marks === 1 ? "סימון ״עוד לא למדנו״" : "סימוני ״עוד לא למדנו״", tip: out.girls.filter(x => x.marks.length).map(x => x.g.name + ": " + x.marks.map(m => m.topic).join(", ")).join("\n") });
+  if (grades) out.waits.push({ icon: "grade", n: grades, text: grades === 1 ? "ציון לאישור" : "ציונים לאישור" });
+  if (pages) out.waits.push({ icon: "page", n: pages, text: pages === 1 ? "דף שמחכה" : "דפים שמחכים" });
+  const low = {};       // a pool that runs out, said once for the girls who share it
+  out.girls.forEach(x => x.fuel.forEach(f => { if (f.core && f.level) { const k = f.pool; if (!low[k] || f.days < low[k].days) low[k] = { name: f.name, days: f.days, level: f.level, grade: x.grade }; } }));
+  Object.values(low).sort((a, b) => a.days - b.days).forEach(f => out.waits.push({ icon: "fuel", level: f.level, text: f.name + " " + f.grade + ": שאלות חדשות ל־" + f.days + " ימים" }));
+  const factsLeft = between(today, addDays(DATA.facts.start, DATA.facts.n));
+  if (factsLeft < 21) out.waits.push({ icon: "bulb", level: factsLeft < 7 ? "crit" : "warn", text: factsLeft > 0 ? "עובדות היום: נשארו " + factsLeft + " ימים" : "עובדות היום חוזרות מההתחלה" });
+  out.sis.risk.forEach(g => out.waits.push({ icon: "alert", level: "crit", text: g.name + ": כבר אי אפשר להשלים 5 ימים השבוע" }));
+  out.factsLeft = factsLeft;
+  return out;
+}
+
+/* ---------- drawing ---------- */
+const tip = document.getElementById("tip");
+document.addEventListener("pointermove", e => {
+  const el = e.target.closest && e.target.closest("[data-tip]");
+  if (!el) { tip.style.display = "none"; return; }
+  tip.textContent = el.getAttribute("data-tip"); tip.style.display = "block";
+  const w = tip.offsetWidth, hgt = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + "px";
+  tip.style.top = (e.clientY - hgt - 14 < 8 ? e.clientY + 18 : e.clientY - hgt - 14) + "px";
+});
+document.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+
+const avatar = (x, small) => h("span", { class: "av" + (small ? " sm" : ""), style: { "--c1": x.c1, "--c2": x.c2 }, "aria-hidden": "true", text: [...x.g.name][0] || "?" });
+const dayTip = y => DAYNAMES[dow(y.d)] + " " + dm(y.d) + "\n" + (y.future ? "" : y.played ? y.right + " נכון מתוך 5" + (y.perfect ? " · יום מושלם" : "") : y.n ? "התחילה: " + y.n + " מתוך 5" : "לא שיחקה");
+const dayClass = y => y.future ? "future" : y.perfect ? "perfect" : y.played ? "played" : y.n ? "partial" : "none";
+
+function spark(x) {                      // accuracy week by week: the newest on the left, as the days run in Hebrew
+  const W = 320, H = 64, padX = 10, top = 12, bot = 10, pts = x.weeks.map((w, i) => w.acc == null ? null : { i, w, X: W - padX - 4 - i * (W - 2 * padX - 30) / 7, Y: top + (1 - w.acc) * (H - top - bot) });
+  const real = pts.filter(Boolean), svg = s("svg", { class: "spark", viewBox: "0 0 " + W + " " + H, role: "img",
+    "aria-label": "דיוק לפי שבוע: " + real.map(p => pct(p.w.acc)).join(", ") });
+  [0.5, 1].forEach(v => { const y = top + (1 - v) * (H - top - bot);
+    svg.append(s("line", { x1: padX + 22, x2: W - padX, y1: y, y2: y, stroke: "rgba(255,255,255,.09)", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }),
+      s("text", { x: padX + 19, y: y + 3, "text-anchor": "end", "font-size": 8.5, fill: "rgba(243,241,247,.44)", direction: "ltr", "font-family": "Heebo, sans-serif" }, v * 100 + "%")); });
+  if (real.length > 1) {
+    const d = real.map((p, k) => (k ? "L" : "M") + p.X.toFixed(1) + " " + p.Y.toFixed(1)).join(" ");
+    svg.append(s("path", { d: d + " L" + real[real.length - 1].X.toFixed(1) + " " + (H - bot) + " L" + real[0].X.toFixed(1) + " " + (H - bot) + " Z", fill: x.c1, opacity: .1 }));
+    svg.append(s("path", { d, fill: "none", stroke: x.c1, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke" }));
+  }
+  real.forEach((p, k) => { const last = k === real.length - 1;
+    svg.append(s("circle", { cx: p.X, cy: p.Y, r: 9, fill: "transparent", "data-tip": "השבוע של " + dm(p.w.w) + "\n" + pct(p.w.acc) + " · " + p.w.n + " תשובות" }));
+    if (last) svg.append(s("circle", { cx: p.X, cy: p.Y, r: 4.5, fill: x.c1, stroke: "#101018", "stroke-width": 2, "pointer-events": "none" })); });
+  return svg;
+}
+const block = (title, ...kids) => h("div", { class: "block" }, h("h3", null, title, h("span")), ...kids);
+
+function girlCard(x) {
+  const tr = x.todayRows, five = h("div", { class: "five", role: "img", "aria-label": x.today.played ? "היום: " + x.today.right + " נכון מתוך 5" : tr.length ? "היום: התחילה" : "היום: עוד לא שיחקה" },
+    [0, 1, 2, 3, 4].map(i => tr[i] ? h("i", { class: tr[i].ok ? "ok" : "no", "data-tip": subjName(tr[i].pool) + " · " + tr[i].topic }, icon(tr[i].ok ? "check" : "x", 11)) : h("i")));
+  const week = h("div", { class: "week" }, x.week.map((y, i) => h("div", { class: "wd " + dayClass(y) + (y.today ? " today" : ""), "data-tip": dayTip(y), style: { "--k": y.right / 5 } }, h("i"), DAYS[i])));
+  const count = h("span", { class: "count" + (x.tight ? " tight" : ""), "data-tip": !x.can ? "כבר אי אפשר להגיע ל־5 ימים השבוע" : x.tight ? "כדי להגיע ל־5 ימים צריך לשחק בכל יום שנשאר" : "ימים ששיחקה השבוע, מתוך 5 לשבוע מלא" },
+    !x.can ? icon("alert", 16, "בסיכון") : x.tight ? icon("alert", 16, "צמוד") : null, h("bdi", { text: Math.min(x.playedN, 9) + "/5" }));
+  const delta = x.accNow != null && x.accWas != null ? Math.round((x.accNow - x.accWas) * 100) : null;
+  const tiles = h("div", { class: "tiles" },
+    h("div", { class: "tile", "data-tip": "תשובה ראשונה נכונה, ב־28 הימים האחרונים (" + x.nNow + " שאלות)" + (delta != null ? "\nלעומת 28 הימים שלפני: " + (delta > 0 ? "+" : "") + delta + " נק׳" : "") },
+      h("div", { class: "v" }, h("bdi", { text: x.accNow == null ? "—" : pct(x.accNow) }), delta ? h("small", { class: delta > 0 ? "up" : "down" }, icon(delta > 0 ? "up" : "down", 12), h("bdi", { text: Math.abs(delta) })) : null),
+      h("div", { class: "k", text: "דיוק" })),
+    h("div", { class: "tile", "data-tip": "שבועות מלאים (5 ימים), ומתוכם ברצף עכשיו: " + x.streak }, h("div", { class: "v" }, h("bdi", { text: x.full })), h("div", { class: "k", text: "שבועות מלאים" })),
+    h("div", { class: "tile", "data-tip": "ימים ששיחקה החודש: " + x.mDays + "\nמהם מושלמים (5 מתוך 5): " + x.mPerfect + (x.rushed ? "\nימים שענתה בחיפזון: " + x.rushed : "") + (x.pace ? "\nחציון זמן לתשובה: " + Math.round(x.pace) + " שנ׳" : "") },
+      h("div", { class: "v" }, h("bdi", { text: x.mPerfect }), h("small", null, h("bdi", { text: "/ " + x.mDays }))), h("div", { class: "k", text: "ימים מושלמים החודש" })));
+  const subjects = x.subjects.length ? h("div", { class: "list" }, x.subjects.flatMap(sb => [
+    h("span", { class: "nm", text: sb.name }),
+    h("span", { class: "tr" + (sb.n < 5 ? " thin" : ""), "data-tip": sb.name + "\n" + sb.ok + " נכון מתוך " + sb.n + (sb.n < 5 ? "\nמעט תשובות: האחוז עוד לא אומר הרבה" : "") }, h("i", { style: { width: Math.max(3, sb.ok / sb.n * 100) + "%" } })),
+    h("span", { class: "fg" }, h("bdi", { text: pct(sb.ok / sb.n) }))])) : h("div", { class: "none", text: "אין תשובות בארבעת השבועות האחרונים" });
+  const fuel = h("div", { class: "list" }, x.fuel.flatMap(f => [
+    h("span", { class: "nm", text: f.name }),
+    h("span", { class: "tr " + f.level, "data-tip": f.name + "\nשאלות שעוד לא פגשה: " + f.left + " מתוך " + f.total + "\n" + (f.core ? "שתיים ביום: " : "לפי חלקו של המקצוע בשאלה החמישית: ") + "כ־" + f.days + " ימים" }, h("i", { style: { width: Math.max(f.left ? 3 : 0, f.left / f.total * 100) + "%" } })),
+    h("span", { class: "fg " + f.level }, f.level ? icon("alert", 14, f.level === "crit" ? "אוזל" : "מתמעט") : null, h("bdi", { text: f.days > 60 ? "60+" : String(f.days) }))]));
+  const heat = h("div", { class: "heat", role: "img", "aria-label": "שמונה השבועות האחרונים, יום אחר יום" },
+    h("div", { class: "wk names", "aria-hidden": "true" }, DAYS.map(d => h("span", { text: d }))),
+    x.heat.map(col => h("div", { class: "wk" }, col.map(y => h("i", { class: dayClass(y), "data-tip": y.future ? null : dayTip(y), style: { "--k": y.right / 5 } })))));
+  const weak = x.weak.length ? h("div", { class: "chips" }, x.weak.map(t => h("span", { class: "chip" + (t.score >= 3 ? " stuck" : ""), "data-tip": subjName(t.pool) + " · " + t.topic + "\nב־28 הימים האחרונים: " + t.miss + " טעויות, " + t.right + " נכונות" + (t.score >= 3 ? "\nנושא תקוע: האפליקציה מציעה לה שיעור" : "") },
+    t.topic, h("bdi", { class: "x", text: "✗" + t.miss }), h("bdi", { class: "v", text: "✓" + t.right })))) : h("div", { class: "none" }, "אין נושא שחוזר בטעויות");
+  return h("section", { class: "card girl", style: { "--c1": x.c1, "--c2": x.c2 }, "aria-label": x.g.name },
+    h("div", { class: "who" }, avatar(x), h("div", null, h("div", { class: "name", text: x.g.name }), h("div", { class: "grade", text: x.grade })), h("span", { class: "grow" }),
+      h("span", { class: "coin", "data-tip": "אסימונים שיש לה עכשיו" }, h("i"), h("bdi", { text: x.tokens }))),
+    h("div", { class: "row" }, h("span", { class: "lab", text: "היום" }), five),
+    h("div", { class: "row" }, h("span", { class: "lab", text: "השבוע" }), week, count),
+    tiles,
+    block("דיוק לפי שבוע", spark(x)),
+    block("דיוק לפי מקצוע · 28 ימים", subjects),
+    block("שאלות חדשות · לכמה ימים", fuel),
+    block("שמונה שבועות", heat),
+    block("נושאים שחוזרים בטעויות", weak));
+}
+
+function familyRow(M) {
+  const waits = h("section", { class: "card waits" }, h("h2", null, icon("bell", 20), "מחכה לך"),
+    M.waits.length ? h("div", { class: "pills" }, M.waits.map(w => h("span", { class: "pill " + (w.level || "warn"), "data-tip": w.tip || null }, icon(w.icon, 16), w.n ? h("b", { text: w.n }) : null, w.text)))
+      : h("div", { class: "calm" }, icon("check", 18), "שום דבר לא מחכה"));
+  const sis = h("section", { class: "card" }, h("h2", null, icon("flame", 20), "רצף האחיות"),
+    h("div", { class: "hero" }, h("span", { class: "n", text: M.sis.n }), h("span", { class: "sub", text: M.sis.n === 1 ? "שבוע" : "שבועות" })),
+    h("div", { class: "faces" }, M.girls.map(x => h("span", { class: "face", "data-tip": x.g.name + ": " + x.playedN + " ימים השבוע" + (!x.can ? "\nכבר אי אפשר להגיע ל־5" : x.tight ? "\nצריכה כל יום שנשאר" : "") },
+      avatar(x, true), h("bdi", { text: Math.min(x.playedN, 5) + "/5" }), !x.can ? icon("alert", 14, "בסיכון") : x.playedN >= 5 ? icon("check", 14, "שבוע מלא") : null))),
+    M.sis.paused ? h("div", { class: "sub", text: "השבוע בהפסקה: הוא לא יכול לשבור את הרצף" }) : null);
+  const goal = h("section", { class: "card" }, h("h2", null, icon("target", 20), "היעד המשפחתי"),
+    h("div", { class: "hero" }, h("span", { class: "n", text: M.goal.n }), h("span", { class: "of", text: "/ " + M.goal.of }), h("span", { class: "sub", text: "תשובות נכונות ב" + MONTHS[+M.today.slice(5, 7) - 1] })),
+    h("div", { class: "meter", role: "img", "aria-label": M.goal.n + " מתוך " + M.goal.of }, h("i", { style: { width: Math.min(100, M.goal.n / M.goal.of * 100) + "%", "--fill": M.goal.n >= M.goal.of ? "var(--good)" : "#A78BFA" } })));
+  return h("div", { class: "family" }, waits, sis, goal);
+}
+
+function examsRow(M) {
+  const line = (e, past) => h("div", { class: "ex" }, h("span", { class: "when" }, h("bdi", { text: dm(e.date) }), " · ", DAYNAMES[dow(e.date)]),
+    past ? h("span", { class: "in" + (e.waits ? " near" : ""), text: e.grade ? (e.waits ? "מחכה לאישור" : e.ok === "no" ? "לא אושר" : "אושר") : "בלי ציון" })
+         : h("span", { class: "in" + (e.in <= DATA.rules.lead ? " near" : ""), "data-tip": e.in <= DATA.rules.lead ? "שבוע המיקוד: שלוש מחמש השאלות שלה מהמקצוע הזה" : null, text: e.in === 0 ? "היום" : e.in === 1 ? "מחר" : "בעוד " + e.in + " ימים" }),
+    h("span", { class: "what" }, avatar(e.x, true), h("span", { text: e.x.g.name + " · " + (DATA.subj[e.subj] || e.subj) + (e.note ? " · " + e.note : "") })),
+    past ? h("span", { class: "gr" }, e.grade ? h("bdi", { text: e.grade }) : "") : h("span", { class: "gr" }));
+  return h("div", { class: "two" },
+    h("section", { class: "card" }, h("h2", null, icon("cal", 20), "מבחנים קרובים"), M.exams.length ? h("div", { class: "exams" }, M.exams.slice(0, 8).map(e => line(e))) : h("div", { class: "none", text: "אין מבחן ביומן" })),
+    h("section", { class: "card" }, h("h2", null, icon("grade", 20), "מבחנים שעברו"), M.past.length ? h("div", { class: "exams" }, M.past.slice(0, 8).map(e => line(e, true))) : h("div", { class: "none", text: "אין מבחן בששת השבועות האחרונים" })));
+}
+
+/* ---------- the page ---------- */
+const app = document.getElementById("app");
+const ST = { S: null, err: null, busy: false, install: null, why: "" };
+const WORDS = {       // each reason the Sheet cannot be read has its own way out
+  needs_reauth: "החיבור של Claude ל־Google Sheets פג. מחברים אותו מחדש ב־Claude: הגדרות, מחברים.",
+  server_not_connected: "Google Sheets לא מחובר ב־Claude. מוסיפים אותו ב־Claude: הגדרות, מחברים.",
+  selection_required: "יש ב־Claude יותר ממחבר אחד בשם Google Sheets: צריך לבחור אחד מהם בחלון ש־Claude פותח.",
+  not_in_manifest: "לא ניתנה לדף הזה רשות לקרוא מ־Google Sheets.",
+  consent_required: "לא ניתנה לדף הזה רשות לקרוא מ־Google Sheets.",
+  approval_required: "הקריאה מהגיליון מחכה לאישור שלך.",
+  blocked_by_policy: "הקריאה מ־Google Sheets לא זמינה לדף הזה.",
+  not_granted: "החלון הזה לא קיבל גישה למחברים של Claude.", capability_disabled: "החלון הזה לא יכול לקרוא ממחברים של Claude.", capability_removed: "החלון הזה לא יכול לקרוא ממחברים של Claude.",
+  held_export: "בחלון הזה אי אפשר לקרוא ממחברים של Claude.", rate_limited: "יותר מדי קריאות בזמן קצר. עוד רגע.",
+  server_not_found: "המחבר Google Sheets כבר לא קיים ב־Claude: מוסיפים אותו מחדש בהגדרות, מחברים.",
+  server_unavailable: "Google Sheets לא ענה כרגע.", upstream_error: "הקריאה מהגיליון לא הצליחה כרגע.",
+  response_too_large: "הגיליון החזיר תשובה גדולה מדי לדף.", tool_error: "Google Sheets החזיר שגיאה."
+};
+function draw() {
+  const S = ST.S, M = S ? model(S) : null, t = todayIL();
+  const fresh = S && S.live ? h("span", { class: "fresh", "data-tip": "מתי נקראו השורות מהגיליון" }, h("span", { class: "dot" + (Date.now() - S.at > 20 * MIN ? " old" : "") }),
+    h("bdi", { text: new Date(S.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) })) : null;
+  const kids = [h("header", { class: "bar" }, h("span", { class: "mark", text: "Aura" }),
+    h("span", { class: "day", text: "יום " + DAYNAMES[dow(t)] + ", " + +t.slice(8) + " ב" + MONTHS[+t.slice(5, 7) - 1] }),
+    S && !S.live ? h("span", { class: "demo", text: "דוגמה: בנות ומספרים מומצאים" }) : null, h("span", { class: "grow" }), fresh,
+    ST.install ? h("button", { class: "btn gold", type: "button", onclick: ST.install.go }, icon("app", 16), ST.install.label) : null,
+    MCP && SHEET ? h("button", { class: "btn icon", type: "button", "aria-label": "לקרוא שוב מהגיליון", "data-tip": "לקרוא שוב מהגיליון", disabled: ST.busy, onclick: () => load(true) }, (() => { const i = icon("refresh", 18); if (ST.busy) i.classList.add("spin"); return i; })()) : null)];
+  if (ST.err) kids.push(h("div", { class: "note", role: "alert" }, icon("alert", 20), h("p", { text: ST.err.code === "held_export" && ST.err.message ? ST.err.message
+      : (WORDS[ST.err.code] || WORDS.upstream_error) + (ST.err.code === "tool_error" && ST.err.message ? " (" + ST.err.message.slice(0, 160) + ")" : "") }),
+    h("button", { class: "btn", type: "button", onclick: () => load(true), text: "לנסות שוב" })));
+  else if (ST.why) kids.push(h("div", { class: "note" }, icon("alert", 20), h("p", { text: ST.why })));
+  if (!M && !ST.err) kids.push(h("div", { class: "family", "aria-busy": "true", "aria-label": "קורא את הגיליון" }, [0, 1, 2].map(() => h("div", { class: "card skel" }))),
+    h("div", { class: "girls" }, [0, 1, 2].map(() => h("div", { class: "card skel tall" }))));
+  if (M) kids.push(familyRow(M), h("div", { class: "girls" }, M.girls.map(girlCard)), examsRow(M),
+    h("footer", { class: "foot" }, h("span", null, "המאגרים והכללים כפי שהיו ב־", h("bdi", { text: DATA.version + " · " + dm(DATA.built.slice(0, 10)) })),
+      h("span", { text: "עובדות היום: נשארו " + Math.max(0, M.factsLeft) + " ימים" }), h("span", { text: "הדף קורא את הגיליון ואינו כותב בו" })));
+  app.replaceChildren(...kids);
+}
+async function load(fresh) {
+  if (!MCP || !SHEET || ST.busy) return;
+  ST.busy = true; draw();
+  try { ST.S = await loadSheet(fresh); ST.err = null; ST.why = ""; }
+  catch (e) { ST.err = { code: e.code || "upstream_error", message: e.message };
+    if (!ST.S || (ST.S.live && ["needs_reauth", "server_not_connected", "server_not_found", "not_in_manifest", "consent_required", "blocked_by_policy", "approval_required", "not_granted", "held_export", "user_changed"].includes(ST.err.code))) ST.S = demo(); }   // rows he may no longer read are not left on screen
+  ST.busy = false; draw();
+}
+function icon256() {       // the app's own icon: the wordmark's first letter on the app's night
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  const bg = x.createLinearGradient(0, 0, 256, 256); bg.addColorStop(0, "#151522"); bg.addColorStop(1, "#09090F");
+  x.fillStyle = bg; x.beginPath(); x.roundRect(8, 8, 240, 240, 54); x.fill();
+  const g = x.createLinearGradient(40, 40, 216, 216); g.addColorStop(0, "#C084FC"); g.addColorStop(.55, "#F472B6"); g.addColorStop(1, "#818CF8");
+  x.strokeStyle = g; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 86, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = g; x.font = "400 132px Bellefair, Georgia, serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("A", 128, 136);
+  return c.toDataURL("image/png");
+}
+async function desk() {     // installed, it is an app of its own on his PC; in Claude, it offers to become one
+  const d = window.claude && await window.claude.use("desktop").catch(() => null);
+  if (!d) return;
+  if (d.window && d.app) {
+    try { await document.fonts.ready; } catch (e) {}
+    d.app.dock.setIcon(icon256()).catch(() => {});
+    d.window.setOptions({ width: 1380, height: 920, minWidth: 400, minHeight: 560, backgroundColor: "#09090f" }).catch(() => {});
+    return;
+  }
+  const offer = state => {
+    if (state === "available") ST.install = { label: "להתקין במחשב", go: () => d.install.request().then(offer, () => {}) };
+    else if (state === "installed" && d.install.open) ST.install = { label: "לפתוח את האפליקציה", go: () => d.install.open().then(() => {}, () => {}) };
+    else if (state !== "cancelled" && state !== "opened") ST.install = null;
+    draw();
+  };
+  d.install && d.install.state().then(offer, () => {});
+}
+async function boot() {
+  try { DATA = await (await fetch("data.json")).json(); } catch (e) { app.replaceChildren(h("div", { class: "note", role: "alert" }, h("p", { text: "קובץ הנתונים של הדף (data.json) לא נטען." }))); return; }
+  try { SHEET = await (await fetch("sheet.json")).json(); if (!SHEET || !SHEET.spreadsheetId) SHEET = null; } catch (e) { SHEET = null; }
+  draw();                                             // the bar and quiet shapes
+  desk();
+  // a window that never answers (a picture taken of the page) still shows what the page is: the example, marked as one
+  const late = setTimeout(() => { if (!ST.S) { ST.S = demo(); draw(); } }, 1800);
+  MCP = window.claude && window.claude.use ? await window.claude.use("mcp").catch(() => null) : null;
+  if (!MCP || !SHEET) { clearTimeout(late); if (!ST.S) ST.S = demo();
+    ST.why = !SHEET ? "הדף לא יודע איזה גיליון לקרוא (sheet.json חסר), ולכן מוצגת דוגמה." : "החלון הזה לא יכול לקרוא את הגיליון, ולכן מוצגת דוגמה. ב־Claude, או באפליקציה המותקנת, הדף קורא את הגיליון עצמו."; draw(); return; }
+  await load(false); clearTimeout(late);
+  const stale = () => ST.S && ST.S.live && (Date.now() - ST.S.at > 30 * MIN || ST.S.today !== todayIL());
+  setInterval(() => { if (!document.hidden && (stale() || ST.err)) load(false); }, 5 * MIN);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && ST.S && ST.S.live && (Date.now() - ST.S.at > 10 * MIN || ST.S.today !== todayIL())) load(false); });
+}
+window.COMPANION = { model, demo, get data() { return DATA; }, show(S) { ST.S = S; ST.err = null; ST.why = ""; draw(); } };   // for a walk of the page
+boot();
+})();
+</script>
+</body>
+</html>
