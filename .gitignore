@@ -3,3 +3,8 @@ node_modules/
 *.local.*
 *.log
 __pycache__/
+
+# this PC only: the script project clasp pushes to, the masters of the sounds, a walk's test page
+.clasp.json
+sounds/
+_yard.html

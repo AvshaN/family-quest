@@ -2457,6 +2457,32 @@ main"; **the script is not in the Sheet until it is put there**).
   guessed with no limit. A stranger with only the site's address gets
   nothing.
 
+**His PC, and what he asked of it** (2026-12-16: "start working on the
+weak points and blind spots you found, and improvements you suggested
+like auto updates instead of my manual ones, a companion app that sits
+on this computer allowing me better visibility and more").
+- **The script by one command, not his paste**: `clasp` 3.4.1 is
+  installed (`npm install -g @google/clasp`). **Waiting on him**: the
+  Apps Script API switched on (script.google.com/home/usersettings) and
+  `clasp login` in a terminal, both his own sign-in. Then: find the
+  Sheet's script (`clasp list`), keep its id in `.clasp.json` (ignored
+  by git: the repo is public), push `backend/Code.gs` and deploy **over
+  the same deployment** (`clasp deploy -i ID`), or the web app's address
+  changes and every phone is cut off. He asked for this, which is his
+  word that Claude runs the deployment; his sign-in stays his.
+- **The companion is not built yet.** Thought of: a page on this PC
+  that plays the app against a fresh copy of the family's rows (the
+  simulator) and says what needs him: how many days each pool has left
+  for each girl, marks and pages that wait, the live version against
+  the repo's. It would read the Sheet through the web app with the
+  family code he types once on his PC (kept outside the repo, never in
+  the chat). Ask him what he most wants to see before building far.
+- **Not on this PC**: Playwright (the walks of this guide), ffmpeg,
+  Android's USB tools. A walk here is the simulator, a test page with
+  `FQ_TEST` (`_yard.html`: index.html with the flag set before app.js;
+  ignored by git) and the app's browser pane, as `markRead` and the two
+  sending faults were checked.
+
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
 Ask him which ones the girls talked about, and write more of that kind.
