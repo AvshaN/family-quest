@@ -75,7 +75,9 @@ tests with the girls and gives feedback; Claude writes the code.
   a week of pause for the sisters' streak, and the week the streak began,
   `sis.since`; 14: a token is cashed once; 15: communications; 16 since
   2026-12-17: what she answered when wrong, rehearsals of exams (kind 4),
-  each phone's report, `phone` and `phones`):
+  each phone's report, `phone` and `phones`; 17 the same day: a full week
+  counts whole in the month of its Saturday, and the rows sent begin on a
+  Sunday):
   the app is live
   the minute it is pushed, the script only when it is put in the Sheet
   (until 2026-12-16 by his paste; since then by one command on his PC,
@@ -232,6 +234,20 @@ tests with the girls and gives feedback; Claude writes the code.
   below: what is offered there is for a later month. Scratch `t_score.js`
   checks the script's ranking against the phone's on both scripts, from a
   copy of the real Answers tab (kept in scratch only).
+  **From December 2026 a full week counts whole, in the month its Saturday
+  is in** (`whole` in `POINTS_BY`, `monthWeeks` / `monthWeeks_`, api 17;
+  Avsha, 2026-12-17, of the board: "why the table in the screenshot shows 1
+  week for [the gymnast twin] while she didn't miss any"). Weeks were cut at
+  the month's ends. Of 29.11 to 5.12 December held five days, so all five
+  were needed: the gymnast twin had played six of the seven, two of them in
+  November, and the week was in neither month's table (her own streak and
+  its token count whole weeks and always had it). On the rows of 16.12 it
+  made 460, 445, 430 into 460, 445, 445, with her second by accuracy; the
+  other two had that week already. November keeps the cut weeks it closed
+  with (640, 602, 584). A week that ends in January is January's: played
+  over the turn of the year on the simulator, script and phone agree on
+  both months. The phones hold last month's rows from the Sunday on or
+  before its 1st for this (`from` in `state_`).
   **Harder questions are not worth more**: the eldest, at nine in ten,
   is given hardest first (`bandOf`); of her right answers in November 27
   were level 3, of the gymnast twin's 8, for the same points.

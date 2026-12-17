@@ -545,8 +545,15 @@ function revengeFor(prof, date, todays) {
  * revenge rounds, 25 points to 10. A revenge round comes back for a miss 2-21 days old, so whoever missed more,
  * November included, has one waiting nearly every day, a perfect day too (hers of 2 and 3 December were 40, her
  * sister's perfect day 35). At any value above 1 it put her ahead here (at 3, 190 to 186), so none: the board now
- * counts the five, and a won revenge round lights the map and the family goal. 1-6 December: 180, 175, 140. */
-const POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5 }, 12],
+ * counts the five, and a won revenge round lights the map and the family goal. 1-6 December: 180, 175, 140.
+ * From December 2026 a full week counts whole, in the month of its Saturday (`whole`; Avsha, 2026-12-17: "why [does]
+ * the table ... show 1 week for [the gymnast twin] while she didn't miss any"). Weeks were cut at the month's ends: of
+ * 29.11 to 5.12 December held five days, so all five were needed, and she had played six of the seven, two of them
+ * in November; the week was in neither month's table and cost her 15 points and second place. A week that ends in the
+ * next month is in the next month's table. November keeps the cut weeks it was closed with. Needs the script of
+ * api 17, which also sends the rows from the Sunday before the two months. */
+const POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5, whole: 1 }, 17],
+                   ["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5 }, 12],
                    ["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 0, page: 5, week: 15, weekDays: 5 }, 10],
                    ["2026-12", { day: 5, right: 5, perfect: 5, revenge: 5, lesson: 5, page: 5, week: 15, weekDays: 5 }],
                    ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
@@ -556,8 +563,18 @@ const pointsOf = mk => POINTS_BY.find(x => mk >= x[0] && (!x[2] || ruleApi() >= 
 const POINTS = {};
 Object.keys(POINTS_BY[0][1]).forEach(k => Object.defineProperty(POINTS, k, { enumerable: true, get: () => pointsOf(THIS_MONTH)[k] }));
 const dayPoints = (e, P) => P.day + e.ok * P.right + (e.ok >= 5 ? P.perfect : 0) + e.revOk * P.revenge + ((e.fix | 0) >= FIX.n ? P.lesson : 0);
+/* How many full weeks count in a month: weeks cut at the month's ends (days: her days of the month), or, from December
+ * 2026, whole weeks by the month their Saturday is in. */
+function monthWeeks(pid, y, m, P, days) {
+  if (!P.whole) { const n = {}, dow = new Date(y, m - 1, 1).getDay(); days.forEach(e => { const w = Math.floor((+e.d.slice(8) - 1 + dow) / 7); n[w] = (n[w] || 0) + 1; }); return Object.values(n).filter(k => k >= P.weekDays).length; }
+  const played = playedDays(pid); let full = 0;
+  for (let d = 1; d <= daysIn(y, m); d++) { const sat = new Date(y, m - 1, d); if (sat.getDay() !== 6) continue;
+    let k = 0; for (let i = 0; i < 7; i++) if (played.has(addDays(ymd(sat), -i))) k++;
+    if (k >= P.weekDays) full++; }
+  return full;
+}
 function stats(pid, y, m) {
-  const mk = monthKey(y, m), P = pointsOf(mk), firstDow = new Date(y, m - 1, 1).getDay();
+  const mk = monthKey(y, m), P = pointsOf(mk);
   const rs = rows().filter(r => r.p === pid && r.d.slice(0, 7) === mk);
   const byDay = {}, bySubj = {}, miss = {};
   let pracOk = 0, fixOk = 0;
@@ -570,9 +587,7 @@ function stats(pid, y, m) {
     if (r.ok) bySubj[s][0]++; else if (r.a !== NO_ANS) miss[r.t] = (miss[r.t] || 0) + 1;
   });
   const days = Object.keys(byDay).sort().filter(d => byDay[d].reg >= 5).map(d => Object.assign({ d }, byDay[d]));
-  const weeks = {};
-  days.forEach(e => { const w = Math.floor((+e.d.slice(8) - 1 + firstDow) / 7); weeks[w] = (weeks[w] || 0) + 1; });
-  const fullWeeks = Object.values(weeks).filter(n => n >= P.weekDays).length;
+  const fullWeeks = monthWeeks(pid, y, m, P, days);
   const reg = days.reduce((s, e) => s + e.reg, 0), ok = days.reduce((s, e) => s + e.ok, 0), revOk = days.reduce((s, e) => s + e.revOk, 0);
   const perfect = days.filter(e => e.ok >= 5).length, lessons = days.filter(e => e.fix >= FIX.n).length;
   const pgs = pagesCounted(pid).filter(x => x.done.slice(0, 7) === mk).length;
@@ -4557,7 +4572,7 @@ function renderHome() {
   return gpage(`<header class="top"><div class="hello">${avatar(p, "ring")}<div><b>${hi}, ${esc(p.name)}</b><span>${esc((TRACKS[p.track] || TRACKS.g7).grade)}</span></div></div>
     <button type="button" class="round" data-act="tab" data-to="me" aria-label="ההגדרות שלי">${ICON.me}</button></header>`, [
     { html: today },
-    psec("week", "השבוע", "השבוע", week, `<span class="small muted"><b class="num" style="color:var(--text)">${Math.min(wk.n, 5)}/5</b> ימים · שבוע מלא = 15 נק׳</span>`),
+    psec("week", "השבוע", "השבוע", week, `<span class="small muted"><b class="num" style="color:var(--text)">${Math.min(wk.n, 5)}/5</b> ימים · שבוע מלא = 15 נק׳${POINTS.whole && addDays(weekStart(TODAY), 6).slice(0, 7) !== THIS_MONTH ? ` ל${MONTHS[parseYmd(addDays(weekStart(TODAY), 6)).getMonth()]}` : ""}</span>`),
     { html: factRow() },
     psec("month", "החודש", MONTHS[M - 1], month, `<span class="small muted">${st.played} ימים</span>`)
   ]) + (LIVE ? "" : `<p class="demo">תצוגה לדוגמה: ההיסטוריה עד היום היא נתוני דוגמה.</p>`);
@@ -4620,16 +4635,16 @@ function renderBoard() {
   const unpaid = () => { const fix = canFix() && !POINTS.lesson, pet = petOn() && fix;
     return `${!POINTS.revenge ? (fix ? "סיבוב נקמה, חיזוק ותרגול הם" : "סיבוב נקמה ותרגול הם") : "חיזוק ותרגול הם"} בלי נקודות לטבלה: הם מדליקים את המפה${pet ? (!POINTS.revenge ? ", וחיזוק ותרגול גם מגדלים את החיה" : " ומגדלים את החיה") : ""}.`; };
   const champs = last.filter(r => r.points && placeOf(last, r.id) === 1).map(r => profile(r.id));
-  // December's rule changed a week into the month (2026-12-07): said on the board for its first days, since every girl's points fell
-  const news = THIS_MONTH === "2026-12" && !POINTS.revenge && TODAY <= "2026-12-16" ? `<section class="glass pad stack"><b class="plabel">חדש בניקוד</b>
-    <p class="small">סיבוב נקמה כבר לא נותן נקודות לטבלה, גם על מה שהיה מתחילת דצמבר. הטבלה סופרת את מה שידעתן בפעם הראשונה, אז מי שעונה נכון יותר מובילה. הוא עדיין מדליק את המפה ואת היעד המשפחתי.</p></section>` : "";
+  // a rule that changed inside the month is said on the board for a week (2026-12-17: weeks are no longer cut at the month's ends)
+  const news = THIS_MONTH === "2026-12" && POINTS.whole && TODAY <= "2026-12-24" ? `<section class="glass pad stack"><b class="plabel">חדש בניקוד</b>
+    <p class="small">שבוע מלא נספר שלם, בחודש שבו הוא נגמר. לכן גם הימים של 29 ו־30 בנובמבר נספרים בשבוע הראשון של דצמבר.</p></section>` : "";
   const board = `<ol class="standings">${rowsHTML}</ol>${news}
   ${N !== pointsOf(THIS_MONTH) ? `<section class="glass pad stack"><b class="plabel">מ־${nm}.${ny}</b>
     <p class="small"><b>מ־1 ב${MONTHS[nm - 1]} הניקוד משתנה:</b> ${rules(N)}. לדעת שווה יותר, ולהגיע בלי לענות נכון שווה פחות.</p></section>` : ""}
   ${champs.length ? `<section class="glass pad stack"><b class="plabel">${MONTHS[pm - 1]}</b>
     <div class="row"><span>${champs.length > 1 ? "האלופות" : "האלופה"}: <b>${champs.map(c => esc(c.name)).join(" ו")}</b></span>${imp ? `<span>השתפרה הכי הרבה: <b>${esc(profile(imp.id).name)}</b> <span class="muted">(+${imp.gain}% דיוק)</span></span>` : ""}</div></section>` : ""}
   <details class="glass pad how"><summary>איך סופרים נקודות <span class="muted">+</span></summary>
-    <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}${POINTS.revenge ? `<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>` : ""}${canFix() && POINTS.lesson ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה</li>
+    <ul><li>${POINTS.day} על כל יום עם משימה</li><li>${POINTS.right} על כל תשובה נכונה</li>${POINTS.perfect ? `<li>${POINTS.perfect} על יום מושלם, חמש מחמש</li>` : ""}${POINTS.revenge ? `<li>${POINTS.revenge} על סיבוב נקמה מוצלח</li>` : ""}${canFix() && POINTS.lesson ? `<li>${POINTS.lesson} על חיזוק שהושלם (דוגמה פתורה ושלוש שאלות בנושא שעוד לא יושב)</li>` : ""}${canPage() ? `<li>${POINTS.page} על דף מהמחברת שצילמת ונהפך לשאלות, עד ${PAGE.week} בשבוע</li>` : ""}<li>${POINTS.week} על שבוע עם ${POINTS.weekDays} ימי משימה${POINTS.whole ? ", בחודש שבו השבוע נגמר" : ""}</li>
     <li>רק התשובה הראשונה נספרת. מה שפספסת חוזר בסוף הסבב עד שהוא נכון, בלי נקודות.</li>${POINTS.perfect ? `
     <li>הכי שווה לדעת בפעם הראשונה: יום מושלם שווה ${POINTS.day + 5 * POINTS.right + POINTS.perfect}, ויום של ארבע מחמש${POINTS.revenge ? ` עם סיבוב נקמה מוצלח ${POINTS.day + 4 * POINTS.right + POINTS.revenge}` : ` ${POINTS.day + 4 * POINTS.right}`}.</li>` : ""}${!POINTS.revenge || (canFix() && !POINTS.lesson) ? `
     <li>${unpaid()}</li>` : ""}
@@ -4959,7 +4974,8 @@ function todayOf(p) {
   if (played) {
     points = dayPoints(e, POINTS);
     /* today's day finished a full week if it is the fifth and last of the week's days so far */
-    const wk = st.days.filter(x => Math.floor((+x.d.slice(8) - 1 + new Date(Y, M - 1, 1).getDay()) / 7) === Math.floor((D - 1 + new Date(Y, M - 1, 1).getDay()) / 7));
+    const w0 = weekStart(TODAY), wk = POINTS.whole ? (addDays(w0, 6).slice(0, 7) === THIS_MONTH ? [...playedDays(p.id)].filter(d => d >= w0 && d <= TODAY).sort().map(d => ({ d })) : [])
+      : st.days.filter(x => Math.floor((+x.d.slice(8) - 1 + new Date(Y, M - 1, 1).getDay()) / 7) === Math.floor((D - 1 + new Date(Y, M - 1, 1).getDay()) / 7));
     if (wk.length === POINTS.weekDays && wk[wk.length - 1].d === TODAY) points += POINTS.week;
   }
   return { played, ok: e.ok, rev: rev.length ? rev[0].ok : null, points, at: (reg[reg.length - 1] || {}).w || "",
@@ -5272,7 +5288,7 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 16;
+const SCRIPT_API = 17;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
@@ -5282,7 +5298,8 @@ const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, א
   12: "הניקוד מדצמבר בלי נקודות על סיבוב נקמה, כדי שמי שעונה נכון יותר בפעם הראשונה תוביל (עד ההדבקה גם האפליקציה סופרת בדרך הישנה); אישורים מהירים יותר",
   13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)", 14: "אסימון נפדה פעם אחת, גם אם לחצו פעמיים",
   15: "תקשורת כמקצוע: מבחן, דף שנשלח והשם שלה במיילים",
-  16: "החזרה הגנרלית לפני מבחן, מה היא ענתה כשטעתה, והדיווח של כל טלפון על המהירות שלו ועל תקלות" };
+  16: "החזרה הגנרלית לפני מבחן, מה היא ענתה כשטעתה, והדיווח של כל טלפון על המהירות שלו ועל תקלות",
+  17: "שבוע מלא נספר שלם, בחודש שבו הוא נגמר (עד העדכון גם האפליקציה סופרת בדרך הישנה)" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);

@@ -58,12 +58,14 @@ var DEFAULTS = [
  * This script is API 10 for it: the app counts December this way only when it sees 10, so the two always agree.
  * A revenge round is no points from December either (Avsha, 2026-12-07: the art twin led the eldest on the same six
  * days with one right answer fewer, on revenge rounds, 25 points to 10: a revenge round comes back for a miss of the
- * last three weeks, so whoever missed more has one nearly every day). API 12; the app's note on POINTS_BY has more. */
-var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5 }],
+ * last three weeks, so whoever missed more has one nearly every day). API 12; the app's note on POINTS_BY has more.
+ * From December a full week counts whole, in the month of its Saturday (`whole`; Avsha, 2026-12-17: a girl who played
+ * six days of 29.11 to 5.12 had no week for it, because the month's start cut it). API 17. */
+var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson: 0, page: 5, week: 15, weekDays: 5, whole: 1 }],
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 16;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs
+var API = 17;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs; 17: a full week counts whole in the month its Saturday is in (from December 2026), and the rows sent begin on a Sunday
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -185,7 +187,9 @@ function guard_(fn) {
 function state_() {
   var now = new Date(), today = ymd_(now), y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
   var pm = m === 1 ? [y - 1, 12] : [y, m - 1];
+  // from the Sunday on or before last month's 1st: last month's first week counts whole (scoreMonth_), so the phones need its days
   var from = pm[0] + "-" + pad_(pm[1]) + "-01";
+  from = addDays_(from, -new Date(pm[0], pm[1] - 1, 1).getDay());
   return {
     ok: true,
     api: API,
@@ -1031,8 +1035,26 @@ function footer_(r) {
 }
 
 /* ---------- scoring: keep in step with stats() in app.js ---------- */
+/* The full weeks that count in a month (monthWeeks in app.js): cut at the month's ends (days: her days of the month), or
+ * from December 2026 whole, by the month their Saturday is in. */
+function monthWeeks_(rows, pid, y, m, P, days) {
+  var n = {}, k = 0;
+  if (!P.whole) {
+    var dow = new Date(y, m - 1, 1).getDay();
+    days.forEach(function (d) { var w = Math.floor((Number(d.slice(8)) - 1 + dow) / 7); n[w] = (n[w] || 0) + 1; });
+    return Object.keys(n).filter(function (w) { return n[w] >= P.weekDays; }).length;
+  }
+  rows.forEach(function (r) { if (r.p === pid && !r.r) n[r.d] = (n[r.d] || 0) + 1; });
+  for (var d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+    if (new Date(y, m - 1, d).getDay() !== 6) continue;
+    var sat = y + "-" + pad_(m) + "-" + pad_(d), c = 0;
+    for (var i = 0; i < 7; i++) if (n[addDays_(sat, -i)] >= 5) c++;
+    if (c >= P.weekDays) k++;
+  }
+  return k;
+}
 function scoreMonth_(rows, pid, y, m) {
-  var mk = y + "-" + pad_(m), P = pointsOf_(mk), firstDow = new Date(y, m - 1, 1).getDay(), byDay = {}, pracOk = 0, fixOk = 0;
+  var mk = y + "-" + pad_(m), P = pointsOf_(mk), byDay = {}, pracOk = 0, fixOk = 0;
   rows.forEach(function (r) {
     if (r.p !== pid || r.d.slice(0, 7) !== mk) return;
     if (r.r === 2 || r.r === 4) { if (r.ok) pracOk++; return; }   // practice, and a rehearsal of an exam: no points, only the family goal
@@ -1041,15 +1063,13 @@ function scoreMonth_(rows, pid, y, m) {
     else if (r.r) { if (r.ok) e.revOk++; } else { e.reg++; if (r.ok) e.ok++; }
   });
   var days = Object.keys(byDay).filter(function (d) { return byDay[d].reg >= 5; });
-  var weeks = {}, reg = 0, ok = 0, revOk = 0, perfect = 0, lessons = 0;
+  var reg = 0, ok = 0, revOk = 0, perfect = 0, lessons = 0;
   days.forEach(function (d) {
     if (byDay[d].ok >= 5) perfect++;
     if (byDay[d].fix >= LESSON_N) lessons++;
-    var w = Math.floor((Number(d.slice(8)) - 1 + firstDow) / 7);
-    weeks[w] = (weeks[w] || 0) + 1;
     reg += byDay[d].reg; ok += byDay[d].ok; revOk += byDay[d].revOk;
   });
-  var full = Object.keys(weeks).filter(function (w) { return weeks[w] >= P.weekDays; }).length;
+  var full = monthWeeks_(rows, pid, y, m, P, days);
   var pages = pagesCounted_(pid).filter(function (x) { return x.done.slice(0, 7) === mk; }).length;   // notebook pages that became questions
   return { id: pid, played: days.length, acc: reg ? Math.round(ok / reg * 100) : 0, ok: ok, revOk: revOk, full: full,
            pracOk: pracOk, fixOk: fixOk, perfect: perfect, lessons: lessons, pages: pages, right: ok + revOk + pracOk + fixOk,
