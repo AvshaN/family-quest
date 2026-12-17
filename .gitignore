@@ -15,3 +15,5 @@ tools/companion/published.json
 .claude/launch.json
 # the review of the school's site: page ids, names, what was already seen
 .mashov/
+# the weekly session: its instructions, the Sheet's tabs it counted from, its own tree
+.weekly/

@@ -73,7 +73,9 @@ tests with the girls and gives feedback; Claude writes the code.
   no points from December, a write answers with the state when asked
   (`back: "state"`), an exam entered twice is kept once; 13 the same day:
   a week of pause for the sisters' streak, and the week the streak began,
-  `sis.since`):
+  `sis.since`; 14: a token is cashed once; 15: communications; 16 since
+  2026-12-17: what she answered when wrong, rehearsals of exams (kind 4),
+  each phone's report, `phone` and `phones`):
   the app is live
   the minute it is pushed, the script only when it is put in the Sheet
   (until 2026-12-16 by his paste; since then by one command on his PC,
@@ -234,9 +236,13 @@ tests with the girls and gives feedback; Claude writes the code.
   is given hardest first (`bandOf`); of her right answers in November 27
   were level 3, of the gymnast twin's 8, for the same points.
 - **An Answers row**: `revenge` is 0 (one of the five), 1 (a revenge round),
-  2 (practice: no points, counts for the map and the family goal) or 3 (a
-  fix-it lesson's question); `secs` is how long her first answer took. `r.r`
-  is truthy for 1, 2 and 3: write `r.r === 1` when you mean a revenge round.
+  2 (practice: no points, counts for the map and the family goal), 3 (a
+  fix-it lesson's question) or 4 (a rehearsal of an exam: as practice);
+  `secs` is how long her first answer took. `r.r` is truthy for 1 to 4:
+  write `r.r === 1` when you mean a revenge round. `answer` (`r.a`, api 16)
+  is what she answered when it was wrong, as text; "50:50" for a right one
+  with two options taken away; "—" for one left empty in a rehearsal, which
+  is wrong in its mark and no miss in the topic (`NO_ANS`).
 - **The fix-it lesson** (`stuckOf`, `fixOffer`, `startFix`, `LESSONS`; from
   their first fifteen days, 2026-11-26: one twin had signed numbers wrong 7
   of 12 times, the other perimeter and area 6 of 10). A topic is stuck when,
@@ -1008,6 +1014,8 @@ tests with the girls and gives feedback; Claude writes the code.
   `/__score`. Run a build against the script of `origin/main` too (a copy of
   the repo with that `Code.gs`, on another port), and Dad's test profile
   with the POSTs counted.
+- `node tools/stock.js TABS.json` says what the questions are short of, by the
+  app's own pick (its head has the file's form).
 - `node tools/script_update.js` (his PC only) reads the Sheet's own
   script: which api the web app runs, whether it is `backend/Code.gs`,
   and that its address is config.js's. It changes nothing; `go` does.
@@ -2424,7 +2432,7 @@ distributive law 9, word problems 7, percent 5, statistics 5).
   weakest-topic question (0 to 9 of 70 at 85-90% right, more when she
   misses more; before the refill, 60 of 70). Unmet on 16 December:
   English 84 and 58, math 83 and 79. **The next refill is due by about
-  10 January, English first.** The art twin's weakest topic that day was
+  10 January, English first** (the weekly session counts it since 17.12). The art twin's weakest topic that day was
   equations, then ratio (her marks are there too): the app asks one of
   that topic a day until she is right twice for each miss, so both got
   eight easy questions more.
@@ -2887,8 +2895,9 @@ before it says so. **After such a stop, look before going back.**
 **A review of the school's site by itself** (the same day: "can we
 automate a mashov review for new updates and additions?"). **Scheduled
 on his yes, Sundays and Wednesdays at 17:00**, as a task of the Claude
-app on his PC (`mashov-review`; its first run had not happened when this
-was written: ask how it went). `.mashov/` on his
+app on his PC (`mashov-review`; a run by hand that evening read all eight
+pages of the three girls in two and a half minutes, nothing refused and
+nothing asked; a run by the clock is still to be seen). `.mashov/` on his
 PC only (ignored by git: page ids, names): `REVIEW.md`, what a session
 does; `compare.py`, which prints what is new since the last review and
 keeps no grade and no teacher's name; `seen.json`, as of 2026-12-17. It
@@ -2901,6 +2910,90 @@ reads and reports; it writes nothing to the Sheet and pushes nothing.
   school, it shows the girl it was last on; and the name at its side can
   lag behind. The school is chosen by the selector, the girl by the
   address, and `compare.py` refuses a page whose address is not hers.
+
+**Items 2 to 8 of the list of ideas** (2026-12-17, his "let's continue with
+your list"; item 1, the school's site, is above). **Live since that evening
+on his "Push to main"**: the script of api 16 first (version 18; `back 17`
+undoes it), then fq-61.
+- **Drawings for the twins' geometry** (`geoSVG`, a `fig` with `geo`;
+  `data/README.md` has the format). 67 older questions of "זוויות" and
+  "היקף ושטח" got one (12 after the answer) and 31 new were written,
+  `g7-math-337` to `367`: an angle's name, its kind in a picture, comparing
+  two, reading a protractor (five), two that make a third, shapes made of
+  rectangles, a height outside its triangle. These are what the notice of
+  their exam of 22.12 names and words could not ask. Scratch
+  `geo1712/build.py` makes all of them and measures 73 answers off the
+  drawing; a second reader solved the 31 blind and agreed with every one.
+  **Faint orange and gold turn brown on the dark ground**: the second and
+  fourth colours of angles are pink and teal (checked for every eye).
+- **A rehearsal of an exam** (`MOCK`, `mockOffers`, `startMock`,
+  `finishMock`, `mockResult`; kind 4). From a week before an exam, once a day
+  for each: 16 questions of its topics, a clock (90 seconds a question in
+  math, 50 elsewhere), any order, answers can be changed, nothing is said
+  until it is handed in; then a mark, the topics weakest first, each
+  mistake with her answer, the right one and why, and a way to practise
+  them. The clock stops when she leaves or the phone sleeps (`L.mock`,
+  until midnight). A card on her home screen, a button by the exam in her
+  class tab with the marks so far; Dad sees the mark on his Today, by the
+  exam and in the evening email. With one or two topics in `EXAM_TOPICS`,
+  six of the sixteen come from the rest of `STUDYING`.
+  **It pays her creature** (Avsha, while it was being built: "the rehearsal
+  exam should reward growth points or accessories for the creatures. they
+  need an incentive, otherwise they might dismiss it"): handed in with ten
+  answers or more, 5 growth and 2 for every two right (21 at most, the
+  largest single thing of a day; letters `M` and `m`, written by
+  `petCredit` from the rows), and two milestones that are a choice of
+  something to wear: the first rehearsal (everyday) and the fourth
+  (special). Fewer than ten answers is kept as practice and it can be held
+  again that day. No points on the board.
+- **What she answered** (`keepTap`, `tapText`; `herAns`, `slipOf`,
+  `slipsIn`): under each mistake on his screens, and in math what kind it
+  looks like where the two numbers say it (the sign turned, perimeter for
+  area, the angle that completes it, twice, half, one off); the kind that
+  repeats is said beside a stuck topic. Nothing of it is on rows from before.
+- **Each phone's own report** (`tele`, `teleSend`, `teleFrames`,
+  `phonesBox`; the tab Phones, a row a phone a day): seconds to the first
+  screen and to the Sheet's answer, pictures a second on her home screen and
+  in her creature's world ("pet 32/4": 32 a second, 4% late), faults in the
+  code, its English voices, its sound, its kind and version. On his "מעקב"
+  tab and in his Settings, under the system. **At the start of a session,
+  read `Phones!A1:K`**: it answers most of the "never seen on a real phone"
+  list. Her Me screen says Dad sees how the app runs: keep it true. The
+  family code is cut out of any text it sends.
+- **Ideas that move** (`MOVES`, `moveBox`, `movePlay`, `ideaOpen`): signed
+  numbers on a number line, an equation as a scale, a walk round a
+  rectangle against tiles in it, a point by its two numbers, angles, per
+  cent, a ratio, the distributive law; for the eldest a line's slope. Each is
+  a function of an example and a moment, so reduced motion shows its last
+  picture. They open the lesson, and are a tap away after a question
+  answered wrong ("לראות את הרעיון") and beside a topic on her map (a play
+  button; a bulb where there are only lines).
+- **The lesson changes its questions** (`fixOffer`): seven lessons of seven
+  had asked one twin `g7-math-087`, eight of eight the other `063`. Now a
+  question rests a week (`FIX.rest`), a new one comes first, the second is a
+  step harder, and after a lesson that went all right the next starts a step
+  higher.
+- **English by ear** (`earOf`, `EAR`, `earSay`, `spellTap`): with the phone's
+  own voice, a word she has met is heard and spelled from its letters, one
+  new word in three is heard and its meaning picked, one short text in three
+  is read to her (the text a tap away). Not with sounds off, with no English
+  voice, or for the rest of a day on which she tapped the crossed speaker or
+  the voice did not start in four seconds. **Nobody has heard it on a
+  phone**: the reports say which voices each has and whether they spoke
+  ("ear ok", "ear silent"). Ask the girls how it sounds.
+- **The weekly session** (the app's scheduled task `aura-weekly`, Sundays at
+  about 18:10; `.weekly/WEEKLY.md`, on his PC only): notebook pages become
+  questions, a subject with under 14 days of new questions is refilled,
+  facts are added under 35 days; a branch `weekly-<date>` in its own tree
+  (`.weekly/tree`), and the push is his word. It counts with
+  `node tools/stock.js TABS.json`, which runs app.js itself in Node (no
+  browser; it replaces `simulate_days.js` on his PC): the new questions left
+  as days, 35 days played ahead, the exams without topics, what is stuck.
+  Not run yet.
+- **Not on a real phone, any of it.** Walked on the simulator at 390 x 844 and
+  360 x 640, on the new script and on the one before it (there the
+  rehearsal, its milestones and the report are simply absent); the
+  script's board and the phone's were the same with a rehearsal in the rows.
 
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).

@@ -66,7 +66,13 @@ it (`typedOf`, `matchOf` in `app.js`):
 - **Matched in pairs:** an English question of the exact form
   `What does “word” mean?` with a Hebrew first option becomes four words to
   pair with their meanings: its own and three more of the same pool.
-- **Four options:** everything else.
+- **By ear:** some English questions, on a phone that has an English voice
+  (`earOf`): a word she has met is heard and spelled from its letters, one new
+  word in three is heard and its meaning picked, and one short text in three
+  (`Read: “...” question`, with no quotation mark in the question) is read to
+  her. Nothing in the bank says which; keep to those two forms and they work.
+- **Four options:** everything else. In a rehearsal of an exam a matching
+  question is four options too.
 
 ## A sketch for a graph question
 
@@ -131,5 +137,33 @@ The rules:
 - Labels are math, left to right, with no Hebrew, and the minus is `−`.
 - Look at every new sketch drawn before publishing (a page with
   `FQ_TEST.api.figSVG`, or the question itself in Dad's test profile).
+
+## A drawing of shapes and angles
+
+A question on perimeter, area or angles carries a `fig` with `geo`: a drawing
+with no axes (`geoSVG` in `app.js`).
+
+```json
+"fig": {"geo": {"poly": [[0, 0], [9, 0], [9, 4], [0, 4]],
+                "lens": [[0, 0, 9, 0, "9"], [9, 0, 9, 4, "4"]], "angs": [[0, 0, 0, 90]]}}
+```
+
+- `poly`: the filled shape's corners, y upward. `segs`: `[x1, y1, x2, y2]`, a
+  fifth item makes it dashed (a height, a line inside).
+- `lens`: a length beside a segment, `[x1, y1, x2, y2, "9"]`; it sits on the
+  side away from the shape (a sixth item, `-1`, puts it on the other: a
+  height's, inside).
+- `angs`: `[x, y, from, to, "65°", colour]`, degrees counter-clockwise from
+  the right; exactly 90 is drawn as the small square. `ticks`: marks of equal
+  sides. `pts`: `[x, y, "A", side, 1]`, a letter (the last 1: with no dot).
+  `text`: `[x, y, "S = 48"]`. `prot`: `[x, y, radius]`, a protractor.
+- **True to size**, and only what the question gives is written on it; what
+  is asked for is `"?"`. The same rule as a sketch's: a question of four
+  answers that the picture alone settles ("what kind of angle") is marked
+  `"after": 1`; a typed one needs no such care, but a right angle asked for
+  as a number does (it looks like one).
+- Make them with a script that measures the answer off the drawing (the
+  twins' 98 of 2026-12-17 were: an area, a perimeter, a side or an angle
+  computed from the coordinates had to equal the bank's answer).
 
 Check a bank before using it: `python3 tools/check_bank.py`.

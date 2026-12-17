@@ -161,6 +161,91 @@ const L = (() => {
 })();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* private window: the page still works */ } }
 
+/* ---------- how each phone runs (2026-12-17) ----------
+ * "Never seen on a real phone" stood beside nearly everything built since November, and the only way to know was to ask
+ * Dad. Now each phone says it itself, once a day and again when it has something new to say (TELE.sends at most): how
+ * long the first screen and the Sheet took, how many pictures a second it draws on her home screen and in her creature's
+ * world, what went wrong in the code, which voices it has for English, the kind of phone and the app's version. It goes to a
+ * tab of the Sheet, "Phones", a row a phone a day (api 16), and Dad's screen shows the latest of each (phonesBox).
+ * Nothing in it is hers but which of the three she is: no answer, no name, no address, and the family code is cut
+ * out of any text. Her own screen says that Dad sees it. */
+const TELE = { errs: 6, sends: 5, wait: 15000, secs: 4 };
+function tele() {
+  if (!L.tele || L.tele.d !== TODAY) L.tele = { d: TODAY, n: 0, err: [], fps: {}, due: true };
+  return L.tele;
+}
+const teleClean = s => { let t = String(s || "").replace(/(?:https?|blob|file):\/\/[^\s)]*\/([\w.-]+)(?:\?[^\s:)]*)?/g, "$1"); if (L.code) t = t.split(String(L.code)).join("•"); return t.replace(/[?&]k=\w+/g, "").replace(/\s+/g, " ").trim().slice(0, 160); };
+function noteErr(msg, at) {
+  const m = teleClean(msg) + (at ? " @ " + teleClean(at) : "");
+  if (!m || /Script error|Failed to fetch|Load failed|NetworkError|AbortError|aborted|timed out|ResizeObserver/i.test(m)) return;   // no connection is not a fault of the app's
+  const t = tele();
+  if (t.err.includes(m) || t.err.length >= TELE.errs) return;
+  t.err.push(m); t.due = true; save(); clearTimeout(noteErr.h); noteErr.h = setTimeout(teleSend, 4000);
+}
+window.addEventListener("error", e => { if (e.message) noteErr(e.message, `${e.filename || ""}:${e.lineno || 0}:${e.colno || 0}`); });
+window.addEventListener("unhandledrejection", e => { const r = e.reason || {}; noteErr(r.message || r, (String(r.stack || "").match(/[\w.-]+\.js[^\s)]*/) || [""])[0]); });
+const canTele = () => LIVE && !SANDBOX && !!FAM && (FAM.api | 0) >= 16 && !!(L.parent || me());
+/* how many pictures a second this screen gets, and how many of them came late, over a few seconds of it */
+function teleFrames(where, still) {
+  const t = tele();
+  if (!canTele() || REDUCED || t.fps[where]) return;
+  let n = 0, late = 0, last = 0, from = 0;
+  requestAnimationFrame(function f(now) {
+    if (!still() || document.hidden) return;   // she left it: another time
+    if (!from) from = now; else { n++; if (now - last > 50) late++; }
+    last = now;
+    if (now - from < TELE.secs * 1000) { requestAnimationFrame(f); return; }
+    const x = tele(); x.fps[where] = `${Math.round(n / ((now - from) / 1000))}/${n ? Math.round(late / n * 100) : 0}`; x.due = true; save(); teleSend();
+  });
+}
+/* the kind of phone, as its browser tells it ("iPhone · 18.1", "Redmi Note 8 · Android 11") */
+async function teleDevice() {
+  const ua = navigator.userAgent, hi = navigator.userAgentData && navigator.userAgentData.getHighEntropyValues ? await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).catch(() => null) : null;
+  const ios = /(iPhone|iPad)[^)]*OS (\d+[_\d]*)/.exec(ua), an = /Android (\d+)[^;)]*;\s*([^;)]+?)(?: Build|\)|;)/.exec(ua);
+  if (ios) return `${ios[1]} · iOS ${ios[2].replace(/_/g, ".")}`;
+  if (hi && hi.platform === "Android") return `${hi.model || "Android"} · Android ${String(hi.platformVersion || "").split(".")[0]}`;
+  if (an) return `${an[2]} · Android ${an[1]}`;
+  return hi ? hi.platform : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "?";
+}
+let TELE_ON = false;
+async function teleSend() {
+  const t = tele();
+  if (!canTele() || !t.due || t.n >= TELE.sends || TELE_ON) return;
+  TELE_ON = true;
+  try {
+    const keys = "caches" in window ? await caches.keys().catch(() => []) : [], ver = keys.map(k => +(/^fq-(\d+)$/.exec(k) || [])[1] || 0).reduce((a, b) => Math.max(a, b), 0);
+    if (!L.phoneId) { L.phoneId = Math.random().toString(36).slice(2, 8); save(); }
+    const voices = enVoices(), s1 = n => Math.round(n / 100) / 10, home = matchMedia("(display-mode: standalone)").matches || !!navigator.standalone;
+    t.due = false;
+    await api("phone", { id: L.phoneId, who: L.parent ? "dad" : me().id, ver: ver ? "fq-" + ver : "", dev: (await teleDevice()).slice(0, 60), first: L.load && L.load.shown ? s1(L.load.shown) : "", sheet: L.load && L.load.ok ? s1(L.load.ms) : "",
+      fps: Object.entries(t.fps).map(([k, v]) => `${k} ${v}`).join(", "), err: t.err.join(" | "), info: [`${voices.length} en${voices[0] ? " (" + voices[0].name.slice(0, 40) + ")" : ""}`, soundLine(), t.ear ? "ear " + t.ear : "", home ? "installed" : "browser", `${innerWidth}x${innerHeight}`].filter(Boolean).join(" · ") });
+    t.n++;
+  } catch (e) { t.due = true; }
+  TELE_ON = false; save();
+}
+/* On Dad's screen: each phone's latest day, read from the Sheet when the box is looked at. */
+let PHONES = null;
+const canPhones = () => LIVE && (FAM.api | 0) >= 16;
+function loadPhones() {
+  if (!canPhones() || !parentOK || (PHONES && Date.now() - PHONES.at < 60000)) return;
+  const had = PHONES; PHONES = { at: Date.now(), rows: had ? had.rows : null };
+  api("phones", { pin: parentPin }).then(j => { PHONES = { at: Date.now(), rows: j.phones || [] }; $$(".phonesbox").forEach(el => { el.innerHTML = phonesHTML(); }); }).catch(() => { PHONES = had; if (!had) $$(".phonesbox").forEach(el => { el.innerHTML = `<p class="small muted">הגיליון לא ענה.</p>`; }); });
+}
+function phonesHTML() {
+  if (!PHONES || !PHONES.rows) return `<p class="small muted">${WAIT_TEXT}</p>`;
+  const last = {};
+  PHONES.rows.forEach(r => { if (!last[r.id] || r.d >= last[r.id].d) last[r.id] = r; });
+  const list = Object.values(last).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  if (!list.length) return `<p class="small muted">עוד לא הגיע דיווח. כל טלפון מדווח בעצמו, פעם ביום, אחרי שהאפליקציה נפתחת בו.</p>`;
+  const frames = s => String(s || "").split(", ").filter(Boolean).map(x => { const m = /^(\w+) (\d+)\/(\d+)$/.exec(x); return m ? { k: m[1] === "pet" ? "החיה" : "בית", f: +m[2], late: +m[3] } : null; }).filter(Boolean);
+  return list.map(r => { const p = profile(r.who), bad = String(r.err || "").split(" | ").filter(Boolean), fs = frames(r.fps);
+    return `<div class="phrow"><div class="row"><span class="nm">${p ? dot(p) : ""}<b>${p ? esc(p.name) : "אבא"}</b> <span class="small muted" dir="ltr">${esc(r.dev)}</span></span><span class="small faint num">${+r.d.slice(8)}.${+r.d.slice(5, 7)}</span></div>
+      <div class="chips">${r.first !== "" ? `<span class="chip ${+r.first > 4 ? "warn" : ""}">נפתח ב־<bdi class="num">${r.first}</bdi> ש׳</span>` : ""}${r.sheet !== "" ? `<span class="chip ${+r.sheet > 6 ? "warn" : ""}">הגיליון ענה ב־<bdi class="num">${r.sheet}</bdi> ש׳</span>` : ""}${fs.map(x => `<span class="chip ${x.f < 25 ? "warn" : x.f >= 45 ? "good" : ""}" title="${x.late}% מהתמונות איחרו">${x.k}: <bdi class="num">${x.f}</bdi> תמונות בשנייה</span>`).join("")}${bad.length ? "" : `<span class="chip good">בלי תקלות</span>`}</div>
+      ${bad.length ? `<details class="pmore"><summary><span class="bad-t">${bad.length === 1 ? "תקלה אחת" : `${bad.length} תקלות`}</span><span class="pchev">${PCHEV}</span></summary><div class="stack">${bad.map(x => `<p class="small muted" dir="ltr">${esc(x)}</p>`).join("")}</div></details>` : ""}
+      <p class="small faint" dir="ltr">${esc([r.ver, r.info].filter(Boolean).join(" · "))}</p></div>`; }).join("");
+}
+const phonesBox = () => { setTimeout(loadPhones, 0); return `<div class="phonesbox stack">${phonesHTML()}</div>`; };
+
 /* ---------- the family: from the Sheet when live, from the example otherwise ---------- */
 let FAM = null;
 let EXAMPLE = [];
@@ -296,11 +381,12 @@ const examTopics = (prof, test) => { const e = test && EXAM_TOPICS.find(x => x.t
  * of her two math questions a day is drawn from it, a new question of the topic if there is one (the revenge round
  * already brings back the very questions she missed). A topic Dad stopped is left out, as everywhere (studied);
  * until 2026-11-26 a "not learned yet" mark of hers or her twin's left it out by itself. */
+const NO_ANS = "—";   // a rehearsal's question she left empty (a row's `a`): not a mistake of hers in the topic
 const WEAK = { days: 28, right: 0.5 };
 function weakTopic(prof, pool, date, src) {
   const score = {}, missed = {};
   src.forEach(r => {
-    if (r.p !== prof.id || r.pool !== pool || r.d >= date || daysBetween(r.d, date) > WEAK.days) return;
+    if (r.p !== prof.id || r.pool !== pool || r.d >= date || daysBetween(r.d, date) > WEAK.days || r.a === NO_ANS) return;
     const q = QIDX[r.q], t = q && q.topic;
     if (!q || !studied(prof, q)) return;
     score[t] = (score[t] || 0) + (r.ok ? -WEAK.right : 1);
@@ -477,11 +563,11 @@ function stats(pid, y, m) {
   let pracOk = 0, fixOk = 0;
   rs.forEach(r => {
     const e = byDay[r.d] || (byDay[r.d] = { reg: 0, ok: 0, rev: 0, revOk: 0, prac: 0, fix: 0 });
-    if (r.r === 2) { e.prac++; if (r.ok) pracOk++; }
+    if (r.r === 2 || r.r === 4) { e.prac++; if (r.ok) pracOk++; }   // practice, and a rehearsal of an exam: the family goal and the map, no points
     else if (r.r === 3) { e.fix++; if (r.ok) fixOk++; }
     else if (r.r) { e.rev++; if (r.ok) e.revOk++; } else { e.reg++; if (r.ok) e.ok++; }
     const s = subjOf(r.pool); bySubj[s] = bySubj[s] || [0, 0]; bySubj[s][1]++;
-    if (r.ok) bySubj[s][0]++; else miss[r.t] = (miss[r.t] || 0) + 1;
+    if (r.ok) bySubj[s][0]++; else if (r.a !== NO_ANS) miss[r.t] = (miss[r.t] || 0) + 1;
   });
   const days = Object.keys(byDay).sort().filter(d => byDay[d].reg >= 5).map(d => Object.assign({ d }, byDay[d]));
   const weeks = {};
@@ -630,7 +716,7 @@ function sisNextLine(x) {
 function daysScore(pid, from, to) {
   const by = {};
   rows().forEach(r => {
-    if (r.p !== pid || r.d < from || r.d > to || r.r === 2) return;
+    if (r.p !== pid || r.d < from || r.d > to || r.r === 2 || r.r === 4) return;
     const e = by[r.d] || (by[r.d] = { reg: 0, ok: 0, revOk: 0, fix: 0 });
     if (r.r === 3) e.fix++; else if (r.r) { if (r.ok) e.revOk++; } else { e.reg++; if (r.ok) e.ok++; }
   });
@@ -715,19 +801,20 @@ function practiceLeft(pid) {
   return Math.max(0, (activeTest(profile(pid), TODAY) ? PRACTICE.examRounds : PRACTICE.rounds) - Math.ceil(done / PRACTICE.n));
 }
 function practiceSet(prof) {
-  const all = rows(), today = new Set(), last = {}, theirs = new Set(), know = knowOf(prof), lastOk = knowLast(prof);
+  const all = rows(), today = new Set(), mend = new Set(), last = {}, theirs = new Set(), know = knowOf(prof), lastOk = knowLast(prof);
   const faded = q => fadedIn(know, lastOk, q.pool + "|" + q.topic);
   const pools = trackPools(prof.track).filter(p => (BANKS[p] || []).length);
   const sis = new Set(pools.flatMap(p => sharers(prof, p).map(x => x.id)).filter(id => id !== prof.id));
   all.forEach(r => {
-    if (r.p === prof.id) { if (r.d === TODAY) today.add(r.q); if (!last[r.q] || r.d >= last[r.q].d) last[r.q] = { d: r.d, ok: r.ok }; }
+    if (r.p === prof.id) { if (r.d === TODAY) { if (r.r === 4 && !r.ok) mend.add(r.q); else { today.add(r.q); mend.delete(r.q); } } if (!last[r.q] || r.d >= last[r.q].d) last[r.q] = { d: r.d, ok: r.ok }; }
     else if (sis.has(r.p)) theirs.add(r.q);
   });
+  // what she missed in today's rehearsal of an exam may come back the same day, and comes first (2026-12-17)
   const can = q => q && pools.includes(q.pool) && studied(prof, q) && !today.has(q.id);
   const days = q => know[q.pool + "|" + q.topic] || 0;
   const old = (a, b) => last[a.id].d < last[b.id].d ? -1 : last[a.id].d > last[b.id].d ? 1 : (a.id < b.id ? -1 : 1);
   const seen = Object.keys(last).map(id => QIDX[id]).filter(can);
-  const missed = seen.filter(q => !last[q.id].ok).sort(old);
+  const missed = seen.filter(q => !last[q.id].ok).sort((a, b) => mend.has(b.id) - mend.has(a.id) || old(a, b));
   const learning = seen.filter(q => last[q.id].ok && days(q) < KNOW).sort(old);
   const fresh = shuffle(pools.flatMap(p => shareOf(prof, p)).filter(q => can(q) && !last[q.id] && !theirs.has(q.id) && (days(q) < KNOW || faded(q))),
                         rng(hash("practice|" + prof.id + "|" + TODAY))).sort((a, b) => faded(b) - faded(a) || days(a) - days(b));
@@ -753,10 +840,11 @@ function practiceSet(prof) {
     for (let i = 0; i < Math.max(l1.length, l2.length); i++) { if (i < l1.length) both.push(l1[i]); if (i < l2.length) both.push(l2[i]); }
     list = both.concat(list.filter(q => q.pool !== tp && q.pool !== tp2));
   }
+  if (mend.size) list = list.filter(q => mend.has(q.id)).concat(list.filter(q => !mend.has(q.id)));   // before a nearer exam's too
   const per = {}, out = [];
   for (const q of list) {
     const k = q.pool + "|" + q.topic;
-    if (!inF(q) && (per[k] || 0) >= PRACTICE.perTopic) continue;
+    if (!inF(q) && !mend.has(q.id) && (per[k] || 0) >= PRACTICE.perTopic) continue;
     per[k] = (per[k] || 0) + 1; out.push(q);
     if (out.length >= PRACTICE.n) break;
   }
@@ -774,13 +862,13 @@ function practiceSet(prof) {
  * for the map and the family goal, and three of them in a day earn `lesson` points. The count reads the days before
  * today, so the offer does not change through the day. A "not learned yet" mark changes nothing here; what Dad
  * stopped is left out, as everywhere (studied). Needs the script that knows kind 3 (api 6). */
-const FIX = { min: 3, days: 28, right: 0.5, n: 3 };
+const FIX = { min: 3, days: 28, right: 0.5, n: 3, rest: 7, back: 14 };
 const canFix = () => !LIVE || !!SANDBOX || (FAM.api | 0) >= 6;
 function stuckOf(prof, date) {
   date = date || TODAY;
   const by = {};
   rows().forEach(r => {
-    if (r.p !== prof.id || r.d >= date || daysBetween(r.d, date) > FIX.days) return;
+    if (r.p !== prof.id || r.d >= date || daysBetween(r.d, date) > FIX.days || r.a === NO_ANS) return;
     const q = QIDX[r.q];
     if (!q || !studied(prof, q)) return;
     const k = q.pool + "|" + q.topic;
@@ -805,10 +893,18 @@ function fixOffer(prof) {
   });
   const share = shareOf(prof, st.pool), mine = share.filter(q => q.topic === st.topic && studied(prof, q) && !today.has(q.id) && (last[q.id] || !theirs.has(q.id)));
   const need = FIX.n - done;
-  // the one she missed last closes the lesson; before it the easiest, a new question before one she has met
-  const closer = mine.filter(q => last[q.id] && !last[q.id].ok).sort((a, b) => last[a.id].d < last[b.id].d ? 1 : last[a.id].d > last[b.id].d ? -1 : (a.id < b.id ? -1 : 1))[0] || null;
-  const easy = mine.filter(q => q !== closer).sort((a, b) => a.level - b.level || (!!last[a.id] - !!last[b.id]) || (a.id < b.id ? -1 : 1));
-  const set = easy.slice(0, closer ? need - 1 : need).concat(closer ? [closer] : []);
+  /* Until 2026-12-17 the easiest were taken by their level and number, so the lesson asked the same three or four
+   * questions day after day (one twin met g7-math-087 on seven lessons of seven, the other 063 on eight of eight)
+   * and asked what she remembered, not what she knew. Now a question rests FIX.rest days after she met it, a new one
+   * comes before one she has met, the second is a step harder than the first, and after a lesson that went all right
+   * the next begins a step higher. The last is still one she has wrong: the one that has waited longest, a day old or
+   * more. What has no rested question left takes the longest rested. */
+  const gap = q => last[q.id] ? daysBetween(last[q.id].d, TODAY) : 99, cost = (q, want) => Math.abs(q.level - want) + (!last[q.id] ? 0 : gap(q) >= FIX.rest ? 0.5 : 20 - gap(q));
+  const held = rows().filter(r => r.p === prof.id && r.r === 3 && r.d < TODAY && daysBetween(r.d, TODAY) <= FIX.back && r.pool === st.pool && (QIDX[r.q] ? QIDX[r.q].topic : r.t) === st.topic), day = held.reduce((d, r) => r.d > d ? r.d : d, "");
+  const low0 = day && held.filter(r => r.d === day).every(r => r.ok) ? 2 : 1, pickAt = (want, not) => mine.filter(q => !not.includes(q)).sort((a, b) => cost(a, want) - cost(b, want) || gap(b) - gap(a) || (a.id < b.id ? -1 : 1))[0];
+  const closer = mine.filter(q => last[q.id] && !last[q.id].ok && gap(q) >= 2).sort((a, b) => gap(b) - gap(a) || (a.id < b.id ? -1 : 1))[0] || null, easy = [];
+  for (let i = 0; easy.length < (closer ? need - 1 : need); i++) { const q = pickAt(Math.min(3, low0 + i), easy.concat(closer || [])); if (!q) break; easy.push(q); }
+  const set = easy.sort((a, b) => a.level - b.level || (a.id < b.id ? -1 : 1)).concat(closer ? [closer] : []);
   if (set.length < Math.min(2, need)) return null;
   // the worked example: a question she will not be asked (her twin's half of the pool), else one she has got right;
   // the easiest there is, another each day
@@ -969,6 +1065,175 @@ const LESSONS = {
       "{(4 − x) = −(x − 4)}: היפוך הסדר מוסיף מינוס."]
   }
 };
+
+/* ---------- an idea that moves (2026-12-17) ----------
+ * The lesson told its idea in lines of text and showed a solved example; nothing in it moved, and what is hard in these
+ * topics is a movement: steps along a number line, the same thing taken off both pans of a scale, a walk round a shape
+ * against tiles laid inside it. MOVES draws one for a topic: ex, its examples, played one after the other; secs, how long
+ * one takes; draw(example, seconds) gives the picture at that moment as SVG, so the last moment is a whole still picture
+ * (what reduced motion shows). A tap on it goes to the next example. It opens the lesson, and since a lesson comes only
+ * with a stuck topic it is also behind a small play button after a question answered wrong and beside its topic on her
+ * map (ideaOpen). Two colours, checked to stay apart for every eye, and neither turns brown where it is faint on the dark
+ * ground (the sketches' orange did). */
+const MV = {
+  W: 320, A: "#4A98F2", B: "#E85D9A", G: "var(--good)",
+  k: (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); },
+  n: v => (v < 0 ? "−" : "") + Math.abs(v), par: v => v < 0 ? `(−${-v})` : String(v),
+  t: (x, y, s, o) => `<text x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" text-anchor="${(o && o.a) || "middle"}" style="font-size:${(o && o.s) || 14}px${o && o.c ? ";fill:" + o.c : ""}${o && o.b ? ";font-weight:700" : ""}"${o && o.o != null ? ` opacity="${(+o.o).toFixed(2)}"` : ""}>${s}</text>`,
+  line: (x1, y1, x2, y2, c, w, more) => `<path d="M${(+x1).toFixed(1)} ${(+y1).toFixed(1)}L${(+x2).toFixed(1)} ${(+y2).toFixed(1)}" fill="none" stroke="${c || "var(--text-3)"}" stroke-width="${w || 1.4}" stroke-linecap="round" ${more || ""}/>`,
+  box: (x, y, w, h, c, o, r, more) => `<rect x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" width="${(+w).toFixed(1)}" height="${(+h).toFixed(1)}" rx="${r == null ? 3 : r}" fill="${c}" opacity="${o == null ? 1 : (+o).toFixed(2)}" ${more || ""}/>`,
+  arc: (cx, cy, r, a, b, c) => { const p = d => [cx + r * Math.cos(d * Math.PI / 180), cy - r * Math.sin(d * Math.PI / 180)], s = p(a), e = p(b); return `<path d="M${cx} ${cy}L${s[0].toFixed(1)} ${s[1].toFixed(1)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 0 ${e[0].toFixed(1)} ${e[1].toFixed(1)}Z" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="1.8"/>`; },
+  at: (cx, cy, r, d) => [cx + r * Math.cos(d * Math.PI / 180), cy - r * Math.sin(d * Math.PI / 180)]
+};
+/* signed numbers: start at the first, and walk: adding goes right, taking away goes left, taking away a negative turns round */
+function mvLine(e, t) {
+  const [a, op, b] = e, turn = op === "−" && b < 0, r = op === "+" ? a + b : a - b, m = r - a, s = Math.sign(m), n = Math.abs(m), t0 = turn ? 2.2 : 1, dt = Math.min(0.42, 3 / n);
+  const lo = Math.min(0, a, r) - 1, hi = Math.max(0, a, r) + 1, X = v => 18 + (v - lo) * 284 / (hi - lo), y = 104, go = Math.max(0, Math.min(n, (t - t0) / dt)), full = Math.floor(go), part = go - full, u = X(1) - X(0), end = go >= n;
+  let o = MV.line(8, y, 312, y, "var(--text-3)", 1.6);
+  for (let v = lo; v <= hi; v++) o += MV.line(X(v), y - (v ? 4 : 7), X(v), y + (v ? 4 : 7), "var(--text-3)", v ? 1.2 : 2) + (v === 0 || v === a || (end && v === r) ? MV.t(X(v), y + 22, MV.n(v), { s: 13, c: v === r && end ? MV.G : v === a ? MV.A : "var(--text-2)", b: v !== 0 }) : "");
+  for (let i = 0; i <= full && i < n; i++) { const k = i < full ? 1 : part; if (k <= 0) continue; const x0 = X(a + s * i), h = Math.min(26, u * 0.9 + 6);
+    let d = `M${x0.toFixed(1)} ${y}`; for (let j = 1; j <= 8; j++) { const q = k * j / 8; d += `L${(x0 + s * u * q).toFixed(1)} ${(y - 4 * h * q * (1 - q)).toFixed(1)}`; } o += `<path d="${d}" fill="none" stroke="${MV.B}" stroke-width="2.2" stroke-linecap="round"/>`; }
+  const h = Math.min(26, u * 0.9 + 6), px = X(a) + s * u * go, py = y - (end ? 0 : 4 * h * part * (1 - part));
+  o += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(6.5 * MV.k(t, 0, 0.4)).toFixed(1)}" fill="${end ? MV.G : MV.A}" stroke="var(--bg)" stroke-width="2"/>`;
+  const flip = turn ? MV.k(t, 1.1, 1.8) : 0, say = flip > 0.5 ? `${MV.n(a)} + ${-b}` : `${MV.n(a)} ${op} ${MV.par(b)}`;
+  return o + MV.t(160, 34, say + (end ? ` = ${MV.n(r)}` : ""), { s: 23, b: 1, c: flip > 0 && flip < 1 ? MV.B : "var(--text)", o: flip > 0 && flip < 1 ? 0.35 + Math.abs(flip - 0.5) * 1.3 : 1 });
+}
+/* an equation as a scale: what is taken off one pan is taken off the other, then each bag gets its equal share */
+function mvScale(e, t) {
+  const [k, c, r] = e, x = (r - c) / k, off = MV.k(t, 1, 2.1), split = k > 1 ? MV.k(t, 3, 4) : 0, one = k > 1 ? MV.k(t, 4.4, 5.2) : MV.k(t, 2.4, 3), left = r - c, sway = Math.sin(t * 2.2) * 0.8;
+  let o = `<g transform="rotate(${sway.toFixed(2)} 160 26)">${MV.line(58, 26, 262, 26, "var(--text-2)", 3)}${MV.line(82, 26, 30, 112, "var(--text-3)", 1)}${MV.line(82, 26, 134, 112, "var(--text-3)", 1)}${MV.line(238, 26, 186, 112, "var(--text-3)", 1)}${MV.line(238, 26, 290, 112, "var(--text-3)", 1)}${MV.line(22, 113, 142, 113, "var(--text-2)", 3)}${MV.line(178, 113, 298, 113, "var(--text-2)", 3)}`;
+  const tint = i => ["#4A98F2", "#A688F2", "#3EC7B4"][i % 3];
+  for (let i = 0; i < k; i++) { const dim = i ? 1 - one * 0.8 : 1, bx = 28 + i * 27; o += MV.box(bx, 85, 24, 26, tint(split > 0.3 || k === 1 ? i : 0), dim, 7) + `<text x="${bx + 12}" y="103" text-anchor="middle" style="font-size:15px;font-style:italic;font-weight:700;fill:#fff" opacity="${dim.toFixed(2)}">x</text>`; }
+  for (let j = 0; j < c; j++) o += MV.box(28 + k * 27 + j % 2 * 14, 98 - Math.floor(j / 2) * 14 - off * 34, 12, 12, MV.B, 1 - off);
+  for (let j = 0; j < r; j++) { const x0 = 203 + j % 5 * 14, y0 = 98 - Math.floor(j / 5) * 14;
+    if (j >= left) { o += MV.box(x0, y0 - off * 34, 12, 12, MV.B, 1 - off); continue; }
+    const g = Math.floor(j / x), q = j % x, gx = 238 + (g - (k - 1) / 2) * 34 - 13 + q % 2 * 14, gy = 98 - Math.floor(q / 2) * 14;
+    o += MV.box(x0 + (gx - x0) * split, y0 + (gy - y0) * split, 12, 12, split > 0.3 || k === 1 ? tint(g) : "#9AA3B8", g ? 1 - one * 0.8 : 1); }
+  const kx = k > 1 ? `${k}x` : "x", say = one > 0.6 ? `x = ${x}` : off > 0.6 ? `${kx} = ${left}` : `${kx} + ${c} = ${r}`;
+  return o + `</g>${`<path d="M160 26l-7 12h14z" fill="var(--text-2)"/>`}` + MV.t(160, 146, say, { s: 22, b: 1, c: one > 0.6 ? MV.G : "var(--text)" });
+}
+/* the way round against the floor inside: the same rectangle, two different questions */
+function mvRect(e, t) {
+  const [a, b] = e, u = Math.min(27, 190 / a, 108 / b), x = 20, y = 20 + (112 - b * u) / 2, per = 2 * (a + b), p = MV.k(t, 0.6, 3.4), f = Math.max(0, Math.min(1, (t - 4) / 2.6)), tiles = Math.floor(f * a * b + 1e-6);
+  let o = "";
+  for (let j = 0; j < a * b; j++) { const c = j % a, q = Math.floor(j / a); o += MV.box(x + c * u + 1, y + q * u + 1, u - 2, u - 2, j < tiles ? MV.A : "rgba(255,255,255,.05)", j < tiles ? 0.75 : 1, 2); }
+  o += `<rect x="${x}" y="${y}" width="${a * u}" height="${b * u}" fill="none" stroke="var(--text-3)" stroke-width="1.4"/>`;
+  o += `<rect x="${x}" y="${y}" width="${a * u}" height="${b * u}" fill="none" stroke="${MV.B}" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${(p * 100).toFixed(2)} 200" opacity="${f > 0 ? 0.45 : 1}"/>`;
+  if (p > 0 && p < 1) { let d = p * per, px = x, py = y; const go = (n, dx, dy) => { const q = Math.min(d, n); px += dx * q * u; py += dy * q * u; d -= q; }; go(a, 1, 0); go(b, 0, 1); go(a, -1, 0); go(b, 0, -1); o += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6" fill="#fff" stroke="${MV.B}" stroke-width="3"/>`; }
+  o += MV.t(x + a * u / 2, y - 7, a, { s: 12, c: "var(--text-2)" }) + MV.t(x + a * u + 10, y + b * u / 2 + 4, b, { s: 12, c: "var(--text-2)" });
+  o += MV.t(268, 44, "היקף", { s: 13, c: MV.B }) + MV.t(268, 68, Math.round(p * per), { s: 24, b: 1, c: p ? "var(--text)" : "var(--text-3)" });
+  return o + MV.t(268, 102, "שטח", { s: 13, c: MV.A }) + MV.t(268, 126, tiles, { s: 24, b: 1, c: tiles ? "var(--text)" : "var(--text-3)" });
+}
+/* a point by its two numbers: first along the x axis, then up or down */
+function mvPoint(e, t) {
+  const [x, y] = e, u = 22, cx = 132, cy = 84, kx = MV.k(t, 0.7, 0.9 + Math.abs(x) * 0.34), t1 = 1.3 + Math.abs(x) * 0.34, ky = MV.k(t, t1, t1 + 0.2 + Math.abs(y) * 0.34);
+  let o = "";
+  for (let i = -5; i <= 5; i++) o += MV.line(cx + i * u, cy - 3.4 * u, cx + i * u, cy + 3.4 * u, "var(--text-3)", i ? 0.5 : 1.6, i ? 'opacity=".5"' : "");
+  for (let i = -3; i <= 3; i++) o += MV.line(cx - 5.4 * u, cy - i * u, cx + 5.4 * u, cy - i * u, "var(--text-3)", i ? 0.5 : 1.6, i ? 'opacity=".5"' : "");
+  const px = cx + x * u * kx, py = cy - y * u * ky, done = ky >= 1;
+  o += MV.line(cx, cy, px, cy, MV.A, 4) + (ky > 0 ? MV.line(px, cy, px, py, MV.B, 4) : "") + `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6" fill="${done ? MV.G : "#fff"}" stroke="var(--bg)" stroke-width="2"/>`;
+  const gx = 276; return o + MV.t(gx, 60, `<tspan style="fill:var(--text-2)">(</tspan><tspan style="fill:${kx > 0 ? MV.A : "var(--text-3)"}">${MV.n(x)}</tspan><tspan style="fill:var(--text-2)">, </tspan><tspan style="fill:${ky > 0 ? MV.B : "var(--text-3)"}">${MV.n(y)}</tspan><tspan style="fill:var(--text-2)">)</tspan>`, { s: 21, b: 1 })
+    + MV.t(gx, 92, x > 0 ? "→" : x < 0 ? "←" : "·", { s: 22, c: kx > 0 ? MV.A : "var(--text-3)" }) + MV.t(gx, 118, y > 0 ? "↑" : y < 0 ? "↓" : "·", { s: 22, c: ky > 0 ? MV.B : "var(--text-3)" });
+}
+/* angles: the kinds as an arm opens; two that share a straight line; two that face each other */
+function mvAngle(e, t) {
+  const [kind, a, b] = e, cx = 160, cy = kind === "vert" ? 74 : 112, L = 100;
+  if (kind === "kinds") { const d = 88 * MV.k(t, 0.4, 2.2) + 2 * MV.k(t, 2.2, 2.6) + 45 * MV.k(t, 3.8, 4.8) + 45 * MV.k(t, 5.6, 6.6), w = Math.round(d), p = MV.at(cx, cy, L, d);
+    const name = w < 1 ? "" : w < 90 ? "חדה" : w === 90 ? "ישרה" : w < 180 ? "קהה" : "שטוחה", c = w === 90 || w === 180 ? MV.G : w < 90 ? MV.A : MV.B;
+    return (w === 90 ? `<path d="M${cx + 16} ${cy}v-16h-16" fill="none" stroke="${c}" stroke-width="2.2"/>` : w ? MV.arc(cx, cy, 30, 0, d, c) : "") + MV.line(cx, cy, cx + L, cy, "var(--text)", 2.6) + MV.line(cx, cy, p[0], p[1], "var(--text)", 2.6) + MV.t(52, 34, w + "°", { s: 22, b: 1 }) + MV.t(52, 58, name, { s: 16, c }); }
+  const d = a + (b - a) * MV.k(t, 1, 4), w = Math.round(d), p = MV.at(cx, cy, L * 0.9, d);
+  if (kind === "adj") { const q = MV.at(cx, cy, 50, d / 2), z = MV.at(cx, cy, 50, (180 + d) / 2);
+    return MV.arc(cx, cy, 28, 0, d, MV.A) + MV.arc(cx, cy, 28, d, 180, MV.B) + MV.line(cx - L, cy, cx + L, cy, "var(--text)", 2.6) + MV.line(cx, cy, p[0], p[1], "var(--text)", 2.6) + MV.t(q[0] + 6, q[1] + 4, w + "°", { s: 14, b: 1 }) + MV.t(z[0] - 6, z[1] + 4, 180 - w + "°", { s: 14, b: 1 })
+      + MV.t(160, 144, `<tspan style="fill:${MV.A}">${w}°</tspan> + <tspan style="fill:${MV.B}">${180 - w}°</tspan> = 180°`, { s: 18, b: 1 }); }
+  const s = MV.at(cx, cy, L * 0.72, d), z = MV.at(cx, cy, L * 0.72, d + 180), l = (g, v, c) => { const q = MV.at(cx, cy, 46, g); return MV.t(q[0], q[1] + 5, v + "°", { s: 14, b: 1, c }); };
+  return MV.arc(cx, cy, 26, 0, d, MV.A) + MV.arc(cx, cy, 26, 180, 180 + d, MV.A) + MV.line(cx - L, cy, cx + L, cy, "var(--text)", 2.6) + MV.line(s[0], s[1], z[0], z[1], "var(--text)", 2.6) + l(d / 2, w) + l(180 + d / 2, w) + MV.t(52, 36, `${w}° = ${w}°`, { s: 17, b: 1, c: MV.A });
+}
+/* per cent: the whole cut in ten; one part is a tenth of it, and so many of them */
+function mvPercent(e, t) {
+  const [p, N] = e, w = 28, x = 20, n = p / 10, one = N / 10, f = Math.max(0, Math.min(n, (t - 2.4) / 0.45)), cut = MV.k(t, 0.8, 1.6);
+  let o = MV.t(160, 24, `${p}% &nbsp;·&nbsp; ${N}`, { s: 19, b: 1 });
+  for (let i = 0; i < 10; i++) { const k = Math.max(0, Math.min(1, f - i)); o += MV.box(x + i * w + cut, 48, w - 2 * cut, 40, "rgba(255,255,255,.09)", 1, 3 * cut) + (k ? MV.box(x + i * w + 1, 48 + 40 * (1 - k), w - 2, 40 * k, MV.A, 0.85) : "") + (cut > 0.5 && (i === 0 || i < f) ? MV.t(x + i * w + w / 2, 73, one, { s: 12.5, b: 1 }) : ""); }
+  o += cut > 0.5 ? MV.t(x + w / 2, 106, "10%", { s: 12, c: "var(--text-2)" }) : "";
+  return o + (f >= n ? MV.t(160, 136, `${n} · ${one} = <tspan style="fill:${MV.G}">${n * one}</tspan>`, { s: 21, b: 1 }) : cut > 0.5 ? MV.t(160, 136, `${N} : 10 = ${one}`, { s: 18, c: "var(--text-2)" }) : "");
+}
+/* a ratio: so many equal parts in all, what one is worth, and each side takes its own */
+function mvRatio(e, t) {
+  const [m, n, T] = e, k = m + n, one = T / k, w = Math.min(48, 280 / k), x = 160 - k * w / 2, inn = Math.max(0, Math.min(k, (t - 1.8) / 0.4)), end = MV.k(t, 2.2 + k * 0.4, 2.8 + k * 0.4);
+  let o = MV.t(160, 24, `<tspan style="fill:${MV.A}">${m}</tspan> : <tspan style="fill:${MV.B}">${n}</tspan>`, { s: 21, b: 1 }) + MV.t(286, 24, T, { s: 18, c: "var(--text-2)" });
+  for (let i = 0; i < k; i++) { const gap = (i < m ? -1 : 1) * 7 * end; o += MV.box(x + i * w + 1.5 + gap, 46, w - 3, 38, i < m ? MV.A : MV.B, 0.35 + 0.55 * MV.k(inn, i, i + 1), 5) + (inn >= i + 0.6 ? MV.t(x + i * w + w / 2 + gap, 71, one, { s: 15, b: 1 }) : ""); }
+  return o + (end > 0.4 ? MV.t(x + m * w / 2 - 7, 108, m * one, { s: 20, b: 1, c: MV.A, o: end }) + MV.t(x + (m + n / 2) * w + 7, 108, n * one, { s: 20, b: 1, c: MV.B, o: end }) : "") + (t > 0.8 ? MV.t(160, 140, `${T} : ${k} = ${one}`, { s: 18, c: "var(--text-2)" }) : "");
+}
+/* the distributive law: one floor, cut into two that are easy to count */
+function mvParts(e, t) {
+  const [k, a, b] = e, u = Math.min(15, 250 / (a + b)), h = Math.min(62, k * u * 1.15), x = 160 - (a + b) * u / 2, y = 44, cut = MV.k(t, 1, 1.9), g = 8 * cut, s1 = t > 2.5, s2 = t > 3.5, end = t > 4.6;
+  return MV.t(160, 24, `${k} · ${a + b}`, { s: 21, b: 1 }) + MV.box(x - g, y, a * u, h, MV.A, 0.32 + (s1 ? 0.4 : 0)) + MV.box(x + a * u + g, y, b * u, h, cut > 0.05 ? MV.B : MV.A, 0.32 + (s2 ? 0.4 : 0))
+    + MV.t(x - g - 12, y + h / 2 + 5, k, { s: 14, c: "var(--text-2)" }) + (cut > 0.5 ? MV.t(x - g + a * u / 2, y + h + 17, a, { s: 14, c: MV.A, b: 1 }) + MV.t(x + a * u + g + b * u / 2, y + h + 17, b, { s: 14, c: MV.B, b: 1 }) : "")
+    + (s1 ? MV.t(x - g + a * u / 2, y + h / 2 + 6, k * a, { s: 17, b: 1 }) : "") + (s2 ? MV.t(x + a * u + g + b * u / 2, y + h / 2 + 6, k * b, { s: 17, b: 1 }) : "")
+    + (end ? MV.t(160, 146, `${k * a} + ${k * b} = <tspan style="fill:${MV.G}">${k * (a + b)}</tspan>`, { s: 20, b: 1 }) : "");
+}
+/* a line's slope: how far across, how far up, the second by the first */
+function mvSlope(e, t) {
+  const [x1, y1, x2, y2] = e, u = 18, cx = 104, cy = 92, X = v => cx + v * u, Y = v => cy - v * u, run = MV.k(t, 1.2, 2.4), rise = MV.k(t, 2.8, 4), m = (y2 - y1) / (x2 - x1), dx = x2 - x1, dy = y2 - y1, g = (a, b) => b ? g(b, a % b) : Math.abs(a), q = g(dy, dx) || 1;
+  let o = ""; for (let i = -5; i <= 5; i++) o += MV.line(X(i), Y(4.4), X(i), Y(-2.6), "var(--text-3)", i ? 0.5 : 1.5, i ? 'opacity=".45"' : ""); for (let i = -2; i <= 4; i++) o += MV.line(X(-5.3), Y(i), X(5.3), Y(i), "var(--text-3)", i ? 0.5 : 1.5, i ? 'opacity=".45"' : "");
+  const far = [-5.3, 5.3].map(v => [v, y1 + m * (v - x1)]).map(([v, w]) => { const c = Math.max(-2.6, Math.min(4.4, w)); return [c === w ? v : x1 + (c - y1) / m, c]; });
+  o += MV.line(X(far[0][0]), Y(far[0][1]), X(far[1][0]), Y(far[1][1]), "var(--text)", 2.2) + MV.line(X(x1), Y(y1), X(x1 + dx * run), Y(y1), MV.A, 4) + (rise > 0 ? MV.line(X(x2), Y(y1), X(x2), Y(y1 + dy * rise), MV.B, 4) : "");
+  o += [[x1, y1], [x2, y2]].map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="#fff" stroke="var(--bg)" stroke-width="2"/>`).join("");
+  const val = q === Math.abs(dx) ? MV.n(dy / dx) : `${MV.n(dy / q * Math.sign(dx))}/${Math.abs(dx / q)}`;
+  return o + (run > 0.9 ? MV.t(262, 98, MV.n(dx), { s: 22, b: 1, c: MV.A }) + MV.line(240, 74, 284, 74, "var(--text-2)", 2) : "") + (rise > 0.9 ? MV.t(262, 62, MV.n(dy), { s: 22, b: 1, c: MV.B }) : "") + (t > 4.6 ? MV.t(262, 134, `= ${val}`, { s: 21, b: 1, c: MV.G }) : "") + MV.t(262, 32, "m", { s: 17, c: "var(--text-2)" });
+}
+const MOVES = {
+  "g7-math": {
+    "מספרים מכוונים": { draw: mvLine, h: 136, secs: 5.4, ex: [[-7, "+", 12], [4, "−", 9], [6, "−", -5], [-3, "+", -4], [5, "+", -8], [-6, "−", -9]] },
+    "משוואות": { draw: mvScale, h: 156, secs: 5.6, ex: [[1, 4, 9], [2, 3, 11], [3, 2, 14], [2, 5, 13]] },
+    "היקף ושטח": { draw: mvRect, h: 152, secs: 7, ex: [[6, 4], [5, 3], [7, 2]] },
+    "מערכת צירים": { draw: mvPoint, h: 168, secs: 5, ex: [[3, 2], [-4, 1], [2, -3], [-3, -2], [0, 3], [-4, 0]] },
+    "זוויות": { draw: mvAngle, h: 152, secs: 7, ex: [["kinds"], ["adj", 40, 125], ["vert", 35, 110]] },
+    "אחוזים": { draw: mvPercent, h: 148, secs: 5.6, ex: [[30, 80], [20, 150], [60, 50]] },
+    "יחס ופרופורציה": { draw: mvRatio, h: 150, secs: 5.4, ex: [[3, 2, 40], [1, 3, 24], [4, 3, 56]] },
+    "חוק הפילוג": { draw: mvParts, h: 154, secs: 5.2, ex: [[4, 10, 3], [6, 10, 2], [3, 20, 4]] }
+  },
+  "g10-math": {
+    "שיפוע": { draw: mvSlope, h: 150, secs: 5, ex: [[-2, -1, 2, 3], [-3, 3, 1, 1], [-1, -2, 1, 4]] },
+    "משוואת הישר": { draw: mvSlope, h: 150, secs: 5, ex: [[0, 1, 2, 4], [0, 3, 3, -1]] }
+  }
+};
+const moveOf = (pool, topic) => (MOVES[pool] || {})[topic] || null;
+const moveBox = (pool, topic) => moveOf(pool, topic) ? `<figure class="qfig move" data-act="moveNext" data-pool="${esc(pool)}" data-t="${esc(topic)}" role="button" tabindex="0" aria-label="הדגמה של ${esc(topic)}. נגיעה מראה עוד דוגמה"><svg viewBox="0 0 320 ${moveOf(pool, topic).h}" aria-hidden="true"></svg><span class="mvdots" aria-hidden="true">${moveOf(pool, topic).ex.map(() => "<i></i>").join("")}</span></figure>` : "";
+/* plays every moving idea on the screen: an example, a rest on its last picture, the next */
+function movePlay(root) {
+  $$(".move", root || document).forEach(box => {
+    if (box.mv) return;
+    const M = moveOf(box.dataset.pool, box.dataset.t), svg = $("svg", box), dots = $$(".mvdots i", box), HOLD = 2.4;
+    if (!M) return;
+    const S = box.mv = { i: mod(dayIndex(TODAY), M.ex.length), t0: performance.now() };
+    const put = t => { svg.innerHTML = M.draw(M.ex[S.i], t); };
+    const mark = () => dots.forEach((d, k) => d.classList.toggle("on", k === S.i));
+    S.next = () => { S.i = (S.i + 1) % M.ex.length; S.t0 = performance.now(); mark(); if (REDUCED) put(M.secs + 9); };
+    mark();
+    if (REDUCED) { put(M.secs + 9); return; }
+    let last = 0;
+    requestAnimationFrame(function f(now) {
+      if (!box.isConnected) return;
+      requestAnimationFrame(f);
+      if (document.hidden || now - last < 30) return;
+      last = now; const t = (now - S.t0) / 1000;
+      if (t > M.secs + HOLD) S.next(); else if (t <= M.secs + 0.1) put(Math.max(0, t));
+    });
+  });
+}
+/* the idea of a topic over whatever is on the screen: from a question answered wrong, or from her map */
+const hasIdea = (pool, topic) => !!moveOf(pool, topic) || !!(LESSONS[pool] || {})[topic];
+function ideaOpen(pool, topic) {
+  if (!hasIdea(pool, topic) || $(".formbg")) return;
+  const lines = (LESSONS[pool] || {})[topic], el = document.createElement("div");
+  el.className = "sheet-bg formbg"; el.dataset.act = "closeFormulas";
+  el.innerHTML = `<div class="sheet idsheet" role="dialog" aria-modal="true" aria-label="${esc(topic)}"><h3>${esc(topic)}</h3>${moveBox(pool, topic)}
+    ${lines ? `<ul class="idea">${lines.map(t => `<li>${fmt(t)}</li>`).join("")}</ul>` : ""}
+    <button type="button" class="btn btn-primary wide" data-act="formulasDone">הבנתי</button></div>`;
+  document.body.appendChild(el); movePlay(el);
+}
+const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M10.2 8.8l5 3.2-5 3.2z" fill="currentColor"/></svg>';
+const BULB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.2h6M10 20.2h4M8.6 14.4a5.8 5.8 0 1 1 6.8 0c-.5.4-.7 1-.7 1.6v1.2H9.3V16c0-.6-.2-1.2-.7-1.6z"/></svg>';   // an idea in words only
 
 /* ---------- after an exam, and over time (2026-11-26) ----------
  * The eldest did 35 extra questions in the two days before her English exam and none in the weeks without one: an
@@ -1286,7 +1551,7 @@ function renderShare() {
     <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-aura" data-act="gradeOpen" data-p="${esc(t.p)}" data-date="${esc(t.date)}" data-subj="${esc(t.subj)}">להזין ציון</button>
       <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("");
   const exams = `<section class="glass pad stack"><div class="row"><b class="plabel">בקרוב</b><button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button></div>
-      ${up.length ? up.map(t => `<div class="trow"><span>${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` · ${esc(t.note)}` : ""}</span><span class="muted">${DAYS_FULL[parseYmd(t.date).getDay()]} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}</span>${delTest(t)}</div>`).join("")
+      ${up.length ? up.map(t => `<div class="trow"><span>${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` · ${esc(t.note)}` : ""}</span><span class="muted">${DAYS_FULL[parseYmd(t.date).getDay()]} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}</span>${mockMarks(t)}${delTest(t)}</div>`).join("")
         : `<p class="small muted">אין מבחן ברשימה. יש מבחן בקרוב? שבוע לפניו, רוב השאלות יהיו מהמקצוע שלו.</p>`}</section>
     ${past.length ? `<section class="glass pad stack"><div class="row"><b class="plabel">מבחנים שעברו</b>${canProve() ? `<span class="small muted" style="display:inline-flex;align-items:center;gap:8px">מעל ${EXAMTOK.min} ${examDots(p.id)}</span>` : ""}</div>
       ${past.slice(0, 3).map(examRow).join("")}${past.length > 3 ? pmore("share.past", `עוד ${past.length - 3} מבחנים`, past.slice(3).map(examRow).join("")) : ""}
@@ -1864,6 +2129,9 @@ function auraStart() {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   })(last);
 }
+/* the voices this phone has for English: the list comes a moment after it is first asked for */
+const enVoices = () => { try { return "speechSynthesis" in window ? speechSynthesis.getVoices().filter(v => /^en[-_]?/i.test(v.lang)) : []; } catch (e) { return []; } };
+if ("speechSynthesis" in window) { enVoices(); try { speechSynthesis.addEventListener("voiceschanged", enVoices); } catch (e) { /* an older Safari: the list is there when asked again */ } }
 function speak(text) {
   try { const u = new SpeechSynthesisUtterance(plain(text).replace(/_{2,}/g, "blank")); u.lang = "en-US"; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no voice */ }
 }
@@ -2346,9 +2614,10 @@ const PET_LIVE = !(window.FQ_TEST && window.FQ_TEST.petOff);
 const petOn = () => PET_LIVE || !LIVE || !!SANDBOX;
 const petReview = () => LIVE && !!SANDBOX && !PET_LIVE;
 const PET = { per: 5, max: 7, care: 3, five: 5, perfect: 3, lesson: 6, practice: 2, rounds: 2, wish: 4, heart: 2, first: 100, step: 30, keep: 45, name: 16, fps: 12,
-  page: 4, pages: 2, exam: 3, grade: 4 };   // what she shares of school (2026-12-01): a photo (D, the first two of a day), an exam entered (X), a grade (G)
+  page: 4, pages: 2, exam: 3, grade: 4,   // what she shares of school (2026-12-01): a photo (D, the first two of a day), an exam entered (X), a grade (G)
+  mock: 5, mockOk: 2, mockPer: 2 };       // a rehearsal of an exam handed in (M), and every two right answers in it (m)
 const PET_PTS = { e: PET.care, p: PET.care, w: PET.care, k: PET.care, s: PET.care, F: PET.five, P: PET.perfect, L: PET.lesson, R: PET.practice, W: PET.wish, h: PET.heart,
-  D: PET.page, X: PET.exam, G: PET.grade };
+  D: PET.page, X: PET.exam, G: PET.grade, M: PET.mock, m: PET.mockOk };
 /* The frames of each motion's sheet, eight a row, the same for every creature (tools/spin/pets.py prints them). */
 const PET_CLIPS = { rest: 1, blink: 1, smile: 1, look: 48, hop: 23, eat: 48, play: 67, wash: 54, sit: 30, asleep: 1, abed: 1, stroll: 24, flip: 26 };
 /* A layer's frame is larger than the creature's by these shares of it: on each side, and above. */
@@ -2439,6 +2708,7 @@ const petSet = k => PET_WEAR[k] && PET_WEAR[k].set ? Object.keys(PET_WEAR).filte
 const PET_MILES = [
   { k: "lv2",     tier: 1, how: "להגיע לרמה 2", of: x => [x.lv, 2] },
   { k: "share3",  tier: 1, bg: 1, how: "לשתף 3 צילומים מהכיתה", of: x => [x.D, 3], page: 1 },
+  { k: "exam1",   tier: 1, how: "חזרה גנרלית אחת לפני מבחן", of: x => [x.M, 1], mock: 1 },
   { k: "gifts",   tier: 1, how: "לשלוח 5 מתנות לחיות של האחיות", of: x => [x.sent, 5], sis: "shared" },
   { k: "five5",   tier: 1, how: "5 ימים של חמש השאלות", of: x => [x.F, 5] },
   { k: "perf3",   tier: 1, how: "3 ימים מושלמים", of: x => [x.P, 3] },
@@ -2446,6 +2716,7 @@ const PET_MILES = [
   { k: "prac8",   tier: 1, how: "8 סבבי תרגול", of: x => [x.R, 8] },
   { k: "care60",  tier: 1, how: "60 טיפולים", of: x => [x.care, 60] },
   { k: "lv4",     tier: 2, how: "להגיע לרמה 4", of: x => [x.lv, 4] },
+  { k: "exam4",   tier: 2, how: "4 חזרות גנרליות לפני מבחנים", of: x => [x.M, 4], mock: 1 },
   { k: "lv5",     tier: 1, bg: 1, how: "להגיע לרמה 5", of: x => [x.lv, 5] },
   { k: "sis",     tier: 2, how: "שבוע מלא של כל האחיות", of: x => [x.sis, 1], sis: "any" },
   { k: "share10", tier: 2, bg: 1, how: "לשתף 10 צילומים מהכיתה", of: x => [x.D, 10], page: 1 },
@@ -2486,8 +2757,10 @@ function fireNext(pet) {
 }
 const petFire = pet => [...new Set(Object.keys((pet && pet.m) || {}).filter(k => /^fire/.test(k)).concat(pet ? fireReached() : []))].map(fireMile).filter(Boolean);
 /* an only child has no sisters to send gifts to or to share a week with; and gifts need the Sheet to carry creatures.
- * A world's milestone is there once worlds are, and one for sharing where she can share. */
-const petMiles = pet => PET_MILES.filter(m => (!m.sis || (!!FAM && FAM.profiles.length > 1 && (m.sis !== "shared" || petShared()))) && (!m.bg || worldKeys().length > 0) && (!m.page || canPage())).concat(petFire(pet));
+ * A world's milestone is there once worlds are, one for sharing where she can share, and one for a rehearsal of an
+ * exam (2026-12-17) where she can hold one: with those two the everyday things have seven milestones for eight, and
+ * the special ones four for five, so the last choice is still a choice. */
+const petMiles = pet => PET_MILES.filter(m => (!m.sis || (!!FAM && FAM.profiles.length > 1 && (m.sis !== "shared" || petShared()))) && (!m.bg || worldKeys().length > 0) && (!m.page || canPage()) && (!m.mock || canMock())).concat(petFire(pet));
 /* the choices that wait: milestones reached whose thing, or world, she has not yet chosen (while one is left to choose) */
 const petPending = pet => { const left = fire => petItems().some(k => !(pet.o || {})[k] && !!PET_WEAR[k].fire === fire), worlds = worldKeys().some(k => !(pet.bo || {})[k]);
   const things = left(false), fires = left(true);   // a rung of the streak gives only its own things, every other milestone only the rest
@@ -2562,7 +2835,7 @@ const petGrowth = pet => (+pet.g0 || 0) + Object.values(pet.c || {}).reduce((t, 
 function petLevel(g) { let lv = 1, need = PET.first; while (g >= need) { g -= need; lv++; need = PET.first + PET.step * (lv - 1); } return { lv, have: g, need }; }
 /* How many times it was given something, over all its days: the letters still held by day and the folded ones (t). */
 const petCount = (pet, chars) => [...chars].reduce((t, ch) => t + (+((pet.t || {})[ch]) || 0), 0) + Object.values(pet.c || {}).reduce((t, s) => t + [...String(s)].filter(ch => chars.includes(ch)).length, 0);
-const petTally = pet => ({ lv: petLevel(petGrowth(pet)).lv, F: petCount(pet, "F"), P: petCount(pet, "P"), R: petCount(pet, "R"), W: petCount(pet, "W"), D: petCount(pet, "D"), care: petCount(pet, "epwks"), sent: +pet.hs || 0, sis: pet.sw ? 1 : 0 });
+const petTally = pet => ({ lv: petLevel(petGrowth(pet)).lv, F: petCount(pet, "F"), P: petCount(pet, "P"), R: petCount(pet, "R"), W: petCount(pet, "W"), D: petCount(pet, "D"), M: petCount(pet, "M"), care: petCount(pet, "epwks"), sent: +pet.hs || 0, sis: pet.sw ? 1 : 0 });
 /* Has there been a week, since the day it was chosen, in which every sister played five days. */
 function petSisWeek(d0) {
   const girls = FAM ? FAM.profiles : [];
@@ -2636,6 +2909,8 @@ function petCredit(p) {
     add += "R".repeat(Math.max(0, Math.min(PET.rounds, Math.floor(day.filter(r => r.r === 2).length / PRACTICE.n)) - [...have].filter(ch => ch === "R").length));
     if (d === TODAY && !have.includes("W") && petWish(p).done) add += "W";
     add += "D".repeat(Math.max(0, Math.min(PET.pages, sent.filter(x => x.d === d).length) - [...have].filter(ch => ch === "D").length));   // what she photographed of school that day
+    const held = mockDays(day), owe = (ch, n) => { const k = n - [...have].filter(x => x === ch).length; if (k > 0) add += ch.repeat(k); };   // rehearsals of exams handed in that day
+    owe("M", held.length); owe("m", held.reduce((n, x) => n + Math.floor(x.ok / PET.mockPer), 0));
     const known = (pet.hf || {})[d] || [], gifts = sisters.map(s => ({ id: s.p.id, g: s.pet && ((s.pet.h || {})[p.id] || []).find(x => String(x).slice(0, 10) === d) })).filter(x => x.g && !known.includes(x.id));
     if (gifts.length) { add += "h".repeat(gifts.length); pet.hf = pet.hf || {}; pet.hf[d] = known.concat(gifts.map(x => x.id)); pet.hn = (pet.hn || []).concat(gifts.map(x => x.id + ":" + petGiftOf(x.g))); }
     if (add) { pet.c[d] = have + add; changed = true; }
@@ -3152,7 +3427,7 @@ function renderPet(fresh) {
       ${fx || have.includes("L") ? task(have.includes("L"), "החיזוק של היום", PET.lesson) : ""}${task(rounds >= PET.rounds, "סבב תרגול", PET.practice, `<span class="small muted num" dir="ltr">${rounds}/${PET.rounds}</span>`)}
       ${task(have.includes("W"), "המשאלה של היום", PET.wish)}${task(care.max > 0 && !care.left, "כל טיפול", PET.care, care.max ? `<span class="small muted num" dir="ltr">${care.used}/${care.max}</span>` : "")}
       ${canPage() ? task(shares >= PET.pages, "צילום מהכיתה: דף, שיעורי בית", PET.page, `<span class="small muted num" dir="ltr">${shares}/${PET.pages}</span>`) : ""}${have.includes("X") ? task(true, "מבחן שהוספת", PET.exam) : ""}${have.includes("G") ? task(true, "ציון שהזנת", PET.grade) : ""}
-      ${have.includes("h") ? task(true, "מתנה מאחות", PET.heart) : ""}
+      ${!have.includes("M") && mockOffers(p).length ? task(false, "חזרה גנרלית למבחן, עד", mockMost(MOCK.n)) : ""}${have.includes("M") ? task(true, "חזרה גנרלית למבחן", [...have].reduce((n, ch) => n + (ch === "M" || ch === "m" ? PET_PTS[ch] : 0), 0)) : ""}${have.includes("h") ? task(true, "מתנה מאחות", PET.heart) : ""}
       <p class="small muted">ל${esc(pet.n)} לא קורה כלום כשלא באים. יום בלי שאלות הוא פשוט יום בלי טיפולים.</p></section>
     ${SANDBOX ? `<section class="glass pad stack"><span class="eyebrow">For your review</span>
       <p class="small muted">רק בפרופיל הבדיקה, כדי לראות הכול בלי לחכות שבועות. הבנות לא רואות את זה.</p>
@@ -4193,7 +4468,7 @@ function show(v, quiet) {
   const girlTabs = GIRL_VIEWS.includes(v);
   tabsEl.hidden = !girlTabs;
   if (v === "pet") {   // her creature's world is a screen over the page (the layer); the tab bar stays over it (body.inworld)
-    app.innerHTML = ""; tabBar(v); window.scrollTo(0, 0); WORLD_IN = true; openPet(); WORLD_IN = false; return;
+    app.innerHTML = ""; tabBar(v); window.scrollTo(0, 0); WORLD_IN = true; openPet(); WORLD_IN = false; setTimeout(() => teleFrames("pet", () => view === "pet" && !!$(".petscr", layer)), 5000); return;
   }
   const html = ({ home: renderHome, share: renderShare, know: renderKnow, board: renderBoard, vault: renderVault, me: renderMe, parent: renderParent,
                   code: renderCode, who: renderWho, aura: renderAuraPick, error: renderError })[v]();
@@ -4204,7 +4479,7 @@ function show(v, quiet) {
   paintArt(app);
   if (!quiet) window.scrollTo(0, 0);
   auraMood({ calm: 0, energy: v === "parent" ? 0.15 : v === "know" ? 0.2 : 0.32 });
-  if (v === "home") setTimeout(tokenCheck, 500);
+  if (v === "home") { setTimeout(tokenCheck, 500); setTimeout(() => teleFrames("home", () => view === "home" && !layer.innerHTML), 4000); }
   if (girlTabs || DESK) pspy();
 }
 const flavorTitle = p => ({ portfolio: "Portfolio", routine: "The season", stage: "Setlist" })[p.flavor] || "החודש";
@@ -4265,7 +4540,7 @@ function renderHome() {
       <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("");
   // the day's own cards, with no title over them: the five, her lesson, a grade that waits, the line to the class tab,
   // and, until she has a creature, its invitation (her creature is a tab of its own; so are her exams and her pages)
-  const today = `${hero}${fixCard}${grade}${petOn() && !petOf(p.id) ? petCard(p) : ""}${shareNudge(p)}`;
+  const today = `${hero}${mockCard(p)}${fixCard}${grade}${petOn() && !petOf(p.id) ? petCard(p) : ""}${shareNudge(p)}`;
   const week = `<section class="glass pad stack">${wk.html}
     <div class="streak"><span class="flame ${ws.streak ? "on" : ""}">${ICON.flame}</span><b class="n num">${ws.streak}</b>
       <span class="small muted">${ws.streak === 1 ? "שבוע מלא" : "שבועות מלאים ברצף"}</span>${pathDots(ws)}</div>
@@ -4316,7 +4591,7 @@ function renderKnow() {
   // (Every subject open, the map was more than five screens long. A tap on a subject's tile above opens its fold.)
   const fold = x => { const s = subjOf(x.pool);
     return `<div class="subjbox" id="subj-${esc(x.pool)}">${pfold("know." + x.pool, `<b class="subjname">${emb(s)}${SUBJ[s]}</b><span class="pgist small muted">${x.test ? `<span class="chip warn">מבחן ${inDays(daysBetween(TODAY, x.test.date))}</span>` : ""}${x.fading ? `<span class="chip warn">${x.fading === 1 ? "כוכב דוהה" : `${x.fading} דוהים`}</span>` : ""}<span class="num" dir="ltr"><b>${x.known}</b>/${x.topics.length}</span></span>`,
-      `<div class="kts">${x.topics.map(t => ktRow(t.t, t.n, t.fade)).join("")}</div>`, false)}</div>`; };
+      `<div class="kts">${x.topics.map(t => ktRow(t.t, t.n, t.fade, x.pool)).join("")}</div>`, false)}</div>`; };
   return gpage(ghead("מה אני יודעת", "", 46), [
     { html: `<section class="glass pad stack skybox"><canvas class="sky" role="img" aria-label="${known} נושאים שאת יודעת מתוך ${all}"></canvas>
     <div class="row"><span><b class="display num" style="font-size:34px">${known}</b> <span class="muted">מתוך ${all} נושאים</span></span></div>
@@ -4429,7 +4704,7 @@ function renderMe() {
     ${subjectBars(st)}
     ${st.weak.length ? `<p class="small"><span class="muted">כדאי לחזק:</span> ${st.weak.map(esc).join(", ")}</p>` : ""}
     ${levelLine(p, true)}
-    <p class="small faint">אבא רואה את זה, אילו שאלות קיבלת ובמה טעית, כמה זמן לקח לך לענות, את השבועות שלך, את הציונים שהזנת${petOn() ? ", את מה שצילמת מהכיתה ואת החיה שלך" : " ואת מה שצילמת מהכיתה"}. לא יותר.</p></section>`;
+    <p class="small faint">אבא רואה את זה, אילו שאלות קיבלת, במה טעית${canMock() ? " ומה ענית, אם נעזרת ב־50:50, את החזרות הגנרליות" : ""}, כמה זמן לקח לך לענות, את השבועות שלך, את הציונים שהזנת${petOn() ? ", את מה שצילמת מהכיתה ואת החיה שלך" : " ואת מה שצילמת מהכיתה"}${canTele() ? ", ואם האפליקציה איטית או נתקעת בטלפון שלך" : ""}. לא יותר.</p></section>`;
   const time = `<section class="glass pad stack"><div class="row"><b class="plabel">הדיוק שלך לפי שבוע</b></div>
     ${trendChart([p])}${weeks ? pmore("me.weeks", "השבועות במספרים", weeks) : ""}
     <p class="small faint">המבחנים והציונים שלך נמצאים בלשונית ״כיתה״.</p></section>
@@ -4492,7 +4767,7 @@ function renderParent() {
  * foot. Under 1000 px it is the phone's screen, to the letter. */
 const DESK_MQ = window.matchMedia("(min-width:1000px)");
 let DESK = false, DDAY = "", DSYNC = Date.now(), DSYNC_BUSY = false;
-const DESK_SIDE = { exams: 1, pets: 1, more: 1, streak: 1, all: 1, coin: 1, pause: 1, lab: 1, sys: 1 }, DESK_WIDE = { call: 1, girls: 1, days: 1, stock: 1 };
+const DESK_SIDE = { exams: 1, pets: 1, more: 1, streak: 1, all: 1, coin: 1, pause: 1, lab: 1, sys: 1 }, DESK_WIDE = { call: 1, girls: 1, days: 1, stock: 1, phones: 1 };
 const DICON = {
   today: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), month: I('<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
   life: I('<path d="M4 16.5l5-5 3.5 3L20 7"/><path d="M15.5 7H20v4.5"/>'), track: I('<path d="M4 6.5h16M4 12h16M4 17.5h16"/><path d="M8 4.6v3.8M15 10.1v3.8M10.5 15.6v3.8"/>'),
@@ -4545,9 +4820,9 @@ DESK_MQ.addEventListener("change", () => { if (view === "parent" && parentOK && 
  * each of the three was asked that day and how she answered. */
 const TRACK_WEEKS = 8;
 function dayRow(r) {
-  const q = QIDX[r.q], kind = r.r === 1 ? "נקמה" : r.r === 2 ? "תרגול" : r.r === 3 ? "חיזוק" : "";
+  const q = QIDX[r.q], kind = r.r === 1 ? "נקמה" : r.r === 2 ? "תרגול" : r.r === 3 ? "חיזוק" : r.r === 4 ? "חזרה גנרלית" : "";
   return `<div class="rv mq"><span class="mk ${r.ok ? "ok" : "no"}">${r.ok ? "✓" : "✗"}</span><span class="t"><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(q ? q.topic : r.t)}</b>${kind ? ` <span class="chip">${kind}</span>` : ""}${+r.s > 0 ? ` <span class="small faint">${secText(+r.s)}</span>` : ""}${r.f ? ` <span class="chip warn dflag" role="img" aria-label="סימנה: עוד לא למדנו" title="סימנה: עוד לא למדנו">${ICON.flag}</span>` : ""}
-    ${q ? `<br><span class="muted" ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</span>${r.ok ? "" : `<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>`}` : ""}</span></div>`;
+    ${q ? `<br><span class="muted" ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</span>${herAns(r)}${r.ok ? "" : `<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>`}` : ""}</span></div>`;
 }
 /* the new questions she has left in each subject, and for how many days of play: the questions of her share of the pool
  * (shareOf) that her class has reached (studied) and that neither she nor a girl of her class has met, at two a day for
@@ -4588,7 +4863,8 @@ function parentTrack() {
       return `<div class="dsrow" title="${x.left} שאלות חדשות מתוך ${x.of}"><span class="nm">${emb(s)}${SUBJ[s]}</span><i class="dbar"><i style="width:${x.of ? Math.round(x.left / x.of * 100) : 0}%"></i></i><span class="chip${k} num">${x.days > 60 ? "60+" : x.days} ימים</span></div>`; }).join("")}</section>`).join("")}</div>`;
   return [
     psec("days", "יום אחר יום", "יום אחר יום", line + head + day),
-    psec("stock", "שאלות חדשות", "שאלות חדשות שנשארו", stock, `<span class="small muted">ימי משחק עד שהשאלות חוזרות</span>`)];
+    psec("stock", "שאלות חדשות", "שאלות חדשות שנשארו", stock, `<span class="small muted">ימי משחק עד שהשאלות חוזרות</span>`),
+    psec("phones", "טלפונים", "הטלפונים", canPhones() ? `<section class="glass pad">${phonesBox()}</section>` : "")];
 }
 
 /* ---------- Dad's screen, laid out to be found in (Avsha, 2026-12-01) ----------
@@ -4619,6 +4895,7 @@ const PICON = {
   goal: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><path d="M12 12h.1" stroke-width="2.8"/>'),
   gift: I('<path d="M4 8h16v3.5H4z"/><path d="M5.5 11.5V20h13v-8.5M12 8v12"/><path d="M12 8c-1.2-3-4.6-3.2-4.6-1.1C7.4 8.3 9.8 8 12 8zm0 0c1.2-3 4.6-3.2 4.6-1.1C16.6 8.3 14.2 8 12 8z"/>'),
   lab: I('<path d="M9.5 4h5M10.5 4v5.5L5.6 17.8A1.5 1.5 0 0 0 6.9 20h10.2a1.5 1.5 0 0 0 1.3-2.2L13.5 9.5V4"/><path d="M8 15h8"/>'),
+  phones: I('<rect x="7" y="3.5" width="10" height="17" rx="2.5"/><path d="M11 17.8h2"/>'),
   sys: I('<path d="M3.5 12h4l2-5 4 10 2-5h5"/>')
 };
 /* The date at the top is the day, the month and the weekday, "1 דצמבר, יום שלישי", at 36 px (Avsha, 2026-12-01: "the month
@@ -4689,7 +4966,7 @@ function todayOf(p) {
            missed: [...new Set(reg.filter(r => !r.ok).map(r => r.t))], asked: reg.map(r => r.t), week: weekStrip(p.id).n,
            secs: secs.length ? median(secs) : 0, fast: fastOnes(reg), rushed: played && fastOnes(reg) >= RUSH.n,
            prac: prac.length, pracOk: prac.filter(r => r.ok).length, wrong: reg.concat(rev).filter(r => !r.ok),
-           fix: fix.length, fixOk: fix.filter(r => r.ok).length, fixTopic: fix.length ? fix[0].t : "", stuck: stuckOf(p, addDays(TODAY, 1)) };
+           mock: mockDays(mine), fix: fix.length, fixOk: fix.filter(r => r.ok).length, fixTopic: fix.length ? fix[0].t : "", stuck: stuckOf(p, addDays(TODAY, 1)) };
 }
 function parentToday() {
   const ts = FAM.profiles.map(p => [p, todayOf(p)]), n = ts.filter(([, t]) => t.played).length;
@@ -4701,14 +4978,15 @@ function parentToday() {
   // each girl's day is a fold: her score and what there is to talk about on it, her questions inside
   const asks = ts.map(([p, t]) => {
     const gist = (t.played ? `<span class="num" dir="ltr"><b>${t.ok}</b><span class="faint">/5</span></span>${t.rushed ? `<span class="chip bad">מהר מדי</span>` : ""}${t.wrong.length ? `<span class="chip">${t.wrong.length === 1 ? "טעות אחת" : `${t.wrong.length} טעויות`}</span>` : `<span class="chip good">בלי טעויות</span>`}`
-      : `<span class="small bad-t">לא שיחקה</span>`) + (t.stuck ? `<span class="chip warn">תקוע</span>` : "");
-    const body = `${t.played ? `<p class="small"><span class="muted">היום:</span> ${t.asked.map(esc).join(" · ")}</p>
+      : `<span class="small bad-t">לא שיחקה</span>`) + (t.mock.length ? `<span class="chip">חזרה גנרלית <b class="num">${t.mock.map(x => x.pct).join(", ")}</b></span>` : "") + (t.stuck ? `<span class="chip warn">תקוע</span>` : "");
+    const held = t.mock.map(x => `<p class="small"><span class="muted">חזרה גנרלית ב${SUBJ[x.s]}:</span> <b class="num">${x.pct}</b> · ${x.ok} נכונות מתוך ${x.n}${x.weak ? ` · הכי חלש: ${esc(x.weak)}` : ""}</p>`).join("");
+    const body = `${held}${t.played ? `<p class="small"><span class="muted">היום:</span> ${t.asked.map(esc).join(" · ")}</p>
       ${t.secs ? `<p class="small"><span class="muted">זמן לשאלה:</span> ${secText(t.secs)} (החציון)${t.rushed ? ` · <span class="bad-t">${t.fast} תשובות בפחות מ־${RUSH.secs} שניות</span>` : ""}</p>` : ""}
       ${t.prac ? `<p class="small"><span class="muted">תרגלה עוד:</span> ${t.prac} שאלות, ${t.pracOk} נכונות</p>` : ""}
       ${t.fix ? `<p class="small"><span class="muted">חיזוק:</span> ${esc(t.fixTopic)}, ${t.fixOk} נכונות מתוך ${t.fix}</p>` : ""}
       ${t.wrong.length ? t.wrong.map(missedRow).join("") : `<p class="small good-t">בלי טעויות</p>`}`
       : `<p class="small"><span class="muted">מחכות לה:</span> ${dailySet(p, TODAY).map(q => esc(q.topic)).join(" · ")}</p>`}
-      ${t.stuck ? `<p class="small"><span class="chip warn">תקוע</span> <b>${esc(t.stuck.topic)}</b> <span class="muted">(${SUBJ[subjOf(t.stuck.pool)]})</span>: ${t.stuck.miss} טעויות מתוך ${t.stuck.n} שאלות בארבעה שבועות. שווה לשבת איתה עשר דקות${canFix() ? "; האפליקציה מציעה לה חיזוק בנושא" : ""}.</p>` : ""}`;
+      ${t.stuck ? `<p class="small"><span class="chip warn">תקוע</span> <b>${esc(t.stuck.topic)}</b> <span class="muted">(${SUBJ[subjOf(t.stuck.pool)]})</span>: ${t.stuck.miss} טעויות מתוך ${t.stuck.n} שאלות בארבעה שבועות.${(x => x ? ` <span class="chip warn">${x[0]}: ${x[1]} מתוך ${x[2]}</span>` : "")(slipsIn(p.id, t.stuck.pool, t.stuck.topic))} שווה לשבת איתה עשר דקות${canFix() ? "; האפליקציה מציעה לה חיזוק בנושא" : ""}.</p>` : ""}`;
     return pfold("today.q." + p.id, `<span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="pgist">${gist}</span>`, body, false, "girl", `--a1:${AURAS[auraOf(p)].c[0]}`); }).join("");
   const pairs = {};
   FAM.profiles.filter(p => p.pair).forEach(p => (pairs[p.pair] = pairs[p.pair] || []).push(p));
@@ -4735,7 +5013,7 @@ const secText = x => `${x < 10 ? Math.round(x * 10) / 10 : Math.round(x)} שני
 function missedRow(r) {
   const q = QIDX[r.q];
   return `<div class="rv mq"><span class="mk no">✗</span><span class="t"><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(q ? q.topic : r.t)}${r.r === 1 ? " · נקמה" : ""}</b>${+r.s > 0 ? ` <span class="small faint">${secText(+r.s)}</span>` : ""}
-    ${q ? `<br><span class="muted" ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</span><br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>` : ""}</span></div>`;
+    ${q ? `<br><span class="muted" ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</span>${herAns(r)}<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>` : ""}</span></div>`;
 }
 /* The "not learned yet" marks that wait for Dad's word, the newest first: who, the question whole with its right
  * answer, how she did, and his three ways out. A mark is there until he takes one (the last month's, at most). */
@@ -4752,12 +5030,12 @@ const marksWaiting = () => rows().filter(r => r.f && profile(r.p) && daysBetween
  * his phone holds, two months of them; "none" is said too, since a topic never asked before is news as well. */
 function markPast(r) {
   const q = QIDX[r.q], topic = q ? q.topic : r.t, p = profile(r.p);
-  const inTopic = rows().filter(x => x.pool === r.pool && (QIDX[x.q] ? QIDX[x.q].topic : x.t) === topic && !(x.p === r.p && x.d === r.d && x.q === r.q && (x.r || 0) === (r.r || 0)))
+  const inTopic = rows().filter(x => x.pool === r.pool && (QIDX[x.q] ? QIDX[x.q].topic : x.t) === topic && x.a !== NO_ANS && !(x.p === r.p && x.d === r.d && x.q === r.q && (x.r || 0) === (r.r || 0)))
     .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   const pips = list => `<span class="mpips" dir="ltr" role="img" aria-label="${list.filter(x => x.ok).length} נכון מתוך ${list.length}">${list.slice(-10).map(x => `<i class="${x.ok ? "ok" : "no"}">${x.ok ? "✓" : "✗"}</i>`).join("")}</span>`;
   const tally = list => { const k = list.filter(x => x.ok).length; return list.length === 1 ? (k ? "ענתה נכון" : "טעתה") : k === list.length ? `<b class="num">${list.length}</b>, כולן נכון` : k ? `<b class="num">${list.length}</b>, מהן <b class="num">${k}</b> נכון` : `<b class="num">${list.length}</b>, אף אחת לא נכון`; };
   const line = (label, list, none) => `<div class="mpast"><span class="small">${label}: ${list.length ? tally(list) : `<span class="faint">${none}</span>`}</span>${list.length ? pips(list) : ""}</div>`;
-  const kind = x => x.r === 1 ? " · נקמה" : x.r === 2 ? " · תרגול" : x.r === 3 ? " · חיזוק" : "";
+  const kind = x => x.r === 1 ? " · נקמה" : x.r === 2 ? " · תרגול" : x.r === 3 ? " · חיזוק" : x.r === 4 ? " · חזרה גנרלית" : "";
   const item = (x, who) => { const z = QIDX[x.q]; return `<div class="mpq"><i class="${x.ok ? "ok" : "no"}">${x.ok ? "✓" : "✗"}</i><span><span class="small faint">${who ? esc(who) + " · " : ""}${+x.d.slice(8)}.${+x.d.slice(5, 7)}${z ? ` · רמה ${z.level}` : ""}${kind(x)}${x.q === r.q ? " · אותה שאלה" : ""}</span><br><span class="small muted" dir="${optDir(z ? z.q : "")}">${z ? fmt(z.q) : "שאלה שכבר לא בבנק"}</span></span></div>`; };
   const mine = inTopic.filter(x => x.p === r.p), again = mine.filter(x => x.q === r.q), alike = mine.filter(x => x.q !== r.q);
   const mates = p.pair ? FAM.profiles.filter(x => x.pair === p.pair && x.id !== p.id) : [];
@@ -4787,7 +5065,7 @@ function markRead(r) {
   if (!q || !p) return null;
   const mates = p.pair ? FAM.profiles.filter(x => x.pair === p.pair && x.id !== p.id) : [], cls = {};
   [p].concat(mates).forEach(x => { cls[x.id] = x; });
-  const all = rows().filter(x => cls[x.p] && x.pool === r.pool), same = all.filter(x => x.q === r.q);
+  const all = rows().filter(x => cls[x.p] && x.pool === r.pool && x.a !== NO_ANS), same = all.filter(x => x.q === r.q);
   const typed = typedOf(q) ? " בהקלדה" : "", days = new Set(same.filter(x => x.f).map(x => x.d)).size;
   if (days >= READ.again) return { to: "q", why: `סומנה ב־${days} ימים שונים` };
   if (same.some(x => x.p === p.id && x.ok)) return { to: "un", why: `ענתה עליה נכון${typed}` };
@@ -4811,7 +5089,7 @@ function markRow(r) {
   // the reading, and the button it points to: lit only where that button is there to tap
   const read = markRead(r), lit = read && (read.to === "q" ? (canDecide() ? "q" : "") : read.to === "un" && canUnflag() ? "un" : "");
   return `<div class="markrow"><div class="rv mq"><span class="mk flagmk">${ICON.flag}</span><span class="t"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span> <span class="small faint">${+r.d.slice(8)}.${+r.d.slice(5, 7)} · ${r.ok ? "ענתה נכון" : "טעתה"}</span>
-      <br><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(topic)}</b>${q ? ` <span class="small faint">רמה ${q.level} מתוך 3</span>` : ""}<br><span class="muted" dir="${optDir(q ? q.q : r.f)}">${fmt(q ? q.q : r.f)}</span>
+      <br><b>${SUBJ[subjOf(r.pool)] || ""} · ${esc(topic)}</b>${q ? ` <span class="small faint">רמה ${q.level} מתוך 3</span>` : ""}<br><span class="muted" dir="${optDir(q ? q.q : r.f)}">${fmt(q ? q.q : r.f)}</span>${herAns(r)}
       ${q ? `<br><span class="good-t">✓ <span dir="${optDir(q.options[0])}">${fmt(q.options[0])}</span></span>` : ""}</span></div>
     ${markPast(r)}
     ${read ? `<div class="mread small${read.to ? "" : " flat"}">${READ_ICON}<span>${read.why}</span></div>` : ""}
@@ -4909,7 +5187,7 @@ function examsCard() {
   const row = t => { const n = daysBetween(TODAY, t.date), p = profile(t.p);
     // when it is and how long until it share a cell: a fourth column ran off a phone's width
     return `<tr><td class="num"><b>${dateHe(t.date)}</b><br>${n <= TEST_LEAD ? `<span class="chip warn">${inDays(n)}</span>` : `<span class="small muted">${inDays(n)}</span>`}</td>
-      <td>${nameCell(p)}</td><td style="white-space:normal">${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? `<br><span class="small faint">${esc(t.note)}</span>` : ""}</td>${canEdit() ? `<td style="padding:0">${delTest(t)}</td>` : ""}</tr>`; };
+      <td>${nameCell(p)}</td><td style="white-space:normal">${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? `<br><span class="small faint">${esc(t.note)}</span>` : ""}${n <= TEST_LEAD ? mockPips(mockPast(t).slice(-4)) : ""}</td>${canEdit() ? `<td style="padding:0">${delTest(t)}</td>` : ""}</tr>`; };
   const heads = ["מתי", "", "מקצוע"].concat(canEdit() ? [""] : []);
   const near = Math.max(3, up.filter(t => daysBetween(TODAY, t.date) <= EXAMS_NEAR).length), first = up.slice(0, near), rest = up.slice(near, near + 40);
   return `<section class="glass pad stack">${up.length ? table(heads, first.map(row)) : `<p class="small muted">אין מבחנים ברשימה. אפשר להוסיף כאן, והבנות מוסיפות במסך הבית שלהן (״+ מבחן״).</p>`}
@@ -4994,7 +5272,7 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 15;
+const SCRIPT_API = 16;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
@@ -5003,7 +5281,8 @@ const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, א
   11: "שינוי המספר של היעד המשפחתי מההגדרות שכאן",
   12: "הניקוד מדצמבר בלי נקודות על סיבוב נקמה, כדי שמי שעונה נכון יותר בפעם הראשונה תוביל (עד ההדבקה גם האפליקציה סופרת בדרך הישנה); אישורים מהירים יותר",
   13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)", 14: "אסימון נפדה פעם אחת, גם אם לחצו פעמיים",
-  15: "תקשורת כמקצוע: מבחן, דף שנשלח והשם שלה במיילים" };
+  15: "תקשורת כמקצוע: מבחן, דף שנשלח והשם שלה במיילים",
+  16: "החזרה הגנרלית לפני מבחן, מה היא ענתה כשטעתה, והדיווח של כל טלפון על המהירות שלו ועל תקלות" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
@@ -5070,7 +5349,7 @@ function parentSettings() {
       <p class="small muted">פרופיל ניסיון, כמו של הבנות, שקיים רק בטלפון הזה: אפשר לענות נכון ולא נכון, לתרגל ולראות כל מסך. שום דבר ממנו לא נשלח לגיליון, לא נספר בטבלה של הבנות ולא מגיע למייל. בוחרים של מי השאלות:</p>
       <div class="chips">${FAM.profiles.map(p => `<button type="button" class="chip" data-act="sandbox" data-id="${p.id}">${dot(p)} כמו ${esc(p.name)}</button>`).join("")}</div>
       ${LIVE && !PET_LIVE ? `<p class="small muted">החיות עוד לא פתוחות לבנות. הן מופיעות רק כאן, בפרופיל הבדיקה, עד שתאשר.</p>` : ""}</section>`),
-    psec("sys", "מערכת", "מצב המערכת", scriptCard() + loadCard() + soundCard()
+    psec("sys", "מערכת", "מצב המערכת", scriptCard() + loadCard() + soundCard() + (canPhones() ? pfold("set.phones", `<b class="plabel">הטלפונים</b><span class="pgist small muted">מהירות ותקלות</span>`, phonesBox(), false) : "")
       + pfold("set.mail", `<b class="plabel">המייל של הערב</b><span class="pgist small muted">סמוך ל־<bdi dir="ltr">${+s.digestHour || 21}:00</bdi></span>`, `<p class="small muted">סיכום עם הטבלאות האלה מגיע כל ערב סמוך ל־${+s.digestHour || 21}:00, וב־1 לחודש מגיעה הטבלה הסופית.</p>`, false)),
     { html: LIVE ? `<button type="button" class="link" style="align-self:center" data-act="forget">זה לא הטלפון שלי</button>` : "" }];
 }
@@ -5661,7 +5940,7 @@ let Q = null;
  * Only the first answer is recorded and scored, with the seconds it took. */
 function newRound(kind, p, items) {
   return { kind, pid: p.id, items, queue: items.map((_, k) => k), i: 0, res: [], secs: [], fixed: [], combo: 0,
-           fifty: false, halfAt: -1, locked: false, t0: 0, form: "choice", ord: null, typed: "", m: null, flags: [] };
+           fifty: false, halfAt: -1, locked: false, t0: 0, form: "choice", ord: null, typed: "", m: null, flags: [], taps: [] };
 }
 const idsOf = items => items.map(it => it.q.id).join();
 const cur = () => Q.items[Q.queue[Q.i]];
@@ -5678,7 +5957,7 @@ function startQuest() {
   const sv = L.progress[p.id];
   if (sv && sv.date === TODAY && sv.ids === idsOf(items)) {
     Object.assign(Q, { i: sv.i, res: sv.res || [], secs: sv.secs || [], fixed: sv.fixed || [], fifty: !!sv.fifty, combo: sv.combo || 0,
-                       halfAt: sv.halfAt == null ? -1 : sv.halfAt, flags: sv.flags || [] });
+                       halfAt: sv.halfAt == null ? -1 : sv.halfAt, flags: sv.flags || [], taps: sv.taps || [] });
     // progress kept by the version before the redo round: what she had missed still comes back
     Q.queue = Array.isArray(sv.queue) ? sv.queue : Q.queue.concat(Q.queue.filter(k => k < sv.i && !Q.res[k]));
     // She answered and left before "next": she has seen the answer, so the round moves on. (It used to show the
@@ -5719,6 +5998,7 @@ function startFix() {
   layer.innerHTML = quizShell(`
     <div class="row"><span class="eyebrow">Focus · ${SUBJ[subjOf(fx.st.pool)]}</span><button type="button" class="round" data-act="closeQuiz" aria-label="סגירה">${ICON.close}</button></div>
     <h2 class="display fixhead">${esc(fx.st.topic)}</h2>
+    ${moveBox(fx.st.pool, fx.st.topic)}
     ${fx.idea ? `<section class="glass pad stack"><span class="eyebrow">The idea</span><ul class="idea">${fx.idea.map(t => `<li>${fmt(t)}</li>`).join("")}</ul></section>` : ""}
     ${ex ? `<section class="glass pad stack"><span class="eyebrow">Worked example</span>
       <p class="exq" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.q)}</p>${figOf(ex, "any")}
@@ -5726,12 +6006,12 @@ function startFix() {
       <p class="muted" ${ex.ltr ? 'dir="ltr"' : ""}>${fmt(ex.explain)}</p></section>` : ""}
     <button type="button" class="btn btn-primary wide" data-act="fixGo">הבנתי, לשאלות</button>
     <p class="small faint" style="text-align:center">${fx.set.length === 1 ? "שאלה אחת" : `${fx.set.length} שאלות`}, מהקלה לקשה.${POINTS.lesson ? ` חיזוק שהושלם שווה ${POINTS.lesson} נקודות.` : ""}</p>`);
-  $(".quiz-in", layer).classList.add("reveal");
+  $(".quiz-in", layer).classList.add("reveal"); movePlay(layer);
 }
 function keepProgress() {
   if (Q.kind !== "day") return;
   L.progress[Q.pid] = { date: TODAY, ids: idsOf(Q.items), queue: Q.queue, i: Q.i, res: Q.res, secs: Q.secs, fixed: Q.fixed,
-                        fifty: Q.fifty, halfAt: Q.halfAt, combo: Q.combo, locked: Q.locked, flags: Q.flags };
+                        fifty: Q.fifty, halfAt: Q.halfAt, combo: Q.combo, locked: Q.locked, flags: Q.flags, taps: Q.taps };
   save();
 }
 /* "We have not learned this yet" (Avsha, 2026-11-22: the twins' math is not yet limited to what their class has
@@ -5775,6 +6055,68 @@ function matchOf(prof, q) {
   }
   return pairs.length === 4 ? pairs : null;
 }
+/* ---------- English by ear (2026-12-17) ----------
+ * All their English was read: nothing was ever heard or spelled, and matching a word to its meaning was right nearly
+ * every time. With the phone's own English voice (no file, no cost) some of the same questions are asked by ear:
+ *  - a word she has answered before, she hears and spells, with its meaning before her, from its letters and two more
+ *    ("spell"; every second time it comes, so that matching stays too);
+ *  - one new word in three she hears and picks its meaning, the word itself shown only after ("hear");
+ *  - one short text in three is read to her and the question asked, the text a tap away ("listen").
+ * Which it is follows from the question, the girl and the day, so a round left and opened again asks it the same way.
+ * Never with the app's sounds off, on a phone with no English voice, in a rehearsal of an exam, or on a day she said she
+ * cannot listen now (the crossed speaker, L.earOff): the question is then asked as it always was. A voice that does not
+ * begin within EAR.wait is taken for none that day. What the phone did goes with its report (tele). */
+const EAR = { hear: 3, listen: 3, wait: 4000, min: 3, max: 10, extra: 2 };
+const READ_Q = /^Read: [“"]([^”"]+)[”"]\s+([^“”"]+)$/;
+const spellOf = q => { const m = VOCAB.exec(q.q), w = m && /^((?:to|an?) )?([a-z]+)$/.exec(m[1]); return w && w[2].length >= EAR.min && w[2].length <= EAR.max ? { pre: w[1] || "", w: w[2], all: m[1] } : null; };
+const canHear = () => L.sound && L.earOff !== TODAY && enVoices().length > 0;
+function earOf(prof, q) {
+  if (subjOf(q.pool) !== "eng" || !canHear()) return null;
+  const turn = hash(`ear|${q.id}|${prof.id}`);
+  if (VOCAB.test(q.q) && optDir(q.options[0]) === "rtl") {
+    const met = rows().filter(r => r.p === prof.id && r.q === q.id && r.d < TODAY).length;
+    if (met) return spellOf(q) && (turn + met) % 2 === 0 ? "spell" : null;
+    return turn % EAR.hear === 0 ? "hear" : null;
+  }
+  return READ_Q.test(q.q) && turn % EAR.listen === 0 ? "listen" : null;
+}
+const EAR_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+/* what is said aloud for a question asked by ear */
+const earText = q => Q.ear === "listen" ? READ_Q.exec(q.q)[1] : VOCAB.exec(q.q)[1];
+function earSay(slow) {
+  const q = cur().q, b = $(".earb", layer), X = Q, at = Q.i, my = earSay.n = (earSay.n | 0) + 1; let begun = false;   // a second tap cancels the first asking, whose wait must then say nothing
+  if (!b) return;
+  try {
+    const u = new SpeechSynthesisUtterance(plain(earText(q))); u.lang = "en-US"; u.rate = slow ? 0.6 : 0.88;
+    u.onstart = () => { begun = true; b.classList.add("on"); const t = tele(); if (t.ear !== "ok") { t.ear = "ok"; t.due = true; save(); setTimeout(teleSend, 3000); } };
+    u.onend = u.onerror = () => b.classList.remove("on");
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (err) { /* falls to the wait below */ }
+  setTimeout(() => { if (begun || my !== earSay.n || Q !== X || Q.i !== at || Q.locked || !b.isConnected || document.hidden) return; tele().ear = "silent"; tele().due = true; earStop(); teleSend(); }, EAR.wait);
+}
+/* she cannot listen now, or nothing is heard: the same question in writing, and so for the rest of the day */
+function earStop() { if (!Q || !Q.ear || Q.locked) return; L.earOff = TODAY; save(); try { speechSynthesis.cancel(); } catch (e) { /* none */ } renderQuestion(true); }
+/* spelling: the letters go into the word's places in the order she taps them; a tap on a letter in place takes it back */
+function spellTiles(q, n) {
+  const w = spellOf(q).w, r = rng(hash(`spell|${q.id}|${Q.pid}|${TODAY}|${n}`)), more = [..."aeioulnrstdcmphgb"].filter(c => !w.includes(c));
+  return shuffle([...w].concat(shuffle(more, r).slice(0, EAR.extra)), r);
+}
+function spellTap(b) {
+  if (Q.locked || Q.form !== "spell" || b.disabled) return;
+  const w = spellOf(cur().q).w, S = Q.sp; SFX.tap();
+  if (b.dataset.slot != null) { const i = +b.dataset.slot; if (i >= S.length) return; const k = S.splice(i, 1)[0]; $(`.sptile[data-k="${k}"]`, layer).disabled = false; }
+  else { if (S.length >= w.length) return; S.push(+b.dataset.k); b.disabled = true; }
+  $$(".spslot", layer).forEach((s, i) => { s.textContent = S[i] == null ? "" : Q.tiles[S[i]]; s.classList.toggle("full", S[i] != null); });
+  $("#spGo", layer).disabled = S.length < w.length;
+}
+function spellGo() {
+  if (Q.locked || Q.form !== "spell") return;
+  const s = spellOf(cur().q), said = Q.sp.map(k => Q.tiles[k]).join(""), ok = said === s.w, box = $(".spword", layer);
+  if (said.length < s.w.length) return;
+  keepTap(said); box.classList.add(ok ? "right" : "wrong");
+  $$(".sptiles, .numrow", layer).forEach(x => x.remove()); $$(".spslot", layer).forEach(x => { x.disabled = true; });
+  settle(ok, box, ok ? "" : s.all);
+}
 const orderOf = (q, n) => shuffle([0, 1, 2, 3], rng(hash(TODAY + "|" + Q.pid + "|" + q.id + (n > 1 ? "|" + n : ""))));
 function quizShell(inner) { return `<div class="quiz" role="dialog" aria-modal="true" aria-label="המשימה של היום"><div class="aura calm" aria-hidden="true"><i></i><i></i><i></i></div><div class="quiz-in">${inner}</div></div>`; }
 function segs() {
@@ -5796,6 +6138,7 @@ function segs() {
  * A sketch with `grid` is the other kind (the twins, 2026-12-17: their class's coordinate system, where reading a
  * point's place off the grid is the skill asked for): a line and a number at every unit, and points named by a letter. */
 function figSVG(f) {
+  if (f.geo) return geoSVG(f.geo);
   const W = 320, H = 204, PAD = 27, E = 7, FS = 12.5;   // low, so that the answers stay on a phone's first screen
   const r1 = v => Math.round(v * 10) / 10;
   const L = (f.lines || []).map(l => l.p ? l.p : l.x != null ? [l.x, 0, l.x, 1] : [0, l.b, 1, l.m + l.b]);
@@ -5902,27 +6245,94 @@ function figSVG(f) {
       [W - 10 - w, dn > 0 ? H - 10 - h : 10], [10, dn > 0 ? H - 10 - h : 10], [W - 10 - w, dn > 0 ? 10 : H - 10 - h], [10, dn > 0 ? 10 : H - 10 - h]]); });   // by an arm, by its vertex, then a corner
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סקיצה של מערכת הצירים">${out.join("")}${words.join("")}</svg>`;
 }
+/* ---------- a drawing of shapes and angles (the twins, 2026-12-17) ----------
+ * Perimeter and area is one of their stuck topics and angles are half of their exam of 22.12, and every question of both
+ * was words alone. A fig with `geo` is drawn with no axes: a shape, segments (the last item makes one dashed: a height),
+ * a length beside a side, the arc of an angle (a square when it is right) with its size or its name, the marks of equal
+ * sides, points named by a letter, a protractor. It is true in its shape, as the axes' sketches are, and carries no
+ * number the question does not give; what is asked for is marked "?". The picture is only as high as it needs. */
+function geoSVG(g) {
+  const W = 320, r1 = v => Math.round(v * 10) / 10, FS = 13, rad = d => d * Math.PI / 180;
+  const poly = g.poly || [], segs = g.segs || [], angs = g.angs || [], lens = g.lens || [], pts = g.pts || [], prot = g.prot;
+  const P = [...poly, ...segs.flatMap(s => [[s[0], s[1]], [s[2], s[3]]]), ...pts.map(p => [p[0], p[1]]), ...(g.text || []).map(t => [t[0], t[1]])];
+  if (prot) { for (const t of [0, 45, 90, 135, 180]) P.push([prot[0] + prot[2] * Math.cos(rad(t)), prot[1] + prot[2] * Math.sin(rad(t))]); P.push([prot[0], prot[1] - prot[2] * 0.08]); }
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const PX = prot ? 16 : 34, PY = prot ? 14 : 27, top = prot ? 190 : 178, s = Math.min((W - 2 * PX) / Math.max(x1 - x0, 1e-6), (top - 2 * PY) / Math.max(y1 - y0, 1e-6));
+  const H = Math.round(Math.max(84, (y1 - y0) * s + 2 * PY)), ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  const X = x => ox + (x - x0) * s, Y = y => H - oy - (y - y0) * s, out = [], words = [], boxes = [], lines = [];
+  const edge = (a, b, c, d) => lines.push([X(a), Y(b), X(c), Y(d)]);
+  poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; edge(p[0], p[1], q[0], q[1]); });
+  segs.forEach(q => edge(q[0], q[1], q[2], q[3]));
+  const hits = (b, l) => { for (let k = 0; k <= 24; k++) { const x = l[0] + (l[2] - l[0]) * k / 24, y = l[1] + (l[3] - l[1]) * k / 24; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return true; } return false; };
+  /* a word goes to the first of the places offered that is inside, on no other word and across no line */
+  const put = (t, at, cls) => {
+    const w = String(t).length * FS * 0.56 + 4, h = FS + 3; let best = null;
+    at.forEach((c, i) => { const b = { x: Math.max(3, Math.min(W - 3 - w, c[0] - w / 2)), y: Math.max(3, Math.min(H - 3 - h, c[1] - h / 2)), w, h };
+      const k = i + (Math.abs(b.x + w / 2 - c[0]) + Math.abs(b.y + h / 2 - c[1])) * 1.5
+        + boxes.reduce((n, o) => n + (b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h ? 90 : 0), 0) + lines.reduce((n, l) => n + (hits(b, l) ? 22 : 0), 0);
+      if (!best || k < best.k) best = { b, k }; });
+    boxes.push(best.b);
+    words.push(`<text class="${cls || ""}" x="${r1(best.b.x + w / 2)}" y="${r1(best.b.y + h - 3.6)}" text-anchor="middle">${esc(t)}</text>`);
+  };
+  if (prot) {   // two scales, as on the one in her pencil case: the outer from the left, the inner from the right
+    const cx = X(prot[0]), cy = Y(prot[1]), R = prot[2] * s, at = (t, r) => [cx + r * Math.cos(rad(t)), cy - r * Math.sin(rad(t))], d = [];
+    out.push(`<path class="prot" d="M${r1(cx - R)} ${r1(cy)}A${r1(R)} ${r1(R)} 0 0 1 ${r1(cx + R)} ${r1(cy)}L${r1(cx + R)} ${r1(cy + R * 0.08)}H${r1(cx - R)}Z"/>`);
+    for (let t = 0; t <= 180; t += 5) { const a = at(t, R), b = at(t, R - (t % 10 ? 5 : 9)); d.push(`M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}`); }
+    out.push(`<path class="protk" d="${d.join("")}"/>`);
+    for (let t = 0; t <= 180; t += 10) { const a = at(t, R - 17), b = at(t, R - 32), up = t % 180 ? 3 : -2;
+      words.push(`<text class="tk" x="${r1(a[0] + (t === 0 ? -3 : t === 180 ? 3 : 0))}" y="${r1(a[1] + up)}" text-anchor="middle">${180 - t}</text><text class="tk in" x="${r1(b[0] + (t === 0 ? -5 : t === 180 ? 5 : 0))}" y="${r1(b[1] + up)}" text-anchor="middle">${t}</text>`); }
+  }
+  if (poly.length) out.push(`<polygon class="pl" points="${poly.map(p => r1(X(p[0])) + "," + r1(Y(p[1]))).join(" ")}"/>`);
+  segs.forEach(q => out.push(`<path class="sg${q[4] ? " dash" : ""}" d="M${r1(X(q[0]))} ${r1(Y(q[1]))}L${r1(X(q[2]))} ${r1(Y(q[3]))}"/>`));
+  (g.ticks || []).forEach(q => { const ax = X(q[0]), ay = Y(q[1]), bx = X(q[2]), by = Y(q[3]), l = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / l, uy = (by - ay) / l, n = q[4] || 1;
+    for (let i = 0; i < n; i++) { const c = l / 2 + (i - (n - 1) / 2) * 5, x = ax + ux * c, y = ay + uy * c; out.push(`<path class="tick" d="M${r1(x - uy * 5)} ${r1(y + ux * 5)}L${r1(x + uy * 5)} ${r1(y - ux * 5)}"/>`); } });
+  angs.forEach((a, i) => {
+    const cx = X(a[0]), cy = Y(a[1]), from = a[2], d = a[3] - a[2], col = "l" + ((a[5] || 0) % 4), at = (t, r) => [cx + r * Math.cos(rad(t)), cy - r * Math.sin(rad(t))];
+    if (Math.abs(d - 90) < 0.01) { const p = at(from, 13), q = at(from + 45, 13 * Math.SQRT2), t = at(from + 90, 13); out.push(`<path class="ar ${col}" d="M${r1(p[0])} ${r1(p[1])}L${r1(q[0])} ${r1(q[1])}L${r1(t[0])} ${r1(t[1])}"/>`); }
+    else { const R = prot ? 30 : d < 40 ? 34 : d < 100 ? 24 : 18, p = at(from, R), q = at(from + d, R);
+      out.push(`<path class="arf ${col}" d="M${r1(cx)} ${r1(cy)}L${r1(p[0])} ${r1(p[1])}A${R} ${R} 0 ${d > 180 ? 1 : 0} 0 ${r1(q[0])} ${r1(q[1])}Z"/><path class="ar ${col}" d="M${r1(p[0])} ${r1(p[1])}A${R} ${R} 0 ${d > 180 ? 1 : 0} 0 ${r1(q[0])} ${r1(q[1])}"/>`);
+      if (a[4] != null && a[4] !== "") { const far = R + 13 + (d < 40 ? (40 - d) * 0.9 : 0); put(a[4], [far, far + 9, far + 18, far + 27].map(r => at(from + d / 2, r))); return; } }
+    if (a[4] != null && a[4] !== "") put(a[4], [30, 38, 46].map(r => at(from + d / 2, r)));
+  });
+  const cen = poly.length ? [poly.reduce((n, p) => n + X(p[0]), 0) / poly.length, poly.reduce((n, p) => n + Y(p[1]), 0) / poly.length] : null;
+  lens.forEach(q => { const ax = X(q[0]), ay = Y(q[1]), bx = X(q[2]), by = Y(q[3]), l = Math.hypot(bx - ax, by - ay) || 1; let nx = -(by - ay) / l, ny = (bx - ax) / l;
+    const mx = (ax + bx) / 2, my = (ay + by) / 2; if (cen ? (mx - cen[0]) * nx + (my - cen[1]) * ny < -1e-6 : ny > 0) { nx = -nx; ny = -ny; }
+    if (q[5]) { nx *= q[5]; ny *= q[5]; }   // 1 the side away from the shape (the usual), -1 the other: a height's length, inside
+    const wd = String(q[4]).length * FS * 0.28 + 3, off = 5 + Math.abs(nx) * wd + Math.abs(ny) * 8;
+    put(q[4], [0.5, 0.42, 0.58, 0.32, 0.68].map(k => [ax + (bx - ax) * k + nx * off, ay + (by - ay) * k + ny * off]), "len"); });
+  (g.text || []).forEach(t => put(t[2], [[X(t[0]), Y(t[1])]]));
+  const D = { ne: [1, -1], nw: [-1, -1], se: [1, 1], sw: [-1, 1], n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+  pts.forEach(p => { const x = X(p[0]), y = Y(p[1]); if (!p[4]) out.push(`<circle class="pt" cx="${r1(x)}" cy="${r1(y)}" r="3.4"/>`);
+    if (p[2]) { const dirs = p[3] ? [D[p[3]]] : Object.values(D); put(p[2], [].concat(...[12, 17].map(r => dirs.map(d => [x + d[0] * r / Math.hypot(d[0], d[1]), y + d[1] * r / Math.hypot(d[0], d[1])])))); } });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סרטוט">${out.join("")}${words.join("")}</svg>`;
+}
 /* when: nothing, under the question (not a sketch marked `after`: its picture shows the answer itself among the four,
  * the side of the axes a point is on, the way a line leans); "after", under the explanation, for those; "any", a
  * worked example, which gives its answer anyway */
 const figOf = (q, when) => q && q.fig && (when === "any" || !q.fig.after === (when !== "after")) ? `<figure class="qfig">${figSVG(q.fig)}</figure>` : "";
 function renderQuestion(keepClock) {
   const k = Q.queue[Q.i], it = Q.items[k], q = it.q, ltr = !!q.ltr, redo = again(), n = tryNo(), half = Q.halfAt === Q.i;
-  const T = half ? null : typedOf(q), pairs = half || T ? null : matchOf(profile(Q.pid), q);
-  Q.form = T ? "typed" : pairs ? "match" : "choice"; Q.locked = false; Q.typed = ""; Q.m = null;
+  const T = half ? null : typedOf(q), ear = T ? null : earOf(profile(Q.pid), q), pairs = half || T || ear ? null : matchOf(profile(Q.pid), q);
+  if (Q.ear) { try { speechSynthesis.cancel(); } catch (e) { /* none */ } }
+  Q.ear = ear; Q.form = T ? "typed" : ear === "spell" ? "spell" : pairs ? "match" : "choice"; Q.locked = false; Q.typed = ""; Q.m = null;
   if (!keepClock) Q.t0 = performance.now();
   auraMood({ calm: 1, energy: Math.min(1, Q.combo / 5) });
   const lv = [1, 2, 3].map(x => `<i class="${x <= q.level ? "on" : ""}"></i>`).join("");
-  const canSpeak = ltr && !pairs && "speechSynthesis" in window;
+  const canSpeak = ltr && !pairs && !ear && "speechSynthesis" in window;
   let body;
   if (T) {
     const he = optDir(T.suf) === "rtl";
     body = `<div class="typed" id="typed"><span class="tv" dir="ltr">${T.pre ? `<span>${esc(T.pre)}</span>` : ""}<b id="tval"></b><i class="caret"></i>${T.suf && !he ? `<span>${esc(T.suf)}</span>` : ""}</span>${he ? `<span class="unit">${esc(T.suf)}</span>` : ""}</div>
     <div class="numpad" dir="ltr">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "−", "0", "."].map(c => `<button type="button" data-act="num" data-k="${c}"${c === "−" ? ' aria-label="מינוס"' : ""}>${c}</button>`).join("")}</div>
     <div class="numrow"><button type="button" class="btn btn-ghost" data-act="num" data-k="del" aria-label="מחיקה">⌫</button><button type="button" class="btn btn-primary" data-act="numGo" id="numGo" disabled>בדיקה</button></div>`;
+  } else if (ear === "spell") {
+    const s = spellOf(q); Q.tiles = spellTiles(q, n); Q.sp = [];
+    body = `<div class="spword" dir="ltr">${s.pre ? `<span class="sppre">${esc(s.pre)}</span>` : ""}${[...s.w].map((_, i) => `<button type="button" class="spslot" data-act="spell" data-slot="${i}" aria-label="אות ${i + 1}"></button>`).join("")}</div>
+    <div class="sptiles" dir="ltr">${Q.tiles.map((c, i) => `<button type="button" class="sptile" data-act="spell" data-k="${i}">${c}</button>`).join("")}</div>
+    <div class="numrow one"><button type="button" class="btn btn-primary" data-act="spellGo" id="spGo" disabled>בדיקה</button></div>`;
   } else if (pairs) {
     const r = rng(hash("sides|" + q.id + "|" + Q.pid + "|" + TODAY + "|" + n));
-    Q.m = { sel: null, done: 0, miss: 0 };
+    Q.m = { sel: null, done: 0, miss: 0, said: [] };
     const col = (side, ord) => `<div class="mcol">${ord.map(i => `<button type="button" class="mbtn" data-act="pair" data-side="${side}" data-k="${i}" aria-pressed="false" dir="${side === "a" ? "ltr" : "rtl"}">${esc(i === "x" ? pairs.decoy : pairs[i][side])}</button>`).join("")}</div>`;
     body = `<div class="match" dir="ltr">${col("a", shuffle([0, 1, 2, 3], r))}${col("b", shuffle(pairs.decoy ? [0, 1, 2, 3, "x"] : [0, 1, 2, 3], r))}</div>`;
   } else {
@@ -5938,38 +6348,80 @@ function renderQuestion(keepClock) {
     <div class="qhead"><button type="button" class="round" data-act="quit" aria-label="${Q.kind === "day" ? "יציאה, ההתקדמות נשמרת" : Q.kind === "fix" ? "סיום החיזוק" : "סיום התרגול"}">${ICON.close}</button>
       <span class="combo" id="combo" ${Q.combo >= 2 ? "" : "hidden"}>${ICON.flame.replace("<svg", '<svg width="20" height="20"')}<span dir="ltr">×${Q.combo}</span></span></div>
     <div class="qsubj"><span class="chip emchip">${emb(subjOf(q.pool))}${SUBJ[subjOf(q.pool)]} · ${esc(q.topic)}</span><span class="lvl-dots" aria-label="רמה ${q.level} מתוך 3">${lv}</span>${tag}</div>
-    ${pairs ? `<h2 class="q">חברי כל מילה לפירוש שלה</h2>${pairs.decoy ? `<p class="small muted" style="margin-top:-10px">יש פירוש אחד מיותר.</p>` : ""}` : `<h2 class="q" ${ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</h2>`}
+    ${pairs ? `<h2 class="q">חברי כל מילה לפירוש שלה</h2>${pairs.decoy ? `<p class="small muted" style="margin-top:-10px">יש פירוש אחד מיותר.</p>` : ""}`
+      : ear ? `<div class="earbox"><button type="button" class="earb" data-act="ear" aria-label="להשמיע שוב, לאט יותר">${ICON.listen}</button>${ear === "spell" ? `<h2 class="q">${fmt(q.options[0])}</h2>` : ear === "listen" ? `<button type="button" class="tool eartext" data-act="earText" aria-label="להראות את הטקסט">Aa</button>` : `<span class="earword" id="earword" dir="ltr" hidden>${esc(VOCAB.exec(q.q)[1])}</span>`}</div>${ear === "listen" ? `<p class="exq earread" id="earread" dir="ltr" hidden>${esc(READ_Q.exec(q.q)[1])}</p><h2 class="q" dir="ltr">${fmt(READ_Q.exec(q.q)[2])}</h2>` : ""}`
+      : `<h2 class="q" ${ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</h2>`}
     ${pairs ? "" : figOf(q)}
     ${SANDBOX && !pairs ? `<p class="small faint sandhint">ניסיון · התשובה הנכונה: <b dir="${optDir(q.options[0])}">${fmt(q.options[0])}</b></p>` : ""}
     ${body}
-    <div class="qtools">${pairs ? "<span></span>" : `<button type="button" class="tool" data-act="fifty" ${Q.fifty ? "disabled" : ""}>${ICON.half} 50:50${Q.fifty ? " · נוצל" : ""}</button>`}
+    <div class="qtools">${pairs || ear === "spell" ? "<span></span>" : `<button type="button" class="tool" data-act="fifty" ${Q.fifty ? "disabled" : ""}>${ICON.half} 50:50${Q.fifty ? " · נוצל" : ""}</button>`}
       ${FORMULAS[q.pool] ? `<button type="button" class="tool" data-act="formulas" data-pool="${q.pool}"><b class="fsign" dir="ltr">ƒ</b> נוסחאות</button>` : ""}
-      ${canSpeak ? `<button type="button" class="tool" data-act="listen">${ICON.listen} Listen</button>` : ""}
+      ${canSpeak ? `<button type="button" class="tool" data-act="listen">${ICON.listen} Listen</button>` : ""}${ear ? `<button type="button" class="tool" data-act="earStop" aria-label="אי אפשר לשמוע עכשיו: לשאול בכתב" title="אי אפשר לשמוע עכשיו">${EAR_OFF}</button>` : ""}
       <span class="small faint num">${redo ? `תיקון · נשארו ${Q.queue.length - Q.i}` : `<bdi dir="ltr">${k + 1} / ${Q.items.length}</bdi>`}</span></div>
     ${canFlag() ? `<button type="button" class="flag" data-act="flag" aria-pressed="${!!Q.flags[k]}">${ICON.flag}<span>${flagText(Q.flags[k])}</span></button>` : ""}
     <div id="explain"></div>`);
+  if (ear) earSay(false);   // within the tap that brought the question: an iPhone speaks only from inside one
 }
+/* her first answer to a question, as it was given: an option's number, what she typed, the wrong pairs of a matching */
+function keepTap(v) { if (!again()) Q.taps[Q.queue[Q.i]] = v; }
 function answer(j, btn) {
   if (Q.locked || Q.form !== "choice" || btn.disabled) return;
   const right = Q.ord.indexOf(0);
+  keepTap(Q.ord[j]);
   $$(".opt", layer).forEach((b, x) => { b.disabled = true; b.classList.add(x === right ? "right" : x === j ? "wrong" : "dim"); });
   settle(j === right, btn);
 }
+function typeNum(t, c) {
+  if (c === "del") return t.slice(0, -1);
+  if (c === "−") return t.startsWith("−") ? t.slice(1) : "−" + t;
+  if (c === ".") return t.includes(".") ? t : t + (/\d$/.test(t) ? "." : "0.");
+  return t.replace(/\D/g, "").length < 8 ? t + c : t;
+}
+/* What she answered, as text, kept with a row she got wrong (the column "answer", api 16): the option as the bank writes
+ * it, or what she typed. A right answer is the bank's own and is not kept. */
+const tapText = (q, a, ok) => ok ? "" : typeof a === "number" ? String(q.options[a] || "") : String(a == null ? "" : a);
+const HELPED = "50:50";   // a right answer she had two of the four options taken away for
+/* What a wrong answer of hers in math looks like beside the right one, where the two numbers say it: the sign turned, the
+ * other measure (perimeter for area), the angle that completes it, twice or half of it, off by one. That tells a slip
+ * from a gap, which right and wrong alone never did. "" when they say nothing. */
+const numOf = t => { const m = /^\{?\s*(?:[a-zA-Z]\s*=\s*)?([-−]?\d+(?:\.\d+)?)\s*[^\d{}/:]*\}?$/.exec(String(t || "").trim()); return m ? parseFloat(m[1].replace("−", "-")) : NaN; };
+function slipOf(q, a) {
+  if (!q || !a || subjOf(q.pool) !== "math") return "";
+  const right = numOf(q.options[0]), hers = numOf(a), deg = /°/.test(q.options[0]), other = /המספר (\d+(?:\.\d+)?) הוא ה(היקף|שטח)/.exec(q.explain || "");
+  if (isNaN(right) || isNaN(hers) || right === hers) return "";
+  if (other && +other[1] === hers) return other[2] === "שטח" ? "שטח במקום היקף" : "היקף במקום שטח";
+  if (right && hers === -right) return "סימן הפוך";
+  if (deg && hers + right === 180) return "המשלימה ל־180°";
+  if (deg && hers + right === 90) return "המשלימה ל־90°";
+  if (right && hers === 2 * right) return "פי 2";
+  if (hers && right === 2 * hers) return "חצי";
+  if (Math.abs(hers - right) === 1) return "הפרש של 1";
+  return "";
+}
+/* under a question she got wrong, on Dad's screen: what she answered, and what kind of mistake it looks like */
+function herAns(r) {
+  if (!r.a || r.a === NO_ANS) return "";
+  if (r.ok) return r.a === HELPED ? ` <span class="chip">50:50</span>` : "";
+  const slip = slipOf(QIDX[r.q], r.a);
+  return `<br><span class="bad-t">✗ <span dir="${optDir(r.a)}">${fmt(r.a)}</span></span>${slip ? ` <span class="chip">${slip}</span>` : ""}`;
+}
+/* the mistake that repeats in her misses of a topic, when one does: [what, how many, of how many whose answer is kept] */
+function slipsIn(pid, pool, topic) {
+  const n = {}, miss = rows().filter(r => r.p === pid && !r.ok && r.a && r.a !== NO_ANS && r.pool === pool && QIDX[r.q] && QIDX[r.q].topic === topic && daysBetween(r.d, TODAY) <= FIX.days);
+  miss.forEach(r => { const s = slipOf(QIDX[r.q], r.a); if (s) n[s] = (n[s] || 0) + 1; });
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= 2 ? [top[0], top[1], miss.length] : null;
+}
 function numKey(c) {
   if (Q.locked || Q.form !== "typed") return;
-  let t = Q.typed;
-  if (c === "del") t = t.slice(0, -1);
-  else if (c === "−") t = t.startsWith("−") ? t.slice(1) : "−" + t;
-  else if (c === ".") { if (!t.includes(".")) t += /\d$/.test(t) ? "." : "0."; }
-  else if (t.replace(/\D/g, "").length < 8) t += c;
-  Q.typed = t; SFX.tap();
+  const t = Q.typed = typeNum(Q.typed, c); SFX.tap();
   $("#tval", layer).textContent = t;
   $("#numGo", layer).disabled = !/\d/.test(t);
 }
 function numGo() {
   if (Q.locked || Q.form !== "typed" || !/\d/.test(Q.typed)) return;
   const q = cur().q, ok = Math.abs(parseFloat(Q.typed.replace("−", "-")) - typedOf(q).val) < 1e-9, box = $("#typed", layer);
-  box.classList.add(ok ? "right" : "wrong");
+  box.classList.add(ok ? "right" : "wrong"); keepTap(Q.typed);
   $$(".numpad, .numrow", layer).forEach(x => x.remove());
   settle(ok, box, ok ? "" : q.options[0]);
 }
@@ -5986,9 +6438,9 @@ function pairTap(b) {
   if (sel.dataset.k === b.dataset.k) {
     [sel, b].forEach(x => { x.disabled = true; x.classList.add("right"); });
     m.done++; buzz(10);
-    if (m.done === 4) { $$(".mbtn:not(.right)", layer).forEach(x => { x.disabled = true; x.classList.add("dim"); }); settle(m.miss === 0, b); } else SFX.tap();
+    if (m.done === 4) { $$(".mbtn:not(.right)", layer).forEach(x => { x.disabled = true; x.classList.add("dim"); }); keepTap(m.said.join("; ")); settle(m.miss === 0, b); } else SFX.tap();
   } else {
-    m.miss++; SFX.bad(); buzz([30, 40, 30]);
+    m.miss++; if (m.said.length < 4) m.said.push([sel, b].sort((x, y) => x.dataset.side < y.dataset.side ? -1 : 1).map(x => x.textContent.trim()).join(" = ")); SFX.bad(); buzz([30, 40, 30]);
     [sel, b].forEach(x => { x.classList.remove("wrong"); void x.offsetWidth; x.classList.add("wrong"); setTimeout(() => x.classList.remove("wrong"), 450); });
   }
 }
@@ -5996,6 +6448,7 @@ function pairTap(b) {
 function settle(ok, el, shown) {
   Q.locked = true;
   const k = Q.queue[Q.i], it = Q.items[k], q = it.q, redo = again(), day = Q.kind === "day";
+  if (Q.ear) { ["earword", "earread"].forEach(id => { const x = document.getElementById(id); if (x) x.hidden = false; }); $$("[data-act=earStop], [data-act=earText]", layer).forEach(x => x.remove()); }   // now it may be read
   if (!redo) { Q.res[k] = ok; Q.secs[k] = Math.max(0.1, Math.min(999, Math.round((performance.now() - Q.t0) / 100) / 10)); }
   else if (ok) Q.fixed[k] = true;
   if (!ok) Q.queue.push(k);
@@ -6024,22 +6477,24 @@ function settle(ok, el, shown) {
     : redo ? "עוד לא. היא תחזור שוב." : "כמעט. היא תחזור בסוף.";
   $("#explain", layer).innerHTML = `<section class="glass explain ${ok ? "ok" : "no"}"><h3>${head}</h3>
     ${shown ? `<p>התשובה: <b dir="${optDir(shown)}">${fmt(shown)}</b></p>` : ""}<p ${q.ltr ? 'dir="ltr"' : ""}>${fmt(q.explain)}</p>${figOf(q, "after")}
+    ${!ok && moveOf(q.pool, q.topic) ? `<button type="button" class="tool ideab" data-act="idea" data-pool="${esc(q.pool)}" data-t="${esc(q.topic)}">${PLAY_ICON} לראות את הרעיון</button>` : ""}
     <button type="button" class="btn btn-primary wide" data-act="next">${last ? (day ? "לתוצאה" : "לסיכום") : toRedo ? "לתיקונים" : "הבאה"}</button></section>`;
   const nb = $("[data-act=next]", layer);
   nb.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" });
   nb.focus({ preventScroll: true });
 }
 function useFifty() {
-  if (Q.fifty || Q.locked || Q.form === "match") return;
+  if (Q.fifty || Q.locked || Q.form === "match" || Q.form === "spell") return;
   Q.fifty = true; Q.halfAt = Q.i; SFX.tap(); keepProgress();
   renderQuestion(true);
 }
 async function finishQuest() {
+  if (Q.ear) { try { speechSynthesis.cancel(); } catch (e) { /* none */ } }
   const p = me(), day = Q.kind === "day", before = stats(p.id, Y, M), kb = knowOf(p), wb = weeksOf(p.id), add = [];
   const fadedOf = () => knowMap(p).flatMap(x => x.topics.filter(t => t.fade).map(t => t.t)), fb = fadedOf(), sb = SANDBOX ? null : sisOf();
   Q.items.forEach((it, k) => {
     if (Q.res[k] != null) add.push({ d: TODAY, p: p.id, q: it.q.id, pool: it.q.pool, t: it.q.topic, l: it.q.level, ok: Q.res[k] ? 1 : 0,
-                                    r: day ? (it.rev ? 1 : 0) : Q.kind === "fix" ? 3 : 2, s: Q.secs[k] || 0, f: Q.flags[k] ? it.q.q.slice(0, 300) : "" });
+                                    r: day ? (it.rev ? 1 : 0) : Q.kind === "fix" ? 3 : 2, s: Q.secs[k] || 0, f: Q.flags[k] ? it.q.q.slice(0, 300) : "", a: Q.res[k] ? (Q.halfAt === k ? HELPED : "") : tapText(it.q, Q.taps[k]).slice(0, 120) });
   });
   if (!add.length) { Q = null; layer.innerHTML = ""; show("home"); return; }
   if (SANDBOX) L.sand.rows.push(...add); else if (LIVE) L.outbox.push({ p: p.id, d: TODAY, rows: add }); else L.rows.push(...add);
@@ -6082,7 +6537,8 @@ function flavorBlock(p, items, res, st) {
   return `<figure class="glass piece" style="margin:0"><canvas width="640" height="800" data-art="${p.id}|${TODAY}~${aura}~${regOk}"></canvas>
     <figcaption><b dir="ltr">${names[mod(dayIndex(TODAY), 5)]} in ${AURAS[aura].name}</b><span class="small muted" dir="ltr">Nº ${st.played} · ${regOk}/${reg}</span></figcaption></figure>`;
 }
-const ktRow = (t, n, fade) => `<div class="kt ${fade ? "fade" : n >= KNOW ? "known" : n ? "" : "new"}"><bdi>${esc(t)}</bdi><span class="ktend">${fade ? `<span class="small faint">דוהה</span>` : ""}<span class="pips" role="img" aria-label="${fade ? "דוהה" : `${n} מתוך ${KNOW}`}">${[1, 2, 3].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span></span></div>`;
+/* pool: on her map, where a topic with an idea to show has a small play button */
+const ktRow = (t, n, fade, pool) => `<div class="kt ${fade ? "fade" : n >= KNOW ? "known" : n ? "" : "new"}"><bdi>${esc(t)}</bdi><span class="ktend">${pool && hasIdea(pool, t) ? `<button type="button" class="ktplay" data-act="idea" data-pool="${esc(pool)}" data-t="${esc(t)}" aria-label="הרעיון של ${esc(t)}">${moveOf(pool, t) ? PLAY_ICON : BULB_ICON}</button>` : ""}${fade ? `<span class="small faint">דוהה</span>` : ""}<span class="pips" role="img" aria-label="${fade ? "דוהה" : `${n} מתוך ${KNOW}`}">${[1, 2, 3].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span></span></div>`;
 const reviewList = () => Q.items.map((it, k) => Q.res[k] == null ? "" : `<div class="rv"><span class="mk ${Q.res[k] ? "ok" : "no"}">${Q.res[k] ? "✓" : "✗"}</span>
     <span class="t"><b>${SUBJ[subjOf(it.q.pool)]} · ${esc(it.q.topic)}${it.rev ? " · נקמה" : ""}</b>${!Q.res[k] && Q.fixed[k] ? ` <span class="small faint">תיקנת</span>` : ""}<br><span class="muted" ${it.q.ltr ? 'dir="ltr"' : ""}>${fmt(it.q.q)}</span></span></div>`).join("");
 /* The screen after the five follows the score (Avsha, 2026-11-14: one right of six got the same big gradient number
@@ -6151,6 +6607,204 @@ function renderPractice(p, grew) {
       <button type="button" class="btn btn-ghost wide" data-act="closeQuiz" data-to="know">למפה</button></div>
     ${left ? "" : `<p class="small faint" style="text-align:center">זה מספיק תרגול להיום. מחר יש עוד.</p>`}`);
   $(".quiz-in", layer).classList.add("reveal");
+}
+
+/* ---------- a rehearsal of an exam (2026-12-17) ----------
+ * One of the ideas Avsha took up: in the week of an exam, once a day for each exam, a whole test of its topics as the test
+ * itself is: sixteen questions, a clock, any order she likes, an answer can be changed, and nothing says right or
+ * wrong until she hands it in. Then a mark out of a hundred, what she has and has not got by topic, and every mistake
+ * with her answer, the right one and why. The questions are those of the exam's topics (examTopics; with one or two
+ * topics on the list, six of the sixteen are from the rest of what her class has reached), as many of each topic, hers
+ * of the pool she shares, the ones she has not met first, the day's own five left out.
+ * Its rows are kind 4 (api 16): no points on the board, as with practice; they count for the map and the family goal.
+ * One she left empty is a row with NO_ANS. "The rehearsal exam should reward growth points or accessories for the
+ * creatures. they need an incentive, otherwise they might dismiss it" (Avsha, the same day): handed in with ten answers
+ * or more it is growth for her creature, PET.mock and PET.mockOk for every two right (sixteen right is 21, more than any
+ * other thing of a day), and the first one, and the fourth, are milestones: a choice of something to wear.
+ * The clock stops when she leaves or the phone sleeps, and what she did is kept until midnight (L.mock). */
+const MOCK = { n: 16, min: 10, rest: 6, secs: { math: 90 }, each: 50 };
+const canMock = () => !LIVE || !!SANDBOX || (FAM.api | 0) >= 16;
+/* the rehearsals among some rows of one girl: by day and subject, the mark (an empty answer is a wrong one) */
+function mockDays(rs) {
+  const by = {};
+  rs.filter(r => r.r === 4).forEach(r => { const s = subjOf(r.pool), k = r.d + "|" + s, e = by[k] || (by[k] = { d: r.d, s, n: 0, ok: 0, done: 0, t: {} });
+    e.n++; if (r.ok) e.ok++; if (r.a !== NO_ANS) e.done++; const x = e.t[r.t] = e.t[r.t] || [0, 0]; x[1]++; if (r.ok) x[0]++; });
+  return Object.values(by).filter(e => e.done >= MOCK.min).map(e => { const low = Object.entries(e.t).filter(([, v]) => v[0] < v[1]).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1])[0];
+    return { d: e.d, s: e.s, n: e.n, ok: e.ok, pct: Math.round(e.ok / e.n * 100), weak: low ? low[0] : "" }; }).sort((a, b) => a.d < b.d ? -1 : 1);
+}
+const mockPast = t => mockDays(rows().filter(r => r.p === t.p && r.r === 4 && subjOf(r.pool) === t.subj && r.d <= t.date && daysBetween(r.d, t.date) <= TEST_LEAD));
+function mockSet(prof, t, pool) {
+  const today = new Set(dailySet(prof, TODAY).map(q => q.id)), last = {}, theirs = new Set(), mates = new Set(sharers(prof, pool).map(x => x.id).filter(id => id !== prof.id));
+  rows().forEach(r => { if (r.pool !== pool) return; if (r.p === prof.id) { if (r.d === TODAY) today.add(r.q); if (!(last[r.q] >= r.d)) last[r.q] = r.d; } else if (mates.has(r.p)) theirs.add(r.q); });
+  const rand = rng(hash(`mock|${prof.id}|${t.subj}|${TODAY}`)), focus = examTopics(prof, t), out = [], used = new Set();
+  const all = shuffle(shareOf(prof, pool).filter(q => studied(prof, q) && !today.has(q.id) && (last[q.id] || !theirs.has(q.id))), rand);
+  /* from each topic in turn, two of the middle level for one easy and one hard, what she has not met before what she has */
+  const deal = (topics, want) => {
+    const when = q => last[q.id] || "", by = topics.map(tp => ({ n: 0, qs: all.filter(q => q.topic === tp && !used.has(q.id)).sort((a, b) => when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0) })).filter(x => x.qs.length);
+    for (let got = 0, i = 0; got < want && by.some(x => x.qs.length); i++) {
+      const x = by[i % by.length]; if (!x.qs.length) continue;
+      const lv = [2, 1, 3, 2][x.n++ % 4], q = x.qs.find(y => !last[y.id] && y.level === lv) || x.qs.find(y => !last[y.id]) || x.qs.find(y => y.level === lv) || x.qs[0];
+      x.qs.splice(x.qs.indexOf(q), 1); used.add(q.id); out.push(q); got++;
+    }
+  };
+  const topics = topicsOf(prof, pool), first = focus ? topics.filter(x => focus.includes(x)) : topics, rest = topics.filter(x => !first.includes(x));
+  deal(shuffle(first, rand), first.length < 3 && rest.length ? MOCK.n - MOCK.rest : MOCK.n);
+  if (out.length < MOCK.n && rest.length && (first.length < 3 || out.length < MOCK.min)) deal(shuffle(rest, rand), MOCK.n - out.length);
+  return out.map((q, i) => [q, i]).sort((a, b) => a[0].level - b[0].level || a[1] - b[1]).map(x => x[0]);   // the easier first, as a test is
+}
+const mockKey = (pid, subj) => pid + "|" + subj;   // two exams of one week: each keeps its own unfinished rehearsal
+/* Her exams of the coming week that can be rehearsed today, the nearest first: what is under way, or the questions. */
+function mockOffers(prof) {
+  if (!canMock()) return [];
+  const held = new Set(mockDays(rows().filter(r => r.p === prof.id && r.d === TODAY)).map(x => x.s));
+  return tests().filter(t => t.p === prof.id && t.date >= TODAY && daysBetween(TODAY, t.date) <= TEST_LEAD && !held.has(t.subj)).sort((a, b) => a.date < b.date ? -1 : 1).map(t => {
+    const pool = poolFor(prof, t.subj);
+    if (!pool || !asks(prof, pool)) return null;
+    const on = (L.mock || {})[mockKey(prof.id, t.subj)], open = on && on.d === TODAY && on.ids.every(id => QIDX[id]) ? on : null, set = open ? open.ids.map(id => QIDX[id]) : mockSet(prof, t, pool);
+    return set.length >= MOCK.min ? { t, pool, set, open, secs: set.length * (MOCK.secs[t.subj] || MOCK.each) } : null;
+  }).filter(Boolean);
+}
+const clockSVG = k => `<svg class="mkring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="on" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${(100 - 100 * Math.max(0, Math.min(1, k))).toFixed(1)}" transform="rotate(-90 22 22)"/></svg>`;
+const clockText = s => s >= 60 ? `${Math.ceil(s / 60)}′` : `${Math.max(0, Math.ceil(s))}″`;
+const GIFT_ICON = I('<path d="M4 11h16v9H4z"/><path d="M3 7.5h18V11H3z"/><path d="M12 7.5V20"/><path d="M12 7.5c-1.5-3-5-3.5-5-1.2 0 1.4 2.5 1.2 5 1.2zM12 7.5c1.5-3 5-3.5 5-1.2 0 1.4-2.5 1.2-5 1.2z"/>');
+/* what a rehearsal of n questions can give: her creature with the growth beside it, and the gift its next milestone is,
+ * with a dot for each rehearsal that takes */
+const mockMost = n => PET.mock + PET.mockOk * Math.floor(n / PET.mockPer);
+function mockGain(p, n) {
+  const pet = petOn() ? petOf(p.id) : null;
+  if (!pet) return "";
+  const m = petMiles(pet).find(y => y.mock && !(pet.m || {})[y.k]), [have, need] = m ? m.of(petTally(pet)) : [0, 0];
+  return `<div class="mkgain"><span class="mkgrow" role="img" aria-label="עד ${mockMost(n)} נקודות גדילה ל${esc(pet.n)}">${petPic(pet.k, petWorn(pet))}<bdi class="num" dir="ltr">+${mockMost(n)}</bdi></span>
+    ${m ? `<span class="mkprize" role="img" aria-label="אביזר לבחירה: ${have} מתוך ${need} חזרות">${GIFT_ICON}<span class="path">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? "on" : ""}"></i>`).join("")}</span></span>` : ""}</div>`;
+}
+function mockCard(p) {
+  const x = mockOffers(p)[0];
+  if (!x) return "";
+  const left = x.open ? x.open.left : x.secs;
+  return `<section class="glass pad stack mockcard"><div class="row" style="flex-wrap:nowrap"><span class="mkname">${emb(x.t.subj)}<span class="stack"><b class="fixname">חזרה גנרלית ב${esc(SUBJ[x.t.subj] || x.t.subj)}</b><span class="small muted">המבחן ${inDays(daysBetween(TODAY, x.t.date))} · ${x.set.length} שאלות</span></span></span>
+      <span class="mkclock" role="img" aria-label="${Math.ceil(left / 60)} דקות">${clockSVG(left / x.secs)}<b class="num">${clockText(left)}</b></span></div>
+    ${mockGain(p, x.set.length)}
+    <button type="button" class="btn btn-aura wide" data-act="mock" data-subj="${esc(x.t.subj)}" data-date="${esc(x.t.date)}" ${waitAttr()}>${waiting() ? WAIT_TEXT : x.open ? "להמשיך" : "להתחיל"}</button></section>`;
+}
+/* beside an exam in her class tab: the marks of its rehearsals so far, and the way into today's */
+const mockPips = list => list.length ? `<span class="mkpast num" dir="ltr" role="img" aria-label="חזרות גנרליות: ${list.map(y => y.pct).join(", ")}">${list.map(y => `<i>${y.pct}</i>`).join("")}</span>` : "";
+function mockMarks(t) {
+  const x = daysBetween(TODAY, t.date) <= TEST_LEAD && mockOffers(me()).find(o => o.t.subj === t.subj && o.t.date === t.date);
+  return mockPips(mockPast(t).slice(-3)) + (x ? `<button type="button" class="btn btn-ghost btn-sm" data-act="mock" data-subj="${esc(t.subj)}" data-date="${esc(t.date)}" ${waitAttr()}>חזרה</button>` : "");
+}
+let MK = null;
+function startMock(subj, date) {
+  if (waiting()) { if (!waitCue()) toast("רגע, מתעדכן…"); return; }
+  const p = me(), x = mockOffers(p).find(o => o.t.subj === subj && o.t.date === date);
+  if (!x) { show(view); return; }
+  const o = x.open || { d: TODAY, subj, date, ids: x.set.map(q => q.id), ans: [], secs: [], i: 0, left: x.secs, all: x.secs };
+  L.mock = L.mock || {}; Object.keys(L.mock).forEach(k => { if (L.mock[k].d !== TODAY) delete L.mock[k]; }); L.mock[mockKey(p.id, subj)] = o; save();
+  MK = { pid: p.id, o, set: x.set, since: 0, sure: false };
+  renderMock(); mockRun();
+}
+const mockLeft = () => MK.since ? MK.o.left - (performance.now() - MK.since) / 1000 : MK.o.left;
+/* the seconds since the clock last started go off what is left and onto the question on screen */
+function mockTime() { const o = MK.o, now = performance.now(); if (MK.since) { const s = (now - MK.since) / 1000; o.left -= s; o.secs[o.i] = (o.secs[o.i] || 0) + s; } MK.since = now; save(); }
+function mockPause() { if (!MK || !MK.since) return; mockTime(); MK.since = 0; }
+function mockRun() {
+  MK.since = performance.now();
+  const X = MK, h = setInterval(() => {
+    if (MK !== X || !$(".mkscr", layer)) return clearInterval(h);
+    if (!MK.since) return;
+    const s = mockLeft(), c = $(".mkclock", layer);
+    if (s <= 0) { clearInterval(h); buzz([30, 60, 30]); finishMock(); return; }
+    if (c) { $(".on", c).setAttribute("stroke-dashoffset", (100 - 100 * s / X.o.all).toFixed(1)); $("b", c).textContent = clockText(s); c.classList.toggle("low", s < X.o.all * 0.15); }
+  }, 500);
+}
+document.addEventListener("visibilitychange", () => { if (!MK || !$(".mkscr", layer)) return; if (document.hidden) mockPause(); else if (!MK.since) MK.since = performance.now(); });
+const mockHas = i => { const a = MK.o.ans[i]; return typeof a === "number" || /\d/.test(a || ""); };
+const mockFull = () => MK.set.every((_, k) => mockHas(k));
+const mockOrd = q => shuffle([0, 1, 2, 3], rng(hash(`mock|${TODAY}|${MK.pid}|${q.id}`)));
+const mockDots = () => `<div class="mkdots" style="grid-template-columns:repeat(${MK.set.length},minmax(0,1fr))">${MK.set.map((_, i) => `<button type="button" class="${mockHas(i) ? "on" : ""} ${i === MK.o.i ? "cur" : ""}" data-act="mkGo" data-i="${i}" aria-label="שאלה ${i + 1}${mockHas(i) ? ", יש תשובה" : ""}"><i></i></button>`).join("")}</div>`;
+function renderMock() {
+  const o = MK.o, i = o.i, q = MK.set[i], ltr = !!q.ltr, T = typedOf(q), a = o.ans[i], n = MK.set.length, last = i === n - 1, full = mockFull();
+  let body;
+  if (T) { const he = optDir(T.suf) === "rtl";
+    body = `<div class="typed" id="typed"><span class="tv" dir="ltr">${T.pre ? `<span>${esc(T.pre)}</span>` : ""}<b id="tval">${esc(a || "")}</b><i class="caret"></i>${T.suf && !he ? `<span>${esc(T.suf)}</span>` : ""}</span>${he ? `<span class="unit">${esc(T.suf)}</span>` : ""}</div>
+      <div class="numpad" dir="ltr">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "−", "0", "."].map(c => `<button type="button" data-act="mkNum" data-k="${c}"${c === "−" ? ' aria-label="מינוס"' : ""}>${c}</button>`).join("")}</div>`; }
+  else { const keys = ltr ? ["A", "B", "C", "D"] : ["א", "ב", "ג", "ד"];
+    body = `<div class="opts" ${ltr ? 'dir="ltr"' : ""}>${mockOrd(q).map((oi, j) => `<button type="button" class="opt ${a === oi ? "sel" : ""}" data-act="mkPick" data-j="${oi}" aria-pressed="${a === oi}"><span class="k">${keys[j]}</span><span dir="${optDir(q.options[oi])}">${fmt(q.options[oi])}</span></button>`).join("")}</div>`; }
+  auraMood({ calm: 1, energy: 0.12 });
+  layer.innerHTML = quizShell(`${mockDots()}
+    <div class="qhead"><button type="button" class="round" data-act="mkQuit" aria-label="יציאה, ההתקדמות נשמרת והשעון נעצר">${ICON.close}</button>
+      <span class="mkn num" dir="ltr">${i + 1}<span class="faint"> / ${n}</span></span>
+      <span class="mkclock ${mockLeft() < o.all * 0.15 ? "low" : ""}" role="timer" aria-label="הזמן שנשאר">${clockSVG(mockLeft() / o.all)}<b class="num">${clockText(mockLeft())}</b></span></div>
+    <h2 class="q" ${ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</h2>${figOf(q)}
+    ${body}
+    ${FORMULAS[q.pool] ? `<div class="qtools"><button type="button" class="tool" data-act="formulas" data-pool="${q.pool}"><b class="fsign" dir="ltr">ƒ</b> נוסחאות</button></div>` : ""}
+    <div class="mknav"><button type="button" class="btn btn-ghost" data-act="mkGo" data-i="${i - 1}" aria-label="השאלה הקודמת" ${i ? "" : "disabled"}>${DICON.prev}</button>
+      ${T ? `<button type="button" class="btn btn-ghost" data-act="mkNum" data-k="del" aria-label="מחיקה">⌫</button>` : ""}
+      ${last || full ? `<button type="button" class="btn btn-primary" data-act="mkHand" id="mkHand">להגיש</button>` : ""}${last ? "" : `<button type="button" class="btn ${full ? "btn-ghost" : "btn-primary"}" data-act="mkGo" data-i="${i + 1}" aria-label="השאלה הבאה">${DICON.next}</button>`}</div>`);
+  const scr = $(".quiz", layer); scr.classList.add("mkscr"); scr.setAttribute("aria-label", "חזרה גנרלית"); scr.scrollTop = 0;
+}
+function mockGo(i) { if (!MK || !(i >= 0 && i < MK.set.length) || i === MK.o.i) return; mockTime(); MK.o.i = i; MK.sure = false; SFX.tap(); renderMock(); }
+/* an answer in or changed: the strip is drawn again, and when it filled the last empty one, the way to hand it in */
+function mockPut(v) {
+  const was = mockFull(); MK.o.ans[MK.o.i] = v; MK.sure = false; save();
+  if (!was && mockFull() && MK.o.i < MK.set.length - 1) { mockTime(); renderMock(); return; }
+  const d = $(".mkdots", layer), b = $("#mkHand", layer); if (d) d.outerHTML = mockDots(); if (b) b.textContent = "להגיש";
+}
+function mockPick(oi, b) {
+  if (!MK) return;
+  SFX.tap(); buzz(8);
+  $$(".opt", layer).forEach(x => { const on = x === b; x.classList.toggle("sel", on); x.setAttribute("aria-pressed", String(on)); });
+  mockPut(oi);
+}
+function mockNum(c) {
+  if (!MK) return;
+  const v = typeNum(String(MK.o.ans[MK.o.i] || ""), c); SFX.tap();
+  $("#tval", layer).textContent = v; mockPut(v);
+}
+/* the empty ones shake once and the button says how many; a second tap hands it in as it is */
+function mockHand() {
+  if (!MK) return;
+  const open = MK.set.map((_, k) => k).filter(k => !mockHas(k));
+  if (open.length && !MK.sure) { const d = $$(".mkdots button", layer), b = $("#mkHand", layer); open.forEach(k => nope(d[k])); MK.sure = true; if (b) b.textContent = open.length === 1 ? "להגיש עם אחת ריקה" : `להגיש עם ${open.length} ריקות`; return; }
+  finishMock();
+}
+const mockRight = (q, a) => { const T = typedOf(q); return T ? /\d/.test(a || "") && Math.abs(parseFloat(String(a).replace("−", "-")) - T.val) < 1e-9 : a === 0; };
+function finishMock() {
+  mockPause();
+  const X = MK, p = profile(X.pid), o = X.o, pet = petOn() ? petOf(p.id) : null, was = pet ? petLevel(petGrowth(pet)) : null;
+  const done = X.set.map((q, i) => ({ q, a: o.ans[i], has: mockHas(i), ok: mockRight(q, o.ans[i]) ? 1 : 0, s: Math.max(0, Math.min(999, Math.round((o.secs[i] || 0) * 10) / 10)) }));
+  const before = mockPast({ p: p.id, subj: o.subj, date: o.date }).slice(-1)[0];
+  MK = null; delete L.mock[mockKey(p.id, o.subj)]; save();
+  if (!done.some(x => x.has)) { layer.innerHTML = ""; show(view); return; }   // an empty paper is none
+  // fewer answers than MOCK.min is no rehearsal: what she did answer is practice, and today's can still be held
+  const held = done.filter(x => x.has).length >= MOCK.min;
+  const add = done.filter(x => held || x.has).map(x => ({ d: TODAY, p: p.id, q: x.q.id, pool: x.q.pool, t: x.q.topic, l: x.q.level, ok: x.ok, r: held ? 4 : 2, s: x.s, f: "", a: x.has ? tapText(x.q, x.a, x.ok).slice(0, 120) : NO_ANS }));
+  if (SANDBOX) L.sand.rows.push(...add); else if (LIVE) L.outbox.push({ p: p.id, d: TODAY, rows: add }); else L.rows.push(...add);
+  save();
+  if (pet) petCredit(p);
+  const n = done.length, ok = done.filter(x => x.ok).length;
+  mockResult(p, done, { subj: o.subj, n, ok, pct: Math.round(ok / n * 100), before, was, grew: pet && held ? mockMost(ok) : 0 });
+  if (LIVE && !SANDBOX) flush(true).then(okd => { if (okd === "fresh") fetchPhotos(); else if (okd) refresh().then(fetchPhotos).catch(() => {}); });
+}
+function mockResult(p, done, x) {
+  const by = {}, a = AURAS[auraOf(p)].c, pet = x.was ? petOf(p.id) : null, g = pet ? petLevel(petGrowth(pet)) : null, gift = pet && petPending(pet).find(m => m.mock);
+  done.forEach(y => { const e = by[y.q.topic] = by[y.q.topic] || [0, 0]; e[1]++; if (y.ok) e[0]++; });
+  const bars = Object.entries(by).sort((m, k) => m[1][0] / m[1][1] - k[1][0] / k[1][1]).map(([t, v]) => `<div class="mkbar"><bdi>${esc(t)}</bdi><span class="bar"><i style="width:${v[0] / v[1] * 100}%"></i></span><b class="num" dir="ltr">${v[0]}/${v[1]}</b></div>`).join("");
+  const wrong = done.map((y, i) => [y, i]).filter(([y]) => !y.ok), tier = x.pct >= 90 ? 3 : x.pct >= 75 ? 2 : x.pct >= 55 ? 1 : 0;
+  const row = ([y, i]) => { const hers = y.has ? tapText(y.q, y.a) : ""; return `<details class="pmore mkrv"><summary><span class="mk">${i + 1}</span><span class="t"><b>${esc(y.q.topic)}</b><br><span class="muted" ${y.q.ltr ? 'dir="ltr"' : ""}>${fmt(y.q.q)}</span></span><span class="pchev">${PCHEV}</span></summary>
+    <div class="stack">${figOf(y.q, "any")}<p class="small">${hers ? `<span class="bad-t">✗ <span dir="${optDir(hers)}">${fmt(hers)}</span></span><br>` : ""}<span class="good-t">✓ <span dir="${optDir(y.q.options[0])}">${fmt(y.q.options[0])}</span></span></p><p class="small muted" ${y.q.ltr ? 'dir="ltr"' : ""}>${fmt(y.q.explain)}</p></div></details>`; };
+  layer.innerHTML = quizShell(`<div class="row"><span class="nm">${emb(x.subj)}<b>חזרה גנרלית ב${esc(SUBJ[x.subj] || x.subj)}</b></span><button type="button" class="round" data-act="closeQuiz" aria-label="סגירה">${ICON.close}</button></div>
+    <div class="res-top ${tier ? "" : "low"}"><span class="display num ${tier ? "grad-text" : "muted"}" id="mkpct" dir="ltr">${x.pct}</span>
+      <p class="muted"><bdi class="num" dir="ltr">${x.ok}/${x.n}</bdi>${x.before ? ` &nbsp;<span class="mkpast num" dir="ltr" role="img" aria-label="בחזרה הקודמת ${x.before.pct}, עכשיו ${x.pct}"><i>${x.before.pct}</i><i class="${x.pct > x.before.pct ? "up" : ""}">${x.pct}</i></span>` : ""}</p></div>
+    ${pet && x.grew ? `<section class="glass pad mkpet"><button type="button" class="mkpetb" data-act="closeQuiz" data-to="pet" aria-label="${esc(pet.n)}">${petPic(pet.k, petWorn(pet))}</button><span class="stack"><span class="row"><b>${esc(pet.n)}</b><b class="num good-t" dir="ltr">+${x.grew}</b></span><span class="bar"><i id="mkpetbar" style="width:${g.lv === x.was.lv ? x.was.have / x.was.need * 100 : 0}%"></i></span><span class="small muted">רמה <b class="num" style="color:var(--text)">${g.lv}</b></span></span></section>` : ""}
+    ${gift ? `<button type="button" class="glass petgift" data-act="mkChoose" data-m="${gift.k}">${GIFT_ICON}<span class="stack"><b>בחירה חדשה ל${esc(pet.n)}</b><span class="small">${gift.how}</span></span><span class="chev" aria-hidden="true">‹</span></button>` : ""}
+    <section class="glass pad stack">${bars}</section>
+    ${wrong.length ? `<section class="glass pad mkwrong">${wrong.map(row).join("")}</section>` : ""}
+    <div class="row" style="flex-wrap:nowrap">${wrong.length && canPractice() && practiceLeft(p.id) > 0 ? `<button type="button" class="btn btn-aura wide" data-act="practice">לתרגל את מה שחסר</button>` : ""}<button type="button" class="btn btn-ghost wide" data-act="closeQuiz">סיום</button></div>`);
+  $(".quiz-in", layer).classList.add("reveal");
+  auraMood({ calm: 0.35, energy: [0.12, 0.4, 0.7, 1][tier], gold: tier === 3 ? 1.3 : 0 });
+  if (tier) { SFX.done(); buzz([20, 60, 20]); } else buzz(20);
+  if (tier >= 2) setTimeout(() => sparks(innerWidth / 2, innerHeight * 0.25, [a[0], a[1], a[2], "#F2C56B", "#ffffff"], tier === 3 ? 150 : 70, 8), 250);
+  if (g) setTimeout(() => { const el = $("#mkpetbar", layer); if (el) el.style.width = Math.min(100, g.have / g.need * 100) + "%"; }, 600);
 }
 
 /* ---------- the monthly recap, as stories ---------- */
@@ -6274,10 +6928,24 @@ document.addEventListener("click", async e => {
     case "start": { const r = b.getBoundingClientRect(); startQuest(); if (Q) iris(r); break; }
     case "practice": { const r = b.getBoundingClientRect(); startPractice(); if (Q) iris(r); break; }
     case "fix": { const r = b.getBoundingClientRect(); startFix(); if (Q) iris(r); break; }
+    case "mock": { const r = b.getBoundingClientRect(); startMock(b.dataset.subj, b.dataset.date); if (MK) iris(r); break; }
+    case "mkPick": mockPick(+b.dataset.j, b); break;
+    case "mkNum": mockNum(b.dataset.k); break;
+    case "mkGo": mockGo(+b.dataset.i); break;
+    case "mkHand": mockHand(); break;
+    case "mkChoose": SFX.tap(); show("pet"); renderChoose(b.dataset.m); break;
+    case "mkQuit": mockPause(); MK = null; layer.innerHTML = ""; show(view); break;
+    case "idea": SFX.tap(); ideaOpen(b.dataset.pool, b.dataset.t); break;
+    case "moveNext": if (b.mv) { SFX.tap(); b.mv.next(); } break;
     case "fixGo": if (Q && Q.kind === "fix") renderQuestion(); break;
     case "answer": answer(+b.dataset.j, b); break;
     case "num": numKey(b.dataset.k); break;
     case "numGo": numGo(); break;
+    case "ear": earSay(true); break;
+    case "earStop": earStop(); break;
+    case "earText": { const x = $("#earread", layer); if (x) x.hidden = !x.hidden; SFX.tap(); break; }
+    case "spell": spellTap(b); break;
+    case "spellGo": spellGo(); break;
     case "pair": pairTap(b); break;
     case "fifty": useFifty(); break;
     case "flag": { const k = Q.queue[Q.i]; Q.flags[k] = !Q.flags[k]; keepProgress(); b.setAttribute("aria-pressed", String(!!Q.flags[k])); $("span", b).textContent = flagText(Q.flags[k]); SFX.tap(); break; }
@@ -6286,7 +6954,8 @@ document.addEventListener("click", async e => {
     case "listen": speak(cur().q.q); break;
     case "next": if (Q.i < Q.queue.length - 1) { Q.locked = false; Q.i++; keepProgress(); renderQuestion(); } else finishQuest(); break;
     // leaving the five keeps them for later; leaving a practice round ends it with what she answered
-    case "quit": if (Q.kind === "day") { keepProgress(); Q = null; layer.innerHTML = ""; show(view === "pet" ? "pet" : "home"); } else finishQuest(); break;
+    case "quit": if (Q.ear) { try { speechSynthesis.cancel(); } catch (err) { /* none */ } }
+      if (Q.kind === "day") { keepProgress(); Q = null; layer.innerHTML = ""; show(view === "pet" ? "pet" : "home"); } else finishQuest(); break;
     // a round begun in her creature's world ends back in it
     case "closeQuiz": Q = null; layer.innerHTML = ""; show(b.dataset.to || (view === "pet" ? "pet" : "home"));
       if (b.dataset.pops && me() && !L.parent) popupsFrom(POP_FACT, me());   // pops: a new token's ceremony, one of the opening's popups
@@ -6448,7 +7117,7 @@ document.addEventListener("click", async e => {
     }
     case "sandExit": SANDBOX = null; Q = null; applyAura("chrome"); show("parent"); break;
     case "sandReset":
-      L.sand = { rows: [], tests: [] }; delete L.progress.test; if (L.sky) delete L.sky.test; if (L.seenTok) delete L.seenTok.test;
+      L.sand = { rows: [], tests: [] }; delete L.progress.test; if (L.sky) delete L.sky.test; Object.keys(L.mock || {}).forEach(k => { if (/^test\|/.test(k)) delete L.mock[k]; }); if (L.seenTok) delete L.seenTok.test;
       save(); show("home"); toast("הפרופיל אופס: אפשר לשחק את היום מחדש"); break;
     case "addTest": testSheet(null, null, !!b.dataset.past); break;
     case "pickGirl": testSheet(b.dataset.id, { date: $("#tdate").value, note: $("#tnote").value }); break;
@@ -6650,6 +7319,7 @@ function firstScreen() {
 /* After the first screen, once the Sheet has answered (or cannot): the photos, and whatever popup is due. */
 function greet() {
   petSync();
+  setTimeout(teleSend, TELE.wait);
   if ($(".petscr [data-wait]", layer)) openPet();
   FACTS_READY.then(factLate);
   if (LIVE) (me() && !L.parent ? sharePhoto() : Promise.resolve()).then(fetchPhotos);
@@ -6703,8 +7373,8 @@ async function boot() {
   greet();
 }
 /* For tools/simulate_days.js: the page's own pick and scoring, driven from a test (never set in the app). */
-if (window.FQ_TEST) window.FQ_TEST.api = { figSVG, flush, outbox: v => v ? (L.outbox = v) : L.outbox, markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
-  round: () => Q, typedOf, matchOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
+if (window.FQ_TEST) window.FQ_TEST.api = { stockOf, hasIdea, examTopics, today: () => TODAY, setTests: t => { L.tests = t; }, figSVG, geoSVG, MOVES, ideaOpen, herAns, slipOf, mockOffers, mockDays, mockNow: () => MK, flush, outbox: v => v ? (L.outbox = v) : L.outbox, markRead, marksWaiting, dailySet, revengeFor, stats, ranking, pointsOf, placeOf, profile, setRows: r => { EXAMPLE = r; },
+  round: () => Q, ask: ids => { Q = newRound("practice", me(), ids.map(id => ({ q: QIDX[id], rev: false }))); renderQuestion(); }, typedOf, matchOf, earOf, spellOf, weeksOf, knowOf, knowMap, practiceSet, pointsOf, rows, paint: paintArt, mood: auraMood, aura: applyAura, weakTopic,
   shareOf, stuckOf, fixOffer, bandOf, take, pastExams, trendOf, gradeDue, sisOf, versusSelf, pages, pagesCounted, newsItems, blocks, studied, examCount, factOf, otherPool, me, family: () => FAM, bank: p => BANKS[p],
   petOf, petAny, petGrowth, petLevel, petCare, petWish, petCredit, petTally, petWorn, petItems, petEarn, petSave, petMiles, petPending, petOptions, petTake, PET_WEAR, PET_WORLDS, PET_MILES, PET, PET_RIDE, rideTrick, rideWalk, petSceneRun, petAct, worldOf, worldDue, pageKind, view: () => view, pet: () => PETUI, sndLive: () => SND.live.map(x => x.name), themePos: () => THEME.pos };
 if (!PREVIEW && "serviceWorker" in navigator && location.protocol === "https:") {

@@ -24,14 +24,19 @@ var TABS = {
   Profiles: ["id", "name", "track", "pair", "slot", "flavor", "aura", "photo", "pet"],
   // revenge: 0 one of the daily five, 1 a revenge round, 2 practice (no points). secs: how long her first answer took.
   // flag: the question's text, when she marked it "we have not learned this yet" (empty otherwise)
-  Answers: ["when", "date", "profile", "question", "pool", "topic", "level", "right", "revenge", "secs", "flag"],
+  // revenge is 3 for a fix-it lesson's question and 4 for a rehearsal of an exam. answer (api 16): what she answered, when
+  // it was wrong ("50:50" for a right one she asked help with; a dash for a question she left empty in a rehearsal)
+  Answers: ["when", "date", "profile", "question", "pool", "topic", "level", "right", "revenge", "secs", "flag", "answer"],
   Tokens: ["when", "profile", "change", "reason"],
   // grade: hers in the exam, 0-100, entered after it (empty until then). photo: the graded exam as she photographed
   // it (its file id in the Drive folder). ok: the parent's word on the grade: "yes", "no", or empty while it waits.
   Tests: ["when", "profile", "date", "subject", "note", "grade", "photo", "ok"],
   // A photo of a notebook page she sent: `file` is its id in the Drive folder; status is empty until its questions
   // are in the app ("done", with how many, or "skip", with why in `questions`), and `done` is the day a phone said so.
-  Pages: ["when", "date", "profile", "subject", "note", "file", "status", "questions", "done"]
+  Pages: ["when", "date", "profile", "subject", "note", "file", "status", "questions", "done"],
+  // How each phone runs, as it says itself, a row a phone a day (api 16): seconds to the first screen and to the Sheet's
+  // answer, pictures a second and how many of them were late (%), faults in the code, its English voices and its sound.
+  Phones: ["when", "date", "phone", "who", "device", "version", "first", "sheet", "fps", "faults", "info"]
 };
 var DEFAULTS = [
   ["app_name", "Aura", "the app's name, at the start of every email"],
@@ -58,7 +63,7 @@ var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson:
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 15;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject
+var API = 16;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -84,6 +89,7 @@ function setup() {
   });
   // Dates stay text ("2026-11-11"): a Sheet turns them into dates otherwise, in its own time zone.
   ss.getSheetByName("Answers").getRange("B:B").setNumberFormat("@");
+  ss.getSheetByName("Answers").getRange("L:L").setNumberFormat("@");   // what she answered: "50:50" is no time of day
   ss.getSheetByName("Tests").getRange("C:C").setNumberFormat("@");
   ss.getSheetByName("Pages").getRange("B:B").setNumberFormat("@");
   ss.getSheetByName("Pages").getRange("I:I").setNumberFormat("@");
@@ -160,6 +166,8 @@ function act_(b) {
     case "unblock": return unblock_(b);
     case "page": return addPage_(b);
     case "pagedone": return pageDone_(b);
+    case "phone": return phone_(b);
+    case "phones": checkPin_(b.pin); return { ok: true, phones: phones_() };
     case "redeem": return redeem_(b);
     case "pin": checkPin_(b.pin); return { ok: true };
     case "grant": checkPin_(b.pin); needProfile_(b.p); addToken_(b.p, 1, "gift from parent"); return { ok: true };
@@ -212,25 +220,26 @@ function state_() {
 function submit_(b) {
   needProfile_(b.p);
   var rows = Array.isArray(b.rows) ? b.rows : [];
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.d)) || !rows.length || rows.length > 8) throw new Error("bad submission");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.d)) || !rows.length || rows.length > 24) throw new Error("bad submission");
   // A day is five questions and at most one revenge round: a phone that played a day twice (22.11.2026, before the
   // app held on to what it had sent) had its five dropped here as known, but its second revenge round was new.
-  var have = {}, regular = 0, revenge = 0, lesson = 0;
+  var have = {}, regular = 0, revenge = 0, lesson = 0, mock = 0;
   answers_().forEach(function (r) {
     if (r.p !== b.p || r.d !== b.d) return;
     have[r.q + "|" + r.r] = true;
-    if (r.r === 0) regular++; else if (r.r === 1) revenge++; else if (r.r === 3) lesson++;
+    if (r.r === 0) regular++; else if (r.r === 1) revenge++; else if (r.r === 3) lesson++; else if (r.r === 4) mock++;
   });
   var now = new Date(), add = [];
   rows.forEach(function (r) {
-    var kind = Number(r.r) === 2 ? 2 : Number(r.r) === 3 ? 3 : r.r ? 1 : 0, key = String(r.q) + "|" + kind;
+    var kind = kind_(r.r), key = String(r.q) + "|" + kind;
     if (have[key] || r.p !== b.p || r.d !== b.d) return;
     if (kind === 0 && regular++ >= 5) return;
     if (kind === 1 && revenge++ >= 1) return;
     if (kind === 3 && lesson++ >= 2 * LESSON_N) return;   // a fix-it lesson is three questions; one left and taken up again, six
+    if (kind === 4 && mock++ >= MOCK_DAY) return;   // rehearsals of exams: at most three a day, each once a day
     have[key] = true;
     add.push([now, b.d, b.p, String(r.q), String(r.pool), String(r.t || ""), Number(r.l) || 1, r.ok ? 1 : 0, kind,
-              Math.max(0, Math.min(999, Number(r.s) || 0)), String(r.f || "").slice(0, 300)]);
+              Math.max(0, Math.min(999, Number(r.s) || 0)), String(r.f || "").slice(0, 300), String(r.a || "").replace(/^[=+]+/, "").slice(0, 120)]);   // (never a formula)
   });
   var tokens = 0;
   if (add.length) {
@@ -239,11 +248,51 @@ function submit_(b) {
     var head = values_("Answers")[0] || [];
     if (String(head[9] || "") !== "secs") sh.getRange(1, 10).setValue("secs");
     if (String(head[10] || "") !== "flag") sh.getRange(1, 11).setValue("flag");
+    if (String(head[11] || "") !== "answer") { sh.getRange(1, 12).setValue("answer"); sh.getRange("L:L").setNumberFormat("@"); }   // text: "3/4" is no date
     sh.getRange(sh.getLastRow() + 1, 1, add.length, add[0].length).setValues(add);
     wrote_();
     tokens = pathTokens_(b.p);
   }
   return { ok: true, added: add.length, tokens: tokens };
+}
+
+/* A row's kind, the column "revenge": 0 the daily five, 1 a revenge round, 2 practice, 3 a fix-it lesson, 4 a rehearsal of an exam. */
+function kind_(v) { var k = Number(v); return k === 2 || k === 3 || k === 4 ? k : v && k !== 0 ? 1 : 0; }
+var MOCK_DAY = 48, NO_ANS = "—";   // NO_ANS: a question she left empty in a rehearsal (app.js), wrong in its mark and no mistake in the topic
+
+/* ---------- how each phone runs (app.js, "how each phone runs") ----------
+ * A row a phone a day in the tab Phones, written over as the day goes on. Nothing of an answer is in it. */
+function phonesSheet_() {
+  var sh = sheet_("Phones");
+  if (!sh) {
+    sh = SS_.insertSheet("Phones");
+    sh.appendRow(TABS.Phones); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, TABS.Phones.length).setFontWeight("bold");
+    sh.getRange("B:C").setNumberFormat("@"); sh.getRange("I:K").setNumberFormat("@");
+    wrote_();
+  }
+  return sh;
+}
+function phone_(b) {
+  var id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 12), who = String(b.who || "");
+  if (!id) throw new Error("bad phone");
+  if (who !== "dad") needProfile_(who);
+  var t = function (v, n) { return String(v === undefined || v === null ? "" : v).replace(/^[=+@-]+/, "").slice(0, n); };   // never a formula
+  var num = function (v) { var n = Number(v); return v === "" || v === undefined || v === null || isNaN(n) ? "" : Math.max(0, Math.min(999, n)); };
+  var sh = phonesSheet_(), today = ymd_(new Date()), v = values_("Phones"), at = 0;
+  for (var i = v.length - 1; i >= 1 && !at; i--) if (String(v[i][2]) === id && dateText_(v[i][1]) === today) at = i + 1;
+  var row = [new Date(), today, id, who, t(b.dev, 60), t(b.ver, 12), num(b.first), num(b.sheet), t(b.fps, 80), t(b.err, 1200), t(b.info, 200)];
+  if (at) sh.getRange(at, 1, 1, row.length).setValues([row]);
+  else { sh.appendRow(row); if (v.length > 600) sh.deleteRow(2); }   // about four months of five phones
+  wrote_();
+  return { ok: true };
+}
+function phones_() {
+  if (!sheet_("Phones")) return [];
+  var from = addDays_(ymd_(new Date()), -30);
+  return values_("Phones").slice(1).filter(function (r) { return r[2] !== "" && dateText_(r[1]) >= from; }).map(function (r) {
+    return { d: dateText_(r[1]), id: String(r[2]), who: String(r[3]), dev: String(r[4] || ""), ver: String(r[5] || ""), first: r[6], sheet: r[7], fps: String(r[8] || ""), err: String(r[9] || ""), info: String(r[10] || "") };
+  });
 }
 
 /* A "not learned yet" mark that was a slip of the finger, or on a topic that was taught (Avsha, 2026-11-26: the art
@@ -742,7 +791,8 @@ function report_(today, y, m) {
   var girls = profs.map(function (p) {
     var todays = rows.filter(function (x) { return x.p === p.id && x.d === today; });
     var reg = todays.filter(function (x) { return !x.r; }), rev = todays.filter(function (x) { return x.r === 1; });
-    var prac = todays.filter(function (x) { return x.r === 2; }), fix = todays.filter(function (x) { return x.r === 3; });
+    var prac = todays.filter(function (x) { return x.r === 2; }), fix = todays.filter(function (x) { return x.r === 3; }), mock = {};
+    todays.forEach(function (x) { if (x.r !== 4) return; var s = String(x.pool).split("-")[1], e = mock[s] || (mock[s] = { s: s, n: 0, ok: 0 }); e.n++; if (x.ok) e.ok++; });
     var secs = reg.map(function (x) { return x.s; }).filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
     var fast = secs.filter(function (x) { return x < RUSH.secs; }).length, half = Math.floor(secs.length / 2);
     var mo = rank.filter(function (x) { return x.id === p.id; })[0];
@@ -754,6 +804,7 @@ function report_(today, y, m) {
                missed: unique_(reg.filter(function (x) { return !x.ok; }).map(function (x) { return x.t; })),
                secs: secs.length ? (secs.length % 2 ? secs[half] : (secs[half - 1] + secs[half]) / 2) : 0,
                fast: fast, rushed: reg.length >= 5 && fast >= RUSH.n,
+               mock: Object.keys(mock).map(function (k) { return mock[k]; }),
                prac: prac.length, pracOk: prac.filter(function (x) { return x.ok; }).length,
                fix: fix.length, fixOk: fix.filter(function (x) { return x.ok; }).length, fixTopic: fix.length ? fix[0].t : "",
                flags: todays.filter(function (x) { return x.f; }).map(function (x) { return { t: x.t, q: x.f, ok: x.ok }; }) },
@@ -797,7 +848,7 @@ function stuck_(rows, profs, prof, today) {
   var by = {}, off = {}, stopped = blocked_().filter(function (x) { return x.s === scope_(prof); });
   stopped.forEach(function (x) { if (!x.q) off[x.pool + "|" + x.t] = true; });
   rows.forEach(function (r) {
-    if (r.p !== prof.id || r.d > today || daysTo_(r.d, today) > FIX.days) return;
+    if (r.p !== prof.id || r.d > today || daysTo_(r.d, today) > FIX.days || r.a === NO_ANS) return;
     if (stopped.some(function (x) { return x.q && x.q === r.q; })) return;
     var k = r.pool + "|" + r.t;
     var e = by[k] || (by[k] = { pool: r.pool, topic: r.t, n: 0, miss: 0, score: 0, last: "" });
@@ -809,7 +860,7 @@ function stuck_(rows, profs, prof, today) {
 }
 function weak_(rows, pid, mk) {
   var miss = {};
-  rows.forEach(function (x) { if (x.p === pid && x.d.slice(0, 7) === mk && !x.ok) miss[x.t] = (miss[x.t] || 0) + 1; });
+  rows.forEach(function (x) { if (x.p === pid && x.d.slice(0, 7) === mk && !x.ok && x.a !== NO_ANS) miss[x.t] = (miss[x.t] || 0) + 1; });
   return Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a] || (a < b ? -1 : 1); }).slice(0, 3);
 }
 
@@ -884,6 +935,7 @@ function focusSection_(r) {
     var bits = [];
     if (g.today.rushed) bits.push("<span style='color:" + C.bad + "'>ענתה מהר מדי: " + g.today.fast + " מחמש התשובות בפחות מ־" + RUSH.secs + " שניות</span>");
     if (g.today.missed.length) bits.push("פספסה היום: " + g.today.missed.map(esc_).join(" · "));
+    g.today.mock.forEach(function (x) { bits.push("חזרה גנרלית למבחן ב" + esc_(SUBJ[x.s] || x.s) + ": <b>" + Math.round(x.ok / x.n * 100) + "</b> (" + x.ok + " נכונות מתוך " + x.n + ")"); });
     if (g.today.prac) bits.push("תרגלה עוד, בלי נקודות: " + g.today.pracOk + " נכונות מתוך " + g.today.prac);
     if (g.today.fix) bits.push("עשתה חיזוק ב" + esc_(g.today.fixTopic) + ": " + g.today.fixOk + " נכונות מתוך " + g.today.fix);
     if (g.stuck) bits.push("<b>תקוע אצלה: " + esc_(g.stuck.topic) + "</b> (" + esc_(SUBJ[String(g.stuck.pool).split("-")[1]] || "") + "): " + g.stuck.miss + " טעויות מתוך " + g.stuck.n +
@@ -983,7 +1035,7 @@ function scoreMonth_(rows, pid, y, m) {
   var mk = y + "-" + pad_(m), P = pointsOf_(mk), firstDow = new Date(y, m - 1, 1).getDay(), byDay = {}, pracOk = 0, fixOk = 0;
   rows.forEach(function (r) {
     if (r.p !== pid || r.d.slice(0, 7) !== mk) return;
-    if (r.r === 2) { if (r.ok) pracOk++; return; }   // practice: no points, only the family goal
+    if (r.r === 2 || r.r === 4) { if (r.ok) pracOk++; return; }   // practice, and a rehearsal of an exam: no points, only the family goal
     var e = byDay[r.d] || (byDay[r.d] = { reg: 0, ok: 0, revOk: 0, fix: 0 });
     if (r.r === 3) { e.fix++; if (r.ok) fixOk++; }   // a fix-it lesson: `lesson` points once its three are answered
     else if (r.r) { if (r.ok) e.revOk++; } else { e.reg++; if (r.ok) e.ok++; }
@@ -1068,10 +1120,12 @@ function answers_() {
   if (ROWS_) return ROWS_;
   var recent = addDays_(ymd_(new Date()), -1);
   return (ROWS_ = values_("Answers").slice(1).filter(function (r) { return r[2] !== ""; }).map(function (r) {
-    var d = dateText_(r[1]), k = Number(r[8]);
-    return { d: d, p: String(r[2]), q: String(r[3]), pool: String(r[4]), t: String(r[5]), l: Number(r[6]) || 1,
-             ok: Number(r[7]) ? 1 : 0, r: k === 2 ? 2 : k === 3 ? 3 : k ? 1 : 0, s: Number(r[9]) || 0, f: String(r[10] || ""),
+    var d = dateText_(r[1]);
+    var x = { d: d, p: String(r[2]), q: String(r[3]), pool: String(r[4]), t: String(r[5]), l: Number(r[6]) || 1,
+             ok: Number(r[7]) ? 1 : 0, r: kind_(r[8]), s: Number(r[9]) || 0, f: String(r[10] || ""),
              w: d >= recent && r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, "HH:mm") : "" };
+    if (r[11] !== undefined && r[11] !== "") x.a = String(r[11]);   // what she answered, on a row that has it
+    return x;
   }));
 }
 function tokenRows_() {

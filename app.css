@@ -1106,6 +1106,15 @@ details.how>summary{min-height:44px;display:flex;align-items:center;justify-cont
 .qfig .gr{fill:none;stroke:var(--text-3);stroke-opacity:.34;stroke-width:.8}   /* a grid to read from (fig.grid): the twins' coordinate system */
 .qfig text.tk{font-size:10.5px;font-weight:400;fill:var(--text-2);stroke-width:2.4px}
 .exq+.qfig{margin:0}
+/* shapes and angles (geoSVG): an arc in one of the four fixed colours, the marks of equal sides, a protractor */
+.qfig .ar{fill:none;stroke-width:2;stroke-linejoin:round}
+.qfig .arf{stroke:none;fill-opacity:.2}
+.qfig .arf.l0{fill:#4A98F2}.qfig .arf.l1{fill:#E85D9A}.qfig .arf.l2{fill:#A688F2}.qfig .arf.l3{fill:#35BFA8}   /* (not the lines' orange and gold: faint on the dark ground they turn brown) */
+.qfig .ar.l1{stroke:#E85D9A}.qfig .ar.l3{stroke:#35BFA8}
+.qfig .tick{fill:none;stroke:var(--text);stroke-width:1.6;stroke-linecap:round}
+.qfig .prot{fill:rgba(255,255,255,.05);stroke:var(--text-3);stroke-width:1.2}
+.qfig .protk{fill:none;stroke:var(--text-2);stroke-width:1}
+.qfig text.tk.in{font-size:9px;fill:var(--text-3)}
 
 /* ---------- 2026-12-16: Dad's screen in a PC window (app.js, deskParent). The same screen as his phone's, laid out for
    a wide window: a rail at the side (the tabs, the tab's sections, the Sheet's last reading, the lock), the sections in
@@ -1170,3 +1179,85 @@ button.dc:hover{border-color:var(--text-2)}
 .dbar{display:block;height:6px;border-radius:999px;background:var(--glass-hi);overflow:hidden}
 .dbar i{display:block;height:100%;border-radius:inherit;background:var(--a1)}
 .dsrow .chip{min-width:74px;justify-content:center;text-align:center}
+
+/* ---------- 2026-12-17: a rehearsal of an exam (app.js, startMock): its card, the clock, the strip of questions, the result ---------- */
+.mockcard{border-color:var(--hair-hi)}
+.mkname{display:flex;align-items:center;gap:10px;min-width:0}
+.mkname .stack{gap:2px}
+.mkname .emb{width:34px;height:34px;flex:none}
+.mkclock{position:relative;width:46px;height:46px;flex:none;display:grid;place-items:center}
+.mkclock b{font-size:15px;font-weight:600;direction:ltr}
+.mkring{position:absolute;inset:0;width:100%;height:100%}
+.mkring circle{fill:none;stroke:rgba(255,255,255,.12);stroke-width:3}
+.mkring .on{stroke:var(--a1);stroke-linecap:round;transition:stroke-dashoffset .5s linear}
+.mkclock.low .on{stroke:var(--gold)}
+.mkclock.low b{color:var(--gold)}
+.mkgain{display:flex;align-items:center;gap:20px}
+.mkgrow,.mkprize{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.mkgrow .petpic{width:46px;height:46px}
+.mkgrow bdi{font-size:17px;color:var(--good)}
+.mkprize>svg{width:24px;height:24px;color:var(--gold)}
+.mkpast{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600}
+.mkpast i{font-style:normal;min-width:28px;height:22px;padding:0 5px;border-radius:99px;display:inline-grid;place-items:center;background:var(--glass-hi);color:var(--text-2)}
+.mkpast i:last-child{color:var(--text)}
+.mkpast i.up{background:rgba(62,230,164,.16);color:var(--good)}
+.mkdots{display:grid;gap:2px}
+.mkdots button{height:30px;display:grid;place-items:center;padding:0}
+.mkdots i{display:block;width:11px;height:11px;border-radius:50%;border:1.6px solid var(--text-3);transition:transform .2s,background .2s}
+.mkdots .on i{background:var(--a1);border-color:var(--a1)}
+.mkdots .cur i{transform:scale(1.5);border-color:var(--text)}
+.opt.sel{border-color:var(--a1);background:var(--glass-hi);box-shadow:0 0 0 1px var(--a1) inset}
+.opt.sel .k{background:var(--a1);border-color:var(--a1);color:#fff}
+.mknav{display:flex;gap:10px}
+.mknav .btn{min-width:64px}
+.mknav .btn-primary{flex:1}
+.mknav .btn svg{width:20px;height:20px}
+.mkn{font-size:17px;font-weight:600}
+@media (max-height:700px){.mkscr .numpad button{height:44px}.mkscr .typed{min-height:54px}}
+.mkbar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px;align-items:center;gap:12px;font-size:14px}
+.mkbar b{text-align:end}
+.mkpet{display:flex;align-items:center;gap:14px}
+.mkpet .mkpetb .petpic{width:66px;height:66px;display:block}
+.mkpet>.stack{flex:1;gap:6px}
+.mkrv>summary{align-items:flex-start;gap:10px;font-size:14px;padding-block:10px}
+.mkrv:first-child{border-top:0}
+.mkrv>.stack{padding:2px 0 14px}
+.mkrv .mk{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--bad);color:#fff;margin-top:1px}
+.mkrv .t{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:400}
+.trow .mkpast{margin-inline-start:auto}
+/* each phone's own report, on Dad's screen */
+.phrow{display:flex;flex-direction:column;gap:6px;padding-block:10px;border-top:1px solid var(--hair)}
+.phrow:first-child{border-top:0;padding-top:0}
+.phrow .pmore p{overflow-wrap:anywhere}
+/* an idea that moves (app.js, MOVES): its picture, the examples as dots, and the small buttons that open it */
+.move{position:relative;cursor:pointer;margin:0}
+.move:active svg{background:rgba(255,255,255,.06)}
+.mvdots{position:absolute;inset-block-end:7px;inset-inline:0;display:flex;justify-content:center;gap:5px}
+.mvdots i{width:5px;height:5px;border-radius:50%;background:var(--text-3);opacity:.6}
+.mvdots i.on{background:var(--text);opacity:1}
+.move svg{padding-bottom:12px}
+.ideab{align-self:flex-start;color:var(--text)}
+.ideab svg,.ktplay svg{width:20px;height:20px}
+.ktplay{width:40px;height:36px;margin-block:-8px;display:inline-grid;place-items:center;color:var(--text-2)}
+.idsheet .idea{margin:0}
+/* English by ear (app.js, earOf): the speaker, the word's places and its letters */
+.earbox{display:flex;align-items:center;gap:16px}
+.earbox .q{margin:0}
+.earb{width:68px;height:68px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 0 0 0 var(--a1);animation:earb 2.4s ease-in-out infinite}
+.earb svg{width:30px;height:30px}
+.earb.on{animation-duration:.7s}
+@keyframes earb{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.22)}50%{box-shadow:0 0 0 11px rgba(255,255,255,.05)}}
+.earword{font-family:var(--f-display);font-size:32px}
+.eartext{font-weight:700;margin-inline-start:auto}
+.earread{margin:0}
+.spword{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:14px 8px;border-radius:18px;background:var(--glass);border:1px solid var(--hair-hi)}
+.sppre{font-size:22px;color:var(--text-2);margin-inline-end:4px}
+.spslot{width:clamp(25px,7.6vw,36px);height:44px;border-radius:10px;border-bottom:2px solid var(--text-3);font-size:24px;font-weight:600;display:grid;place-items:center;padding:0}
+.spslot.full{border-color:var(--a1);background:var(--glass-hi)}
+.spword.right{border-color:var(--good);background:rgba(62,230,164,.13)}
+.spword.wrong{border-color:var(--bad);background:rgba(255,92,114,.12);animation:shake .4s}
+.sptiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.sptile{width:52px;height:52px;border-radius:14px;background:var(--glass-hi);border:1px solid var(--hair);font-size:23px;font-weight:600}
+.sptile:disabled{opacity:.18}
+.numrow.one{grid-template-columns:1fr}
+@media (prefers-reduced-motion:reduce){.earb{animation:none}}

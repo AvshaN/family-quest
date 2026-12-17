@@ -25,11 +25,46 @@ HEBREW = re.compile(r"[֐-׿]")
 
 
 
+def check_geo(g, it):
+    """A drawing of shapes and angles (app.js geoSVG): its parts, and that a label holds no answer."""
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if not isinstance(g, dict) or not any(g.get(k) for k in ("poly", "segs", "prot")):
+        return ["geo: nothing to draw"]
+    errs = [f"geo: unknown key {k!r}" for k in g if k not in ("poly", "segs", "lens", "angs", "ticks", "pts", "text", "prot")]
+    # each part: how many numbers it starts with, how many items it may have
+    shape = {"poly": (2, 2), "segs": (4, 5), "lens": (4, 6), "angs": (4, 7), "ticks": (4, 5), "pts": (2, 5), "text": (2, 3)}
+    labels = []
+    for key, (n, most) in shape.items():
+        for x in g.get(key, []):
+            if not (isinstance(x, list) and n <= len(x) <= most and all(map(num, x[:n]))):
+                errs.append(f"geo: {key}: {x!r}")
+            elif key in ("lens", "angs", "text") and len(x) > n and x[n]:
+                labels.append(x[n])
+            elif key == "pts" and len(x) > 2 and x[2]:
+                labels.append(x[2])
+            if key == "angs" and len(x) >= 4 and not 0 < x[3] - x[2] < 360:
+                errs.append(f"geo: an angle opens from its third number to its fourth: {x!r}")
+    if "prot" in g and not (isinstance(g["prot"], list) and len(g["prot"]) == 3 and all(map(num, g["prot"]))):
+        errs.append("geo: prot is [x, y, radius]")
+    plain = lambda t: str(t).replace("{", "").replace("}", "").replace(" ", "")
+    answer = re.sub(r"[א-ת״׳]+$", "", plain((it.get("options") or [""])[0]))
+    after = isinstance(it.get("fig"), dict) and it["fig"].get("after")
+    for t in labels:
+        if not isinstance(t, str) or HEBREW.search(t):
+            errs.append(f"geo: a label is math, with no Hebrew: {t!r}")
+        elif not after and re.fullmatch(r"[\d.]+°?", answer) and plain(t) == answer and answer not in plain(it.get("q", "")):
+            errs.append(f"geo: the label {t!r} gives the answer away")
+    return errs
+
+
 def check_fig(fig, it):
     """A question's sketch (data/README.md, app.js figSVG): its shape, and that no label gives the answer away."""
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     if not isinstance(fig, dict) or not fig:
         return ["must be an object with something in it"]
+    if "geo" in fig:
+        extra = [k for k in fig if k not in ("geo", "after")]
+        return check_geo(fig["geo"], it) + ([f"a drawing with geo has only geo and after: {extra}"] if extra else [])
     errs = [f"unknown key {k!r}" for k in fig if k not in ("pts", "lines", "segs", "poly", "par", "win", "free", "after", "grid")]
     if not any(fig.get(k) for k in ("pts", "lines", "segs", "poly", "par")):
         errs.append("nothing to draw")
