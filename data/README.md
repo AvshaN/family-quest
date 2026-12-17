@@ -93,6 +93,12 @@ under the question (`figSVG` in `app.js`; the eldest asked for it,
   scales.
 - `"after": 1`: the sketch is shown under the explanation, once she has
   answered, and not under the question.
+- `"grid": 1` (with a `win` of whole numbers): a grid to read from, a line
+  and a number at every unit. For the twins' coordinate system, where
+  reading a point's place off the picture is the skill itself: points are
+  named by a letter (`[3, 2, "A"]`), and the question asks for what the
+  grid shows (a point's coordinates, a segment's length, a rectangle's
+  perimeter). The rules below are for a sketch without a grid.
 
 The rules:
 

@@ -272,7 +272,12 @@ function shareOf(prof, pool) {
  * Vocabulary" (43 words, each asked by translation, by definition and in a sentence) and reading texts (her own note
  * on the exam). Without an entry the week draws on everything her class has reached in the subject. */
 const EXAM_TOPICS = [
-  { track: "g10-bio", subj: "eng", date: "2026-11-24", topics: ["Vocabulary: Test 2", "Reading"] }
+  { track: "g10-bio", subj: "eng", date: "2026-11-24", topics: ["Vocabulary: Test 2", "Reading"] },
+  // The twins' math exam of 22.12.2026, by the school's own notice (Avsha, 2026-12-17): angles (naming, kinds, measuring
+  // and comparing, adjacent and vertical angles), the coordinate system (a point's coordinates, lengths of segments and
+  // parallels to the axes, points on the axes), perimeter and area, word problems.
+  { track: "g7", subj: "math", date: "2026-12-22", topics: ["זוויות", "מערכת צירים", "היקף ושטח"] },
+  { track: "g7-art", subj: "math", date: "2026-12-22", topics: ["זוויות", "מערכת צירים", "היקף ושטח"] }
 ];
 const examTopics = (prof, test) => { const e = test && EXAM_TOPICS.find(x => x.track === prof.track && x.subj === test.subj && x.date === test.date); return e ? e.topics : null; };
 /* Her weakest topic in a pool (Avsha, 2026-11-22: the twins' misses pile up in a topic or two, one's in signed
@@ -803,6 +808,11 @@ const LESSONS = {
       "זוויות קודקודיות, זו מול זו בנקודת החיתוך, שוות.",
       "סכום הזוויות במשולש הוא {180°}.",
       "בין ישרים מקבילים זוויות מתחלפות שוות, וזוויות חד־צדדיות משלימות זו את זו ל־{180°}."],
+    "מערכת צירים": [
+      "לכל נקודה שני שיעורים, {(x, y)}: קודם {x}, כמה ימינה או שמאלה מהראשית, ואחריו {y}, כמה למעלה או למטה.",
+      "נקודה על ציר ה־{x} לא עלתה ולא ירדה: שיעור ה־{y} שלה 0. בנקודה על ציר ה־{y} שיעור ה־{x} הוא 0.",
+      "בקטע שמקביל לציר ה־{x} לשני הקצוות אותו שיעור {y}, ואורכו הוא ההפרש בין שיעורי ה־{x}: מ־{(−2, 3)} עד {(5, 3)} האורך הוא {5 − (−2) = 7}.",
+      "במלבן שצלעותיו מקבילות לצירים מוצאים כך את אורכי שתי הצלעות, ומהם את ההיקף ואת השטח."],
     "סדר פעולות חשבון": [
       "קודם מה שבסוגריים.",
       "אחר כך כפל וחילוק, משמאל לימין.",
@@ -5709,7 +5719,9 @@ function segs() {
  * numbers on the axes, so nothing can be read off it, and a label says only what the question says ("(1, k)" stands
  * where k really is). The line she is asked for is not drawn (its lean alone rules out half the answers), and a
  * question whose picture alone would answer it (in how many points do they meet, are they perpendicular) has none. Each label is set where it touches the least (place); each line has a colour of its own,
- * four that stay apart for every eye, and the words stay in the text's ink. */
+ * four that stay apart for every eye, and the words stay in the text's ink.
+ * A sketch with `grid` is the other kind (the twins, 2026-12-17: their class's coordinate system, where reading a
+ * point's place off the grid is the skill asked for): a line and a number at every unit, and points named by a letter. */
 function figSVG(f) {
   const W = 320, H = 204, PAD = 27, E = 7, FS = 12.5;   // low, so that the answers stay on a phone's first screen
   const r1 = v => Math.round(v * 10) / 10;
@@ -5762,6 +5774,19 @@ function figSVG(f) {
   if (poly.length) {
     out.unshift(`<polygon class="pl" points="${poly.map(p => r1(X(p[0])) + "," + r1(Y(p[1]))).join(" ")}"/>`);
     poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; strokes.push([X(p[0]), Y(p[1]), X(q[0]), Y(q[1])]); });
+  }
+  if (f.grid) {   // a grid to read from, a line and a number at every unit (the twins' coordinate system, 2026-12-17): here reading the picture is the question
+    const far = PAD - E - 2, xa = Math.ceil(x0 - far / sx - 1e-6), xb = Math.floor(x1 + far / sx + 1e-6), ya = Math.ceil(y0 - far / sy - 1e-6), yb = Math.floor(y1 + far / sy + 1e-6);
+    const g = [], step = sx < 15 ? 2 : 1, nm = v => (v < 0 ? "−" : "") + Math.abs(v), below = oy + 15 < H - 2, left = ox - 20 > 2;
+    for (let x = xa; x <= xb; x++) { if (!x) continue; const px = X(x); g.push(`M${r1(px)} ${E}V${H - E}`);
+      if (x % step || px > W - E - 20 || px < E + 6) continue;
+      const ty = below ? oy + 12 : oy - 5; taken.push({ x: px - 7, y: ty - 10, w: 14, h: 12 });
+      words.push(`<text class="tk" x="${r1(px)}" y="${r1(ty)}" text-anchor="middle">${nm(x)}</text>`); }
+    for (let y = ya; y <= yb; y++) { if (!y) continue; const py = Y(y); g.push(`M${E} ${r1(py)}H${W - E}`);
+      if (y % step || py < E + 16 || py > H - E - 4) continue;
+      const tx = left ? ox - 5 : ox + 5; taken.push({ x: left ? tx - 14 : tx, y: py - 6, w: 14, h: 12 });
+      words.push(`<text class="tk" x="${r1(tx)}" y="${r1(py + 3.4)}" text-anchor="${left ? "end" : "start"}">${nm(y)}</text>`); }
+    out.unshift(`<path class="gr" d="${g.join("")}"/>`);
   }
   const drawn = L.map((l, i) => { const c = within(X(l[0]), Y(l[1]), X(l[2]), Y(l[3]), E, E, W - E, H - E, true);
     if (c) { strokes.push(c); out.push(`<path class="ln l${i % 4}${f.lines[i].dash ? " dash" : ""}" d="M${r1(c[0])} ${r1(c[1])}L${r1(c[2])} ${r1(c[3])}"/>`); }

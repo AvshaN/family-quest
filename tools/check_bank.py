@@ -30,11 +30,13 @@ def check_fig(fig, it):
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     if not isinstance(fig, dict) or not fig:
         return ["must be an object with something in it"]
-    errs = [f"unknown key {k!r}" for k in fig if k not in ("pts", "lines", "segs", "poly", "par", "win", "free", "after")]
+    errs = [f"unknown key {k!r}" for k in fig if k not in ("pts", "lines", "segs", "poly", "par", "win", "free", "after", "grid")]
     if not any(fig.get(k) for k in ("pts", "lines", "segs", "poly", "par")):
         errs.append("nothing to draw")
     if "after" in fig and fig["after"] != 1:
         errs.append('"after" is 1: the sketch is shown with the explanation')
+    if "grid" in fig and (fig["grid"] != 1 or not isinstance(fig.get("win"), list) or not all(isinstance(v, int) and not isinstance(v, bool) for v in fig["win"])):
+        errs.append('"grid" is 1 and needs a "win" of whole numbers: a line and a number at every unit')
     labels = []
     for p in fig.get("pts", []):
         if not (isinstance(p, list) and 2 <= len(p) <= 4 and num(p[0]) and num(p[1])):

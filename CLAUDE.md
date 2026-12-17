@@ -2695,6 +2695,78 @@ on this computer allowing me better visibility and more").
   ignored by git) and the app's browser pane, as `markRead` and the two
   sending faults were checked.
 
+**The twins' math exam of 22.12.2026** (2026-12-17; the school's notice,
+pasted by him: angles, by name, kind, measuring and comparing, adjacent
+and vertical; the coordinate system, a point's coordinates, lengths of
+segments and lines parallel to the axes, points on the two axes;
+perimeter and area; word problems). **Live since that afternoon, fq-58,
+on his "Push and add exam".**
+- `EXAM_TOPICS` has it for both tracks ("זוויות", "מערכת צירים", "היקף
+  ושטח"). **The week of focus starts only when the exam is a row of the
+  Tests tab**, and it was not there: at his word ("add exam") Claude
+  appended the two rows with the Sheets connector (when as text, the
+  twin, the date as text, `math`, the material as the note; the tab read
+  first, and read back after). Without such a word a twin enters it in
+  her class tab (the switch saves it for her sister).
+- **The bank had no question on the coordinate system**, which the class
+  did on 22-24 November (the school's site, below). Added: `g7-math-268`
+  to `336`, 56 of a new topic "מערכת צירים" (reading a point, what the
+  two numbers mean, points on the axes, lengths, parallels to an axis,
+  perimeter and area on the axes, word problems; 23 with a sketch) and 13
+  of "זוויות" (naming, kinds, comparing, vertical). `LESSONS` has the
+  topic's lines. Math is not limited in `STUDYING`, so the topic is asked
+  from the day it is live.
+- **A sketch with a grid** (`"grid": 1` in a question's `fig`): a line
+  and a number at every unit, for a question where reading the picture is
+  the question. The eldest's sketches have none on purpose (nothing can
+  be read off them); `check_bank.py` wants `win` in whole numbers with
+  it. A point on the frame's top edge has its name beside the axis's "y":
+  give the window a unit more.
+- **Beside the notice, by his rule for every round**: five questions
+  that name the four quarters, one on a right triangle's area on the
+  axes, one where a point on an axis gives a one-step equation (`291`).
+  The topic "זוויות" also holds older questions on a triangle's angles
+  and on parallel lines, which the notice does not name: in the exam's
+  week they can be asked too. Adjacent angles are asked by seven older
+  questions and by none of the new.
+- **Not possible yet**: an angle in a drawing (to name it, to say its
+  kind, to measure it). A sketch is drawn on axes only; the angle
+  questions are in words. A sketch of two rays with an arc is the next
+  thing to offer him.
+- **Checked**: every answer computed by the script beside its question
+  (scratch `exam2212/build.py`, which can be run again: it takes its own
+  questions out first); a second reader solved all 69 blind and agreed
+  with every key, and its wording notes are applied; each of the 23
+  sketches looked at; six played by taps in Dad's test profile on the
+  simulator, at 390 x 844 and 360 x 640 (the picture and four answers on
+  the first screen; a typed one scrolls, as the eldest's do); the day's
+  five of each twin with the exam staged: three math of the exam's
+  topics, none shared. **Not seen on a real phone.**
+
+**The school's site** (Mashov; first read 2026-12-17, at his word and
+reading only; how to get in and what not to touch is in Claude's memory
+on his PC, `mashov-school-site`). He signs in himself in Chrome and
+Claude reads there; the app's own browser is refused at the site's robot
+check. All three girls are on his account (the eldest at another school,
+linked by him). **What it gives Aura**: each lesson's topic with its
+homework (sparse), every quiz and exam with its date, the real
+timetable, exam notices as mail (opening one marks it read: ask first).
+It has no list of coming exams. **Never in the repo**: grades, teachers'
+names, the schools' names.
+- **The twins**: "דמויות מופת" and "תנ"ך - בית מדרש" are lessons both
+  take, so `g7-midrash` is for both (the question kept under "Asked,
+  waiting on Avsha" is answered); only the art twin has a major, art.
+  Their timetable has no lesson named history, geography, Hebrew or
+  literature: holding geography was offered, and is his word. Their
+  English exam is dated 11.12 there and 6.12 in the Tests tab.
+- **The eldest**: no literature lesson (as held since 30.11). Her Hebrew
+  class reviewed binyan qal and learned nif'al on 13.12, and her Hebrew
+  exam is on 21.12: `g10-heb` has two questions of "שורשים ובניינים" and
+  the topic is not in `STUDYING`. A biology unit on levels of
+  organisation has no topic in `g10-bio`. She studies communications
+  (theory and production), for which there is no pool. Each was offered
+  to him; none is built.
+
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
 Ask him which ones the girls talked about, and write more of that kind.
