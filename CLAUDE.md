@@ -576,7 +576,9 @@ tests with the girls and gives feedback; Claude writes the code.
   was added this way; the girls will complain if it's wrong.
   Her Hebrew language (`g10-heb`): the argument text, parts of speech and
   the verb / infinitive / action-noun forms, subject, predicate, noun and
-  verb complements, logical connectors and the cardinal numbers.
+  verb complements, logical connectors and the cardinal numbers; since
+  2026-12-17 binyan qal and binyan nif'al ("The eldest's Hebrew exam of
+  21.12.2026", near the end).
   Her biology (`g10-bio`): homeostasis, surface-to-volume, the membrane and
   transport (diffusion, osmosis, hypo/iso/hypertonic, passive and active),
   the molecules of life and their elements, and the organelles (taught without
@@ -2743,6 +2745,69 @@ on his "Push and add exam".**
   five of each twin with the exam staged: three math of the exam's
   topics, none shared. **Not seen on a real phone.**
 
+**The eldest's Hebrew exam of 21.12.2026** (2026-12-17; his "Yes, go
+ahead" to questions on what the school's site showed: her class reviewed
+binyan qal and learned binyan nif'al on 13.12, and the pool had two
+questions on binyanim, both of other binyanim and switched off). **Live
+since the same day, fq-59, on his "Push to main"**, the shared-days rule
+below with it (he was told it was not asked for and could be left out).
+- **58 questions**, `g10-heb-064` to `121`, a topic of their own, "בניין
+  קל ובניין נפעל" (18 easy, 27 middle, 13 hard), open in `STUDYING`, in
+  `EXAM_TOPICS` for that exam, with its lines in `LESSONS["g10-heb"]`
+  (the first lesson lines outside math). What they ask: which binyan a
+  form is; its root (the nun of nif'al is no root letter; a qal verb
+  whose first root letter is nun); tense and person; nif'al's past in
+  patach against its present in qamats; its future, imperative and
+  infinitive, where the nun is swallowed and a dagesh comes; action nouns;
+  a sentence turned from active to passive and back; a word that is qal
+  in one sentence and nif'al in another (נלמד, נשלח, נשכח); full
+  spelling (תיסגר, ניפגש). Regular roots only, gutturals among them; no
+  weak-root class, and no other binyan as a right answer.
+- **Beside "review qal, learn nif'al", by his rule for every round**:
+  that nif'al is not always passive (reciprocal, and plain active verbs);
+  the action nouns of the two binyanim; the passive participle of qal
+  (בינוני פעול, one question, `114`); what a guttural does to the
+  pointing. **What the exam holds is not known**: no notice came, and it
+  is worth his asking her whether binyanim are in it.
+- **Pointed words** are written with their points where the point is the
+  question (212 of them); the app's face (Heebo) draws them rightly, seen
+  at phone size. Where a question turns on patach against qamats, the
+  vowel is also named in words ("בפתח", "בקמץ"): on a phone the two look
+  alike.
+- **Checked**: a second reader solved all 58 with no key and agreed with
+  every one; a third went over every pointed word mark by mark and every
+  grammar claim, found no wrong pointing, key or spelling, and one wrong
+  explanation (a passive paired with the wrong active verb), mended with
+  some twenty notes of wording from the two. Three were played by taps in
+  Dad's test profile on the simulator. `check_bank.py` does not read
+  Hebrew pointing: a mechanical check of the points (a shin with no dot,
+  two vowels on one letter) was run by hand and is not in the repo.
+  **Not seen on a real phone.**
+- **Her English exam moved from 20.12 to 24.12** (his word the same
+  afternoon: "please update the app"): Claude changed the one date cell
+  of its row in the Tests tab (read before, read back after). So from
+  18.12 her Hebrew exam is the nearest: three Hebrew questions a day,
+  binyanim first, nine before the exam's day and three on its morning;
+  then three English a day until the 24th. Played forward on a copy of
+  her rows.
+- **Two exams a day apart share the days before them** (`secondTest`,
+  `TWO_EXAMS`, `TWO_GAP`, in `dailySet` and `practiceSet`). Found while
+  the English exam was still on the 20th: the week's exam questions go
+  to the nearest exam only (`activeTest`), so an exam the day after
+  another had its questions on its own morning alone, and one on the
+  same day never. Now, when the next exam in another subject is on the
+  nearest one's day or the day after, the five are two of each and one
+  of math or English (`[p1, p2, p1, p2, x]`), each with its own exam's
+  topics first, and practice takes them in turn. Exams further apart are
+  as before: the nearer takes its three until its day. From 2026-12-18,
+  so no played day is picked otherwise. **It sleeps**: with the English
+  exam on the 24th no girl has two exams so close. Played on the
+  simulator in both states (the exams a day apart: two and two; three
+  days apart: as before); the twins' days are the same to the question.
+  He did not ask for it and pushed it knowing so: take it out if he
+  says so (the two call sites fall back to the old line when
+  `secondTest` gives nothing).
+
 **The school's site** (Mashov; first read 2026-12-17, at his word and
 reading only; how to get in and what not to touch is in Claude's memory
 on his PC, `mashov-school-site`). He signs in himself in Chrome and
@@ -2761,11 +2826,11 @@ names, the schools' names.
   English exam is dated 11.12 there and 6.12 in the Tests tab.
 - **The eldest**: no literature lesson (as held since 30.11). Her Hebrew
   class reviewed binyan qal and learned nif'al on 13.12, and her Hebrew
-  exam is on 21.12: `g10-heb` has two questions of "שורשים ובניינים" and
-  the topic is not in `STUDYING`. A biology unit on levels of
+  exam is on 21.12: the pool had nothing on either, and has 58 questions
+  since that day (the block before this one). A biology unit on levels of
   organisation has no topic in `g10-bio`. She studies communications
   (theory and production), for which there is no pool. Each was offered
-  to him; none is built.
+  to him; of these only the binyanim are built.
 
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).

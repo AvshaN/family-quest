@@ -80,7 +80,7 @@ const STUDYING = {
     // inquiry. Enzymes and the body's systems wait.
     "g10-bio": ["הומאוסטזיס", "שטח פנים ונפח", "מעבר חומרים דרך קרום התא", "מולקולות החיים", "מבנה התא", "החקר המדעי"],
     // Her Hebrew language notebook: the argument text, parts of speech, subject and predicate, connectors, numbers.
-    "g10-heb": ["טקסט טיעון", "חלקי הדיבור", "חלקי המשפט", "קשרים לוגיים", "שם המספר"],
+    "g10-heb": ["טקסט טיעון", "חלקי הדיבור", "חלקי המשפט", "קשרים לוגיים", "שם המספר", "בניין קל ובניין נפעל"],
     // Her history notebook: time, the five W's, the nation, the French Revolution, Zionism's causes.
     "g10-hist": ["מושגי זמן", "חמשת המ״מים", "הלאומיות", "המהפכה הצרפתית", "הגורמים לציונות"],
     // Her civics notebook: rights, democracy's principles, and the electoral system (its page came with her history).
@@ -277,7 +277,10 @@ const EXAM_TOPICS = [
   // and comparing, adjacent and vertical angles), the coordinate system (a point's coordinates, lengths of segments and
   // parallels to the axes, points on the axes), perimeter and area, word problems.
   { track: "g7", subj: "math", date: "2026-12-22", topics: ["זוויות", "מערכת צירים", "היקף ושטח"] },
-  { track: "g7-art", subj: "math", date: "2026-12-22", topics: ["זוויות", "מערכת צירים", "היקף ושטח"] }
+  { track: "g7-art", subj: "math", date: "2026-12-22", topics: ["זוויות", "מערכת צירים", "היקף ושטח"] },
+  // The eldest's Hebrew exam of 21.12.2026: her class reviewed binyan qal and learned nif'al on 13.12 (the school's site),
+  // and the pool had nothing on either. What else the exam holds is not known: these come first, the rest after.
+  { track: "g10-bio", subj: "heb", date: "2026-12-21", topics: ["בניין קל ובניין נפעל"] }
 ];
 const examTopics = (prof, test) => { const e = test && EXAM_TOPICS.find(x => x.track === prof.track && x.subj === test.subj && x.date === test.date); return e ? e.topics : null; };
 /* Her weakest topic in a pool (Avsha, 2026-11-22: the twins' misses pile up in a topic or two, one's in signed
@@ -377,19 +380,35 @@ function activeTest(prof, date) {
   return tests().filter(t => t.p === prof.id && t.date >= date && daysBetween(date, t.date) <= TEST_LEAD)
     .sort((a, b) => a.date < b.date ? -1 : 1)[0] || null;
 }
+/* Two exams on one day, or a day apart, share the days before them (2026-12-17: the eldest's English exam of 20.12
+ * took every day before her Hebrew exam of 21.12, whose questions would have come on its own morning alone; that
+ * English exam then moved to the 24th, so the rule sleeps). The nearest exam takes the week's exam questions, and
+ * an exam after it has only the days between the two: with TWO_GAP days or fewer, the second is asked beside the
+ * first. The second is the next exam in another subject that is asked. From TWO_EXAMS on, so that no day already
+ * played is picked otherwise. */
+const TWO_EXAMS = "2026-12-18", TWO_GAP = 1;
+function secondTest(prof, date, first, pool) {
+  if (date < TWO_EXAMS || !first) return null;
+  return tests().filter(t => t.p === prof.id && t.date >= date && daysBetween(first.date, t.date) <= TWO_GAP)
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+    .find(t => { const p = poolFor(prof, t.subj); return p && p !== pool && asks(prof, p); }) || null;
+}
 function dailySet(prof, date, src) {
   src = src || rows();
   const t = TRACKS[prof.track] || TRACKS.g7, other = otherPool(prof, date, src);
   let slots = [t.math, t.eng, other, t.math, t.eng];
   // an exam in a subject that is on hold takes no questions: take() would otherwise fall back on the whole pool
   const test = activeTest(prof, date), tp0 = test && poolFor(prof, test.subj), tp = tp0 && asks(prof, tp0) ? tp0 : null;
-  if (tp === t.math) slots = [t.math, t.eng, t.math, other, t.math];
+  // a second exam on the same day or the next: two of the nearer exam's subject, two of the other's, one of math or English
+  const test2 = tp ? secondTest(prof, date, test, tp) : null, tp2 = test2 ? poolFor(prof, test2.subj) : null;
+  if (tp2) slots = [tp, tp2, tp, tp2, [t.math, t.eng, other].find(p => p && p !== tp && p !== tp2) || t.math];
+  else if (tp === t.math) slots = [t.math, t.eng, t.math, other, t.math];
   else if (tp === t.eng) slots = [t.eng, t.math, t.eng, other, t.eng];
   else if (tp) slots = [t.math, tp, t.eng, tp, tp];
   slots = slots.map((p, i) => p && (BANKS[p] || []).length ? p : (i % 2 ? t.eng : t.math));
   const need = {}, got = {}, used = {};
   slots.forEach(p => { need[p] = (need[p] || 0) + 1; });
-  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : null, p === t.math ? weakTopic(prof, p, date, src) : null);
+  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null);
   return slots.map(p => { used[p] = used[p] || 0; return got[p][used[p]++]; }).filter(Boolean);
 }
 /* A question she missed 2-21 days ago comes back as a revenge round, until she wins it. */
@@ -709,14 +728,23 @@ function practiceSet(prof) {
   const known = seen.filter(q => last[q.id].ok && days(q) >= KNOW && !faded(q)).sort(old);
   let list = missed.concat(fading, learning, fresh, known);
   const test = activeTest(prof, TODAY), tp = test && poolFor(prof, test.subj);
-  if (tp) list = list.filter(q => q.pool === tp).concat(list.filter(q => q.pool !== tp));
+  // a second exam on the same day or the next (see secondTest): its questions take turns with the nearer exam's
+  const test2 = tp && asks(prof, tp) ? secondTest(prof, TODAY, test, tp) : null, tp2 = test2 ? poolFor(prof, test2.subj) : null;
   // An exam with known topics: what she missed in them, then what she has not met (a known topic's too: the exam
   // asks every word), then what she has, the longest ago first. As many of one topic in a round as there are.
-  const focus = examTopics(prof, test), inF = q => !!focus && q.pool === tp && focus.includes(q.topic);
-  if (focus) {
-    const unmet = shuffle(shareOf(prof, tp).filter(q => can(q) && inF(q) && !last[q.id] && !theirs.has(q.id)), rng(hash("exam|" + prof.id + "|" + TODAY)));
-    const first = missed.filter(inF).concat(unmet, seen.filter(q => last[q.id].ok && inF(q)).sort(old));
-    list = first.concat(list.filter(q => !first.includes(q)));
+  const focusIn = (t, pool) => { const f = examTopics(prof, t); return f ? q => q.pool === pool && f.includes(q.topic) : null; };
+  const in1 = tp ? focusIn(test, tp) : null, in2 = tp2 ? focusIn(test2, tp2) : null, inF = q => !!(in1 && in1(q)) || !!(in2 && in2(q));
+  const examList = (pool, isIn, seed) => {
+    const rest = list.filter(q => q.pool === pool);
+    if (!isIn) return rest;
+    const unmet = shuffle(shareOf(prof, pool).filter(q => can(q) && isIn(q) && !last[q.id] && !theirs.has(q.id)), rng(hash(seed + "|" + prof.id + "|" + TODAY)));
+    const first = missed.filter(isIn).concat(unmet, seen.filter(q => last[q.id].ok && isIn(q)).sort(old));
+    return first.concat(rest.filter(q => !first.includes(q)));
+  };
+  if (tp) {
+    const l1 = examList(tp, in1, "exam"), l2 = tp2 ? examList(tp2, in2, "exam2") : [], both = [];
+    for (let i = 0; i < Math.max(l1.length, l2.length); i++) { if (i < l1.length) both.push(l1[i]); if (i < l2.length) both.push(l2[i]); }
+    list = both.concat(list.filter(q => q.pool !== tp && q.pool !== tp2));
   }
   const per = {}, out = [];
   for (const q of list) {
@@ -788,6 +816,14 @@ function fixOffer(prof) {
 /* The idea of a topic, in the words of the questions' own explanations. Add a topic's lines as it shows up stuck;
  * a topic without them gets the worked example alone. */
 const LESSONS = {
+  "g10-heb": {
+    "בניין קל ובניין נפעל": [
+      "בניין קל: בעבר רק אותיות השורש וסיומת הגוף (שָׁמַר, שָׁמַרְתִּי). בהווה שׁוֹמֵר, בעתיד יִשְׁמֹר, ושם הפועל לִשְׁמֹר.",
+      "בניין נפעל בעבר ובהווה: נ׳ בראש המילה ואחריה אותיות השורש. העבר בפתח (נִשְׁמַר), ההווה בקמץ (נִשְׁמָר).",
+      "בעתיד, בציווי ובשם הפועל ה־נ׳ של נפעל נבלעת, ובא דגש באות הראשונה של השורש: יִשָּׁמֵר, הִשָּׁמֵר, לְהִשָּׁמֵר. לפני גרונית או ר׳ אין דגש: יֵעָלֵם.",
+      "נפעל הוא בדרך כלל הסביל של קל (כָּתַב ← נִכְתַּב), אבל לא תמיד: נכנס, נרדם ונלחם מביעים פעולה או מצב של הנושא עצמו."
+    ]
+  },
   "g7-math": {
     "מספרים מכוונים": [
       "חיבור: כשהסימנים שווים, מחברים ושומרים על הסימן. כשהם שונים, מחסרים, והתוצאה מקבלת את הסימן של המספר הרחוק יותר מאפס: {−7 + 12 = 5}, {−12 + 7 = −5}.",
