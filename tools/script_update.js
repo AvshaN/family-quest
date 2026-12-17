@@ -101,9 +101,15 @@ function look(L) {
 }
 
 function moved(L, dir, version) {                                    // after a move: is it where it should be, at the same address?
-  const mine = jsonOf(clasp(dir, "list-deployments --json")).find(d => d.deploymentId === L.dep);
-  const web = (clasp(dir, "open-web-app " + L.dep).match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/) || [""])[0];
-  return !!mine && (mine.versionNumber | 0) === version && web === L.url;
+  // Google's list can lag behind the move by some seconds (2026-12-17: api 15 had landed, and one reading said it
+  // had not, with the advice to go back): five readings, four seconds apart, before it is called a failure
+  for (let i = 0; i < 5; i++) {
+    if (i) cp.spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 4000)"]);
+    const mine = jsonOf(clasp(dir, "list-deployments --json")).find(d => d.deploymentId === L.dep);
+    const web = (clasp(dir, "open-web-app " + L.dep).match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/) || [""])[0];
+    if (!!mine && (mine.versionNumber | 0) === version && web === L.url) return true;
+  }
+  return false;
 }
 
 function go(L, allowed) {

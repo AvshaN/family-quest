@@ -53,9 +53,10 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 function shuffle(arr, r) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 
 /* ---------- tracks: which pools each girl's five come from ---------- */
-/* Every day: 2 math, 2 English and 1 "other", drawn by weight from the track's other pools. */
+/* Every day: 2 math, 2 English and 1 "other", drawn by weight from the track's other pools. A date after a weight is
+ * the day the pool joined: otherPool leaves it out of the days before, so none of them is picked otherwise. */
 const TRACKS = {
-  "g10-bio": { grade: "כיתה י׳", math: "g10-math", eng: "g10-eng", other: [["g10-bio", 3], ["g10-bible", 1], ["g10-hist", 1], ["g10-civ", 1], ["g10-lit", 1], ["g10-heb", 1]] },
+  "g10-bio": { grade: "כיתה י׳", math: "g10-math", eng: "g10-eng", other: [["g10-bio", 3], ["g10-bible", 1], ["g10-hist", 1], ["g10-civ", 1], ["g10-lit", 1], ["g10-heb", 1], ["g10-comm", 2, "2026-12-18"]] },
   "g7":      { grade: "כיתה ז׳", math: "g7-math", eng: "g7-eng", other: [["g7-sci", 2], ["g7-heb", 1], ["g7-hist", 1], ["g7-midrash", 1], ["g7-bible", 1], ["g7-geo", 1]] },
   "g7-art":  { grade: "כיתה ז׳", math: "g7-math", eng: "g7-eng", other: [["g7-art", 2], ["g7-sci", 2], ["g7-heb", 1], ["g7-hist", 1], ["g7-midrash", 1], ["g7-bible", 1], ["g7-geo", 1]] }
 };
@@ -78,13 +79,19 @@ const STUDYING = {
     // Her biology notebook: homeostasis, surface and volume, the membrane and transport, the molecules of life
     // (water's properties beside them), the cell's organelles (taught without notes, she said) and the scientific
     // inquiry. Enzymes and the body's systems wait.
-    "g10-bio": ["הומאוסטזיס", "שטח פנים ונפח", "מעבר חומרים דרך קרום התא", "מולקולות החיים", "מבנה התא", "החקר המדעי"],
+    // The levels of organisation (2026-12-17): a unit she was graded on in October, seen on the school's site.
+    "g10-bio": ["רמות ארגון", "הומאוסטזיס", "שטח פנים ונפח", "מעבר חומרים דרך קרום התא", "מולקולות החיים", "מבנה התא", "החקר המדעי"],
     // Her Hebrew language notebook: the argument text, parts of speech, subject and predicate, connectors, numbers.
     "g10-heb": ["טקסט טיעון", "חלקי הדיבור", "חלקי המשפט", "קשרים לוגיים", "שם המספר", "בניין קל ובניין נפעל"],
     // Her history notebook: time, the five W's, the nation, the French Revolution, Zionism's causes.
     "g10-hist": ["מושגי זמן", "חמשת המ״מים", "הלאומיות", "המהפכה הצרפתית", "הגורמים לציונות"],
     // Her civics notebook: rights, democracy's principles, and the electoral system (its page came with her history).
     "g10-civ": ["זכויות האדם והאזרח", "עקרונות הדמוקרטיה", "שיטת הבחירות"],
+    // Communications, her second major, theory and production (2026-12-17): no notebook of it came. The topics are
+    // the units she was graded on (the school's site), written from the Ministry's curriculum. Semiotics, the
+    // functions of communication and the history of its technologies come after them and are not written.
+    "g10-comm": ["תהליך התקשורת", "תקשורת כהעברה וכהתכנסות", "מציאות והבניית מציאות", "מטאפורות בתקשורת",
+                 "תחקיר ורעיון לסרט", "מודוסים וז׳אנרים"],
     // Her Bible notebook (2026-11-13): the Tanakh's structure and Genesis 1-3, the sentences of Genesis 3 read as an
     // aetiological story (a page that came with her history).
     "g10-bible": ["מבנה התנ״ך", "בראשית א: הבריאה", "בראשית ב: גן עדן", "שני סיפורי הבריאה", "בראשית ג: הפיתוי",
@@ -127,7 +134,7 @@ const studied = (prof, q) => { const t = (STUDYING[prof.track] || {})[q.pool]; r
 const asks = (prof, pool) => (BANKS[pool] || []).some(q => studied(prof, q));
 const SUBJ = {
   math: "מתמטיקה", eng: "אנגלית", sci: "מדע", heb: "לשון", hist: "היסטוריה", civ: "אזרחות", midrash: "בית מדרש", bible: "תנ״ך",
-  geo: "גאוגרפיה", art: "אמנות", bio: "ביולוגיה", lit: "ספרות"
+  geo: "גאוגרפיה", art: "אמנות", bio: "ביולוגיה", lit: "ספרות", comm: "תקשורת"
 };
 const subjOf = pool => String(pool || "").split("-")[1] || "math";
 
@@ -343,7 +350,7 @@ function take(prof, pool, n, date, src, focus, weak) {
 const OTHER_FAIR = "2026-11-27", OTHER_DAYS = 21;
 const OTHER_OLD = { "g7-art": 3 };   // art's weight until Avsha dialled it back to 2 (2026-11-26): the old draw of past days keeps it
 function otherPool(prof, date, src) {
-  const all = (TRACKS[prof.track] || TRACKS.g7).other, r = rng(hash("other|" + prof.id + "|" + date));
+  const all = (TRACKS[prof.track] || TRACKS.g7).other.filter(o => !o[2] || date >= o[2]), r = rng(hash("other|" + prof.id + "|" + date));
   if (date < OTHER_FAIR) {
     const opts = all.filter(([p]) => (BANKS[p] || []).length).map(([p, w]) => [p, OTHER_OLD[p] || w]);
     if (!opts.length) return null;
@@ -816,6 +823,35 @@ function fixOffer(prof) {
 /* The idea of a topic, in the words of the questions' own explanations. Add a topic's lines as it shows up stuck;
  * a topic without them gets the worked example alone. */
 const LESSONS = {
+  "g10-bio": {
+    "רמות ארגון": [
+      "בתוך היצור: מולקולה, אברון, תא, רקמה, איבר, מערכת, יצור. התא הוא הרמה הנמוכה ביותר שיש בה חיים.",
+      "רקמה היא תאים דומים שפועלים יחד. איבר בנוי מכמה סוגי רקמות, ומערכת בנויה מכמה איברים.",
+      "מעל היצור: אוכלוסייה (מין אחד באזור), חברה (כמה מינים), מערכת אקולוגית (גם הגורמים הלא חיים), ביוספרה.",
+      "בכל רמה מופיעות תכונות חדשות, שאין למרכיבים לבדם: תא לב אחד מתכווץ, ורק לב שלם מזרים דם."
+    ]
+  },
+  "g10-comm": {
+    "תהליך התקשורת": [
+      "במודל הקווי: מוען (שולח), מסר, ערוץ (האמצעי), נמען (מקבל).",
+      "משוב הוא תגובת הנמען שחוזרת אל המוען. רעש הוא כל דבר שמשבש את המסר בדרך.",
+      "תקשורת בין־אישית: המשוב מיידי. תקשורת המונים: מקור אחד, קהל רחב, משוב חלקי."
+    ],
+    "תקשורת כהעברה וכהתכנסות": [
+      "העברה: מידע עובר במרחב לכמה שיותר אנשים. התקשורת מתארת את המציאות, כמו מראה.",
+      "התכנסות: התקשורת היא טקס, ״מדורת שבט״. היא מחברת אנשים סביב אמונות וסמלים ובונה תמונת מציאות.",
+      "כדי להבחין, שואלים: מה העיקר כאן, מידע חדש או חוויה משותפת? אותו שידור יכול להיות גם זה וגם זה."
+    ],
+    "מציאות והבניית מציאות": [
+      "אובייקטיבי: אינו תלוי במי שמתאר. סובייקטיבי: תלוי ברגש, בדעה ובניסיון של האדם.",
+      "הבניה אינה שקר: בוחרים מה להראות, מאיזו זווית ובאילו מילים, וכך נוצרת תמונת עולם.",
+      "משל המערה ו״המופע של טרומן״: מי שמכיר רק מציאות חלקית חושב שהיא העולם כולו."
+    ],
+    "מטאפורות בתקשורת": [
+      "מטאפורה לוקחת מילה מתחום אחד ומתארת בה דבר מתחום אחר. שואלים: מה היא מדגישה, וממה היא מתעלמת?",
+      "מראה וחלון: התקשורת משקפת. שומר סף: היא בוחרת. כלב שמירה: היא מפקחת על השלטון. מדורת שבט: היא מכנסת."
+    ]
+  },
   "g10-heb": {
     "בניין קל ובניין נפעל": [
       "בניין קל: בעבר רק אותיות השורש וסיומת הגוף (שָׁמַר, שָׁמַרְתִּי). בהווה שׁוֹמֵר, בעתיד יִשְׁמֹר, ושם הפועל לִשְׁמֹר.",
@@ -4958,7 +4994,7 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 14;
+const SCRIPT_API = 15;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
@@ -4966,7 +5002,8 @@ const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, א
   10: "הניקוד מדצמבר בלי נקודות על חיזוק, כדי שיום מושלם יהיה תמיד השווה ביותר (עד ההדבקה גם האפליקציה סופרת בדרך הישנה)",
   11: "שינוי המספר של היעד המשפחתי מההגדרות שכאן",
   12: "הניקוד מדצמבר בלי נקודות על סיבוב נקמה, כדי שמי שעונה נכון יותר בפעם הראשונה תוביל (עד ההדבקה גם האפליקציה סופרת בדרך הישנה); אישורים מהירים יותר",
-  13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)", 14: "אסימון נפדה פעם אחת, גם אם לחצו פעמיים" };
+  13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)", 14: "אסימון נפדה פעם אחת, גם אם לחצו פעמיים",
+  15: "תקשורת כמקצוע: מבחן, דף שנשלח והשם שלה במיילים" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);

@@ -3,6 +3,7 @@
     python3 tools/art.py cut DIR             # DIR/<name>/image_0.png for coin, wreath, card, emblems, emblems2 -> art/
     python3 tools/art.py sheet FRAMES NAME   # a turntable's frames (tools/spin/spin.js) -> art/spin/NAME.webp
     python3 tools/art.py world PICTURE KEY   # a creature's world, a 3:4 painting -> art/world/KEY.webp and KEY-s.webp
+    python3 tools/art.py emblem PICTURE KEY  # one subject's emblem from a picture of its own -> art/em/KEY.webp
     python3 tools/art.py check               # every picture app.js names is there; sizes
 
 Meshy draws each object on pure black with no text. A solid object (the coin, the card, an emblem) is cut by clearing
@@ -108,6 +109,26 @@ def cut(src):
             c, r = k % cols, k // cols
             box = (int(c * W / cols), int(r * H / rows), int((c + 1) * W / cols), int((r + 1) * H / rows))
             save(solid_cut(one(name), 176, thr=0.07, box=box), f"em/{key}.webp", 86)
+
+
+def emblem(src, key):
+    """One subject's emblem from a picture of its own (communications, 2026-12-17): on black, or on white, which is
+    cleared to black from the frame's edge first (Meshy gave white where black was asked for)."""
+    img = Image.open(src).convert("RGB")
+    if min(img.getpixel((2, 2))) > 225:
+        px, (w, h) = np.asarray(img).copy(), img.size
+        pale, seen = px.min(axis=2) > 205, np.zeros((h, w), bool)
+        q = deque([(y, x) for x in range(w) for y in (0, h - 1)] + [(y, x) for y in range(h) for x in (0, w - 1)])
+        while q:
+            y, x = q.popleft()
+            if 0 <= y < h and 0 <= x < w and pale[y, x] and not seen[y, x]:
+                seen[y, x] = True
+                q.extend(((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)))
+        edge = np.asarray(Image.fromarray((seen * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 0   # the pale fringe too
+        px[edge] = 0
+        src = os.path.join(os.path.dirname(src), "_on_black.png")
+        Image.fromarray(px).save(src)
+    save(solid_cut(src, 176, thr=0.07), f"em/{key}.webp", 86)
 
 
 def sheet(frames_dir, name, size=256, quality=80):
@@ -236,6 +257,8 @@ if __name__ == "__main__":
         sheet(sys.argv[2], sys.argv[3], *(int(x) for x in sys.argv[4:6]))
     elif cmd == "world" and len(sys.argv) == 4:
         world(sys.argv[2], sys.argv[3])
+    elif cmd == "emblem" and len(sys.argv) == 4:
+        emblem(sys.argv[2], sys.argv[3])
     elif cmd == "check":
         check()
     else:

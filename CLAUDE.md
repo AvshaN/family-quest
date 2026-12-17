@@ -2827,10 +2827,80 @@ names, the schools' names.
 - **The eldest**: no literature lesson (as held since 30.11). Her Hebrew
   class reviewed binyan qal and learned nif'al on 13.12, and her Hebrew
   exam is on 21.12: the pool had nothing on either, and has 58 questions
-  since that day (the block before this one). A biology unit on levels of
-  organisation has no topic in `g10-bio`. She studies communications
-  (theory and production), for which there is no pool. Each was offered
-  to him; of these only the binyanim are built.
+  since that day (the block before this one). The biology unit on levels
+  of organisation and her second major, communications, were missing too:
+  both are built (the next block).
+
+**Communications, and biology's levels of organisation** (2026-12-17; his
+"please add the biology topic and the communications subject and
+questions"). **Live since that evening on his "Yes, do all three"**: the
+script of api 15 first (version 17, by `tools/script_update.js`), then
+fq-60. The tool cried failure though the move had landed: it read
+Google's list once, a moment too early. Looking again (`node
+tools/script_update.js`) showed it in place; it now reads five times
+before it says so. **After such a stop, look before going back.**
+- **`g10-comm`, a new subject** ("תקשורת", the key `comm`), 91 questions
+  in six topics: the process of communication (15), transmission and
+  convergence after Carey (17), reality and its construction (17: Plato's
+  cave, The Truman Show), metaphors (13), research and the idea for a film
+  (13), modes and genres (16). No notebook of it came: the topics are the
+  units the school's site names (theory and production), the content is
+  the Ministry's curriculum and lessons (its PDFs; `pdftotext` is on his
+  PC, and reads them). **`g10-bio` has "רמות ארגון"**, 35 questions
+  (`g10-bio-084` to `118`). `STUDYING` and `LESSONS` have both.
+- **The documentary modes by the Ministry's Hebrew names**: חשיפתי (not
+  "הסברי"), תצפיתי, משתתף / אישי, פואטי, רפלקסיבי. A film about its
+  maker's own family is the participating mode there; the performative
+  mode is not asked, because the sources define it differently. The
+  Ministry does not call documentary a genre.
+- **Beside what the site names, by his rule**: the parts of the process
+  (sender, message, receiver, channel, feedback, noise), objective and
+  subjective, framing, the two words ontology and epistemology (they are
+  in the unit's list of terms), the stages of production. Semiotics, the
+  functions of communication and the history of its technologies come
+  after and are not written. **Which metaphors her class did is not
+  known** (an assignment's name is all there is): the questions ask the
+  common ones for the media (mirror, window, gatekeeper, watchdog, tribal
+  fire) and metaphors in headlines.
+- **Its weight is 2** beside biology's 3, from 2026-12-18 (a third item in
+  a line of `TRACKS`: the day a pool joins, so that no earlier day is
+  picked otherwise). Played forward: hers first on 22.12; the twins' days
+  are the same to the question.
+- **A new subject touches**: `TRACKS`, `STUDYING`, `SUBJ` in app.js and in
+  Code.gs (an exam or a page of a subject the script does not know is
+  refused, hence api 15), `POOLS` in check_bank.py, data/README.md, its
+  emblem in `art/em/`. The emblem is Meshy's (9 credits, 1,461 for the app
+  in all; task 01a28459-647b-74de-9d7d-7065b13f2de1), from a sheet of ours
+  as the reference; it came on white, so `tools/art.py emblem` cuts either
+  ground.
+- **The right answer was the longest of the four in half of the first
+  draft**, which gives it away: the script that writes a batch now counts
+  it (16 of 91 here). Count it in the next one.
+- **Checked**: a second reader solved all 126 with no key and agreed with
+  every one; a third checked every fact against the Ministry's texts and
+  others and found the modes' name and one misplaced mode; some fifty
+  wording notes of the two are applied, and those questions were read
+  again only by their writer. Five played by taps at 390 x 844; the map,
+  the exam form and an exam saved on the new script. **Not seen on a real
+  phone.**
+
+**A review of the school's site by itself** (the same day: "can we
+automate a mashov review for new updates and additions?"). **Scheduled
+on his yes, Sundays and Wednesdays at 17:00**, as a task of the Claude
+app on his PC (`mashov-review`; its first run had not happened when this
+was written: ask how it went). `.mashov/` on his
+PC only (ignored by git: page ids, names): `REVIEW.md`, what a session
+does; `compare.py`, which prints what is new since the last review and
+keeps no grade and no teacher's name; `seen.json`, as of 2026-12-17. It
+reads and reports; it writes nothing to the Sheet and pushes nothing.
+- **What it rests on**: the Claude app open and the PC awake, Chrome
+  running, and **his own sign-in** (the sign-in page has a robot check: a
+  session that finds the site signed out says so and stops). The sign-in
+  lasted the three hours of that day; how many days it lasts is not known.
+- **Two traps in the site**, met that day: asked for a page of the other
+  school, it shows the girl it was last on; and the name at its side can
+  lag behind. The school is chosen by the selector, the girl by the
+  address, and `compare.py` refuses a page whose address is not hers.
 
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
