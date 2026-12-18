@@ -4,6 +4,8 @@
 #     git archive origin/sounds sounds | tar -x -C /somewhere
 #     bash tools/sounds_round1.sh /somewhere/sounds
 # (Run so on the day the last two were pushed, it made every file of audio/ again, byte for byte.)
+# Since round 5 (2026-12-19) ten of these names are made from other takes: run tools/sounds_round5.sh after this, or
+# Suno's old ones are back.
 # Every number here was read off `tools/sounds.py look` (where a take starts and ends, where its energy is), not
 # chosen by ear. A sound is cut and levelled and otherwise left as he made it: the first try reshaped two of them
 # (a pitched copy over the adoption's swoosh, the wash laid out six times) and he heard both as worse. What is still

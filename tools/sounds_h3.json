@@ -10,7 +10,7 @@
   {
    "name": "pet_eat",
    "seconds": 5,
-   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits on a clean wooden table and eats a small round cookie held in its paws.\n\nTimeline:\n[0s-1s] It takes a first bite: a crisp little crunch.\n[1s-2.5s] Two more small crunchy bites, crumbs falling, soft munching between them.\n[2.5s-5s] It swallows, licks its lips and gives a tiny contented hum.\n\nCamera: one still close-up shot.\n\nAudio: only the creature eating, very close: three crisp little cookie crunches with soft quick munching between them, then a tiny satisfied hum. Nothing else is heard."
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, sits on a clean wooden table and eats a small round cookie held in its paws.\n\nTimeline:\n[0s-1s] It takes a first bite: a crisp little crunch.\n[1s-2.5s] Two more small crunchy bites, crumbs falling, soft munching between them.\n[2.5s-5s] It swallows, licks its lips and gives a tiny contented hum.\n\nCamera: one still close-up shot.\n\nAudio: only the creature eating, very close: three crisp little cookie crunches with soft quick munching between them, then a tiny satisfied hum. Nothing else is heard."
   },
   {
    "name": "pet_play",

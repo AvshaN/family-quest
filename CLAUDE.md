@@ -1039,7 +1039,8 @@ tests with the girls and gives feedback; Claude writes the code.
   picture: every picture app.js names is in `art/`, and each sheet fits.
 - `python3 tools/sounds.py check` after touching the sounds or a line that
   plays one: every sound the table names is in `audio/`, and every name the
-  app asks for is one of SOUNDS.md.
+  app asks for is one of SOUNDS.md. (On his PC with ComfyUI's Python:
+  `C:\Users\user\ComfyUI\.venv\Scripts\python.exe`.)
 - `python3 tools/build_preview.py /tmp/x.html --names "A,B,C"` and open it
   (or walk it with Playwright) for a demo-mode look at every screen.
 - The walks of 2026-11-26 are the pattern for a new feature: stage rows with
@@ -1331,6 +1332,22 @@ seven ideas. Six are built (the notebook pages last, above). Waiting:
   (`.toast.high`), clear of the care buttons; today's care is said in
   words beside its hearts (`petCareLine`). Light mode, the phone's largest
   text size and a real phone were not looked at.
+- **Half of the creature's effects are from his PC since 2026-12-19**
+  (fq-64; SOUNDS.md, round 5, has the table, the how and what H3 does with
+  a prompt). He "didn't like any" of Suno's effects; MiniMax H3 in
+  ComfyUI made all eighteen again (`tools/sounds_h3.py`, its prompts in
+  `tools/sounds_h3.json`), he heard 50 cuts and chose eleven files: eat,
+  play, a sixth cheer ("maybe"), the wash, both scrubs, the bed's sigh,
+  waking, the swing, the bump, dressing (one sound now, `wear_on`, where
+  there were two). "The rest aren't better than the current": they and the
+  music stay Suno's. `tools/sounds_round5.sh` cuts them, and runs after
+  `sounds_round1.sh`, which would put Suno's back. **A new effect: H3
+  first; a jingle or music: Suno.** Eat's crunches and the cookie's bites
+  are timed together (`bites`, `sndAt`): another eating sound needs its
+  own. On his PC `tools/sounds.py` runs with ComfyUI's Python (no ffmpeg
+  there). **Ask how they sound on a phone, and whether the sixth cheer
+  stays.** What follows is how Suno's were made, and still holds for those
+  kept.
 - **The creature's sounds are in, all thirteen; nobody has heard them as
   the app plays them** (SOUNDS.md, 2026-11-27). He made twelve of the
   thirteen in Suno at first (all but the steps) and pushed thirteen WAVs, 9.6 MB, on the branch
@@ -2172,7 +2189,8 @@ from the 6 designs ... eventually I'm sure they'll all be used".
     (`pet_swing`, `SWING_RATES`, the player's `rate`), a bump as each end
     of the seesaw meets the ground (`pet_bump`), its sigh as it settles
     into the bed (`pet_bed`). Of seven new cheers sent to him cut and
-    numbered he kept "1, 4 and 7": a stroke has five now. **Echo**: he
+    numbered he kept "1, 4 and 7": a stroke had five then, six since fq-64.
+    **Echo**: he
     finds "too much echo" in what Suno makes; of three levels he heard he
     chose "b - a little drier", so every effect is made with `--dry=0.8`
     (tools/sounds.py: what is more than 12 dB under a sound's loudest

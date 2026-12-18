@@ -1,6 +1,11 @@
 # Sounds for the creature
 
-**Where it stands (2026-11-27):** all thirteen are in the app, and since that evening a fourteenth, the music of
+**Since 2026-12-19 nine of the eighteen effects are made on his PC** (MiniMax H3 in ComfyUI: round 5, at the foot),
+and a tenth has one cheer more from there: eating, play, the wash, the scrubs, settling into the bed, waking, the
+swing, the seesaw's bump, dressing, and the sixth cheer. The rest, and the music, are Suno's as below. **A new sound
+effect is tried with H3 first; music is Suno's.**
+
+**Where it stood (2026-11-27):** all thirteen are in the app, and since that evening a fourteenth, the music of
 the creature's section (round 3, at the foot). Avsha made them in Suno and pushed the WAVs on the
 branch `sounds` (fifteen of them, in its folder `sounds/`);
 `tools/sounds_round1.sh` cut them into `audio/` (fifteen MP3s, 390 KB, from some 11 MB). Its numbers were read off
@@ -72,7 +77,8 @@ makes `audio/NAME.mp3` from pieces of downloads (a second take is `NAME_2`); `ta
 says what is missing. The recipe of this round, line by line, is `tools/sounds_round1.sh`. A sound that is cut again
 reaches the phones with the app's next version (`VERSION` in sw.js), under the same name.
 
-**Credit:** every file in `audio/` is cut from a sound Avsha generated with Suno (its Sounds tab), November 2026.
+**Credit:** every file in `audio/` is cut from a sound Avsha generated with Suno (its Sounds tab), November 2026, but
+for the ones round 5 lists, made with MiniMax H3 on his PC, December 2026.
 
 ## Round 2 (asked 2026-11-27, from his first try on his phone)
 
@@ -163,6 +169,55 @@ a plain cut where anything was changed. In the app they would start and stop wit
 across the speakers as the steps do (`pan`), at a low `v`: a hum under the creature's own sounds, not over them. A
 trick (a tap on the ride) has no sound in this round; the swing's whoosh could serve it, or a third prompt.
 
+## Round 5 (2026-12-18 and 19): made on his PC, with MiniMax H3 in ComfyUI
+
+Avsha, 2026-12-18: "suno is great in generating music but bad in sound effects, I actually didn't like any of the
+sounds it made for the creatures but was the best I could get at the time"; the local model of his Fight Night
+trailers "performed much better". So all eighteen effects were tried again with it, 87 takes, and 50 cuts went to him
+to hear. **He chose eleven files and kept the rest as they were** ("the rest aren't better than the current"):
+
+| File | Where it plays | His pick | The take, and the seconds of it |
+|---|---|---|---|
+| `pet_eat` | Feeding | eat B | `pet_eat` seed 1, 0.56 to 3.40 |
+| `pet_play` | Play: the dance, the seesaw's start | play A | `pet_play` seed 2, 0.16 to 3.0 |
+| `pet_chirp` | A stroke: a sixth cheer beside the five he had | cheer 5, "maybe" | `pet_chirp` seed 1, 0.60 to 1.56 |
+| `pet_wash` | The tub lands: a splash, then bubbles | wash B | `pet_wash` seed 2, 0.18 to 2.25 |
+| `pet_scrub` | The sponge, two in turn | A1 and A2 | `pet_scrub` seed 1, 0.15 to 0.75 and 1.05 to 1.65 |
+| `pet_bed` | It settles into the bed: a sigh | bed A | `pet_bed` seed 3, 3.08 to 4.40 |
+| `pet_wake` | Waking | wake A | `pet_wake` seed 1, 3.02 to 4.06 |
+| `pet_swing` | The swing's "whee" | swing B | `pet_swing` seed 1, 2.98 to 4.62 |
+| `pet_bump` | The seesaw's end meets the ground | bump B | `pet_bump` seed 2, 0.84 to 1.26 |
+| `wear_on` | Putting a thing on: one sound where there were two | dress A | `wear_on_b` seed 1, 3.02 to 3.38 |
+
+Kept, Suno's: `adopt`, `heart`, `level_up`, `new_item`, `pet_shine`, `pet_sleep`, `pet_walk`, `pet_yawn`, the five
+cheers, `pet_theme`. Of the new cheers he said "first 3 cheers sound like a cat mewing". The walk had four tries here
+(paper and felt, as they came and at the waddle's pace) and the steps of five rounds still won.
+
+**In the app.** Each file is the very cut he heard, byte for byte: trimmed, levelled, its end faded, nothing else
+(no `--dry`: these have no echo). `tools/sounds_round5.sh` makes them. Three are held under the common level by their
+sharpest click, so their `v` is higher: eat and dressing 1, the bump 0.6; measured so, eat's crunches are as loud as
+the old ones were. Two things in app.js follow the new sounds: the cookie's three bites are timed to eat's crunches
+(`bites`, and `sndAt` 0.4), and the swing does not start a "whee" while the last one sounds (it is 1.6 s long, and
+quick pushes laid one over another). Nobody has heard them on a phone in the app yet: **ask him**, about the sixth
+cheer first. To take it out: delete `audio/pet_chirp_6.mp3`, set `pet_chirp`'s `n` to 5 in `audio/sounds.json`, `table`.
+
+**How a sound is made.** `python tools/sounds_h3.py tools/sounds_h3.json OUT NAMES SEEDS [--video]`, with ComfyUI
+running: each prompt of `tools/sounds_h3.json` is made into a short film with sound, once a seed (about 25 s a take),
+and its sound is kept as `NAME_sSEED.flac`. Nothing leaves the PC. The takes are in `C:\Users\user\aura-sounds\h3`
+there **and nowhere else** (the prompt and the seed make a take again, and each file carries its own). They are cut
+with `tools/sounds.py`, which on his PC runs with ComfyUI's Python (its head says how).
+
+**Prompting H3 for an effect**, as found here (nobody who wrote this could listen: the takes were chosen for him by
+their measures and their pictures, and half of those choices did not please him, so send him more than one):
+- A prompt is a short film of the moment, and its "Audio:" line says what is heard and what is not. A close-up of a
+  small real animal gives small real sounds: crunches, squeaks, a splash, a sigh.
+- "Magical" gives music: every take of the sparkle, the heart, the gift, the new level and the adoption was a
+  sustained pad. Real objects (brass bar chimes, glass rods, a small bell, a soap bubble) gave clean strikes, and he
+  still preferred Suno's for all five: for a jingle, go to Suno.
+- "Soft", "muffled", "very quiet" give near silence. Ask for a thing "clearly heard, close to the microphone".
+- "A small pop" of a hat gave thumps under 150 Hz, as Suno's did; a silk bow with a snap fastener gave the click.
+- Its decoder clips what is too loud (`comfy/ldm/minimax/audio_vae.py`): of two takes, the one with fewer samples at
+  its peak.
 
 Later, if the first round sits well: a voice for each of the six creatures (the fox's chirp, the dragon's little
 growl, the axolotl's bubble), and sounds for the tricks.

@@ -1877,9 +1877,9 @@ const SOUNDS = {
   level_up: { n: 1, v: 0.8 },
   new_item: { n: 1, v: 0.75 },
   pet_bed: { n: 1, v: 0.45 },
-  pet_bump: { n: 1, v: 0.5 },
-  pet_chirp: { n: 5, v: 0.4 },
-  pet_eat: { n: 1, v: 0.6 },
+  pet_bump: { n: 1, v: 0.6 },
+  pet_chirp: { n: 6, v: 0.4 },
+  pet_eat: { n: 1, v: 1.0 },
   pet_play: { n: 1, v: 0.65 },
   pet_scrub: { n: 2, v: 0.5 },
   pet_shine: { n: 1, v: 0.5 },
@@ -1890,7 +1890,7 @@ const SOUNDS = {
   pet_walk: { n: 1, v: 0.9, loop: [0.12, 4.12] },
   pet_wash: { n: 1, v: 0.6 },
   pet_yawn: { n: 2, v: 0.6 },
-  wear_on: { n: 2, v: 0.6 }
+  wear_on: { n: 1, v: 1.0 }
 };
 /* SOUNDS:end */
 const SND = { buf: {}, turn: {}, live: [], timer: 0 };
@@ -3517,12 +3517,13 @@ const PET_ACTS = {
   /* Feeding (Avsha, 2026-11-27: "very simple, a star moving to creature's mouth without any reaction from it"). The
    * motion's first second is standing still, so it is entered at frame 10: the cookie lands as its head goes down
    * to it (frames 16 to 30), is eaten in three bites, each with crumbs, a squash and a crunch of the sound, and it
-   * ends looking up, with hearts and a hop. Times are seconds from the tap. */
+   * ends looking up, with hearts and a hop. Times are seconds from the tap: the bites are where the crunches of
+   * pet_eat.mp3 are (0.68, 1.4 and 2.12 s into it), so another sound here needs its own three. */
   e: E => {
     // its mouth: under its glasses' place, which the outfits' table has for each creature (a cat's is far lower in its frame than a fox's)
     const g = petBox(PETUI.kind, "glasses", "rest"), edge = PET_OVER.side * PET_FRAME, roof = PET_OVER.top * PET_FRAME;
-    const m = g ? E.pt((g[0] + g[2] / 2 - edge) / PET_FRAME, (g[1] + g[3] * 1.28 - roof) / PET_FRAME + 0.03) : E.pt(0.5, 0.55); E.treat = { t: 0, fly: 0.6, x0: E.W - 30, y0: E.H - 6, x1: m[0], y1: m[1], bites: [1.0, 1.55, 2.5], left: 3, whole: 3 };
-    E.play([{ name: "eat", from: 10, snd: PET_SND.e, sndAt: 1.0 }], () => { E.spawn("heart", ...E.pt(0.5, 0.34), 6); E.play([{ name: "hop" }], null, true); }); },
+    const m = g ? E.pt((g[0] + g[2] / 2 - edge) / PET_FRAME, (g[1] + g[3] * 1.28 - roof) / PET_FRAME + 0.03) : E.pt(0.5, 0.55); E.treat = { t: 0, fly: 0.6, x0: E.W - 30, y0: E.H - 6, x1: m[0], y1: m[1], bites: [1.08, 1.8, 2.52], left: 3, whole: 3 };
+    E.play([{ name: "eat", from: 10, snd: PET_SND.e, sndAt: 0.4 }], () => { E.spawn("heart", ...E.pt(0.5, 0.34), 6); E.play([{ name: "hop" }], null, true); }); },
   /* The walk (Avsha, the same day: "let the creature walk to one side of the screen until he disappears and emerge
    * from the other side walking back to the center"). It is drawn from three quarters, facing left ("stroll"): seen
    * from the front it stepped from side to side over a road that passed under it, "crab style". It goes off the left
@@ -3657,8 +3658,8 @@ function petSwing(E, stage, done) {
     seat.style.transform = `translate(calc(-50% + ${sx.toFixed(1)}px),${(-sy).toFixed(1)}px)`; ropes.forEach(r => { r.style.transform = `rotate(${(-th).toFixed(4)}rad)`; });
     if (on && !leaving) sc.place(sx * k, lift + sy * k, -th * 20); };
   const cap = () => { const amp = Math.hypot(th, om / w0); if (amp > top) { th *= top / amp; om *= top / amp; } };
-  // its "whee": once a swing and at her push, never two within a second, a little faster or slower each time and never the same twice running
-  const voice = () => { if (sc.t - wheeAt < 1) return; wheeAt = sc.t; let r; do { r = Math.floor(Math.random() * SWING_RATES.length); } while (r === whee); whee = r; snd("pet_swing", { rate: SWING_RATES[r], alive: () => !!PETUI && PETUI.scene === sc }); };
+  // its "whee": once a swing and at her push, never two within a second nor one over another (it has one voice), a little faster or slower each time and never the same twice running
+  const voice = () => { if (sc.t - wheeAt < 1 || SND.live.some(x => x.name === "pet_swing")) return; wheeAt = sc.t; let r; do { r = Math.floor(Math.random() * SWING_RATES.length); } while (r === whee); whee = r; snd("pet_swing", { rate: SWING_RATES[r], alive: () => !!PETUI && PETUI.scene === sc }); };
   const push = v => { om += v; cap(); sc.quiet = 0; touched = true; buzz(8); voice(); };
   sc.down = () => { moved = 0; };
   sc.move = (pt, d, dx) => { if (!on || sc.over) return; moved += d; om += dx / (Lr * k) * 7.5; cap(); sc.quiet = 0; touched = true; if (moved > 30) voice(); };
