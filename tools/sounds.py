@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The creature's sounds: from a download of Avsha's (Suno, SOUNDS.md) to the small files the app plays.
+"""The creature's sounds: from a take (Suno's until round 4, H3's on his PC since round 5: SOUNDS.md) to the small files the app plays.
 
     python3 tools/sounds.py look FILE                 where each take in a download starts and ends, its loudness, and
                                                       where its energy is (a phone's speaker gives little under 300 Hz)
@@ -36,8 +36,10 @@ Options of make:
 Every sound is brought to one loudness, measured as a phone gives it (300 to 6000 Hz, its loudest 300 ms), so `v`
 alone says how loud each is beside the others. A name with several takes is made as NAME_1, NAME_2 ...; the app plays
 them in turn. `table` copies audio/sounds.json into app.js: the table there is never written by hand.
-Needs ffmpeg and numpy. MP3 because every phone here decodes it (an iPhone does not play OGG)."""
-import json, os, re, subprocess, sys
+Needs ffmpeg and numpy; where ffmpeg's program is not installed (Avsha's PC), the same libraries through PyAV: run it
+there with ComfyUI's Python, C:\\Users\\user\\ComfyUI\\.venv\\Scripts\\python.exe (and PYTHONIOENCODING=utf-8 for `look`).
+MP3 because every phone here decodes it (an iPhone does not play OGG)."""
+import json, os, re, shutil, subprocess, sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,14 +54,40 @@ MUSIC = {"pet_theme"}   # long, and so larger than an effect may be
 BANDS = [(0, 150), (150, 300), (300, 1000), (1000, 3000), (3000, 8000), (8000, 22050)]
 
 
+# ffmpeg's own program where it is installed; where it is not (Avsha's PC), the same libraries through PyAV, which
+# ComfyUI's Python has: run this file with C:\Users\user\ComfyUI\.venv\Scripts\python.exe there. The filters are
+# ffmpeg's in both; only `pitch=` (rubberband) is not in PyAV's build.
+FFMPEG = shutil.which("ffmpeg")
+
+
 def read(path, rate=RATE):
     """A file's sound as one channel of floats."""
+    if not FFMPEG:
+        import av
+        out = []
+        with av.open(path) as f:
+            rs = av.AudioResampler(format="flt", layout="mono", rate=rate)
+            for fr in f.decode(audio=0):
+                out += [g.to_ndarray().reshape(-1) for g in rs.resample(fr)]
+            out += [g.to_ndarray().reshape(-1) for g in rs.resample(None)]
+        return np.concatenate(out).astype(np.float64) if out else np.zeros(0)
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", str(rate), "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
 
 def write(x, path, bitrate=BITRATE):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not FFMPEG:
+        import av
+        with av.open(path, "w") as f:
+            st = f.add_stream("libmp3lame", rate=RATE, layout="mono")
+            st.codec_context.bit_rate = int(bitrate.rstrip("k")) * 1000
+            y = np.clip(x, -1, 1).astype(np.float32)
+            for i in range(0, len(y), 1152 * 8):
+                fr = av.AudioFrame.from_ndarray(y[None, i:i + 1152 * 8], format="flt", layout="mono"); fr.sample_rate = RATE
+                for p in st.encode(fr): f.mux(p)
+            for p in st.encode(None): f.mux(p)
+        return
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-i", "-", "-ac", "1", "-ar", str(RATE), "-c:a", "libmp3lame", "-b:a", bitrate, path],
                    input=np.clip(x, -1, 1).astype(np.float32).tobytes(), check=True)
 
@@ -67,6 +95,26 @@ def write(x, path, bitrate=BITRATE):
 def shaped(x, filters):
     """Floats through ffmpeg's filters, back as floats."""
     if not filters: return x
+    if not FFMPEG:
+        import av, av.filter
+        from fractions import Fraction
+        g = av.filter.Graph()
+        prev = src = g.add_abuffer(format="flt", sample_rate=RATE, layout="mono", time_base=Fraction(1, RATE))
+        for spec in filters + [f"aresample={RATE}", "aformat=sample_fmts=flt:channel_layouts=mono"]:
+            name, _, args = spec.partition("=")
+            node = g.add(name, args or None); prev.link_to(node); prev = node
+        sink = g.add("abuffersink"); prev.link_to(sink); g.configure()
+        y, out, n = x.astype(np.float32), [], 4096
+
+        def drain():
+            while True:
+                try: out.append(sink.pull().to_ndarray().reshape(-1))
+                except (av.error.BlockingIOError, av.error.EOFError, BlockingIOError, EOFError): return
+        for k, i in enumerate(range(0, len(y), n)):
+            fr = av.AudioFrame.from_ndarray(y[None, i:i + n], format="flt", layout="mono"); fr.sample_rate = RATE; fr.pts = i; fr.time_base = Fraction(1, RATE)
+            src.push(fr); drain()
+        src.push(None); drain()
+        return np.concatenate(out).astype(np.float64) if out else np.zeros(0)
     out = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-i", "-", "-af", ",".join(filters), "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"],
                          input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
     return np.frombuffer(out, dtype=np.float32).astype(np.float64).copy()

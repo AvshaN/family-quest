@@ -1,0 +1,167 @@
+{
+ "style": "Macro close-up of a tiny creature in a quiet, softly lit room, shallow depth of field, natural and realistic. The sound is recorded close with a good microphone in a padded, silent room: clear, dry and intimate.",
+ "tail": "No music, no singing, no speech, no words, no narration, no human voice. No background noise, no room echo, no reverb.",
+ "jobs": [
+  {
+   "name": "pet_chirp",
+   "seconds": 6,
+   "prompt": "A hand gently strokes a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, sitting on a soft blanket. It closes its eyes with pleasure and leans into the finger.\n\nTimeline:\n[0s-1.5s] A finger strokes its head; it gives a soft happy coo.\n[1.5s-3s] The finger strokes its back; it gives a little purring trill.\n[3s-4.5s] It nuzzles the finger and gives a quiet delighted chirp.\n[4.5s-6s] It sighs contentedly, eyes closed.\n\nCamera: one still close-up shot.\n\nAudio: only the little creature's happy sounds, very close, each short and separate with quiet between them: a soft coo, a purring trill, a tiny delighted chirp, a small contented sigh. Gentle, round and warm, high but never shrill, like a happy guinea pig or a purring kitten. No words."
+  },
+  {
+   "name": "pet_eat",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits on a clean wooden table and eats a small round cookie held in its paws.\n\nTimeline:\n[0s-1s] It takes a first bite: a crisp little crunch.\n[1s-2.5s] Two more small crunchy bites, crumbs falling, soft munching between them.\n[2.5s-5s] It swallows, licks its lips and gives a tiny contented hum.\n\nCamera: one still close-up shot.\n\nAudio: only the creature eating, very close: three crisp little cookie crunches with soft quick munching between them, then a tiny satisfied hum. Nothing else is heard."
+  },
+  {
+   "name": "pet_play",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur plays happily on a soft rug, bouncing on the spot and spinning around with joy.\n\nTimeline:\n[0s-1.5s] It bounces up and down, giggling.\n[1.5s-3.5s] It hops in a little circle, paws patting the rug.\n[3.5s-5s] It lands and squeaks with delight.\n\nCamera: one still close-up shot.\n\nAudio: only the creature playing, very close: a short bubbly giggling chirp, the soft light patter of its little paws as it bounces, and a happy squeak at the end. Playful and bright, not babyish. No words."
+  },
+  {
+   "name": "pet_wash",
+   "seconds": 5,
+   "prompt": "A small round wooden tub of warm soapy water stands on a table. A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits in it, surrounded by white foam and soap bubbles.\n\nTimeline:\n[0s-0.5s] It drops into the water with one small soft splash.\n[0.5s-5s] Bubbles fizz and pop gently all around it as the foam rises.\n\nCamera: one still close-up shot.\n\nAudio: only the bath, very close: one small soft splash of water, then gentle continuous fizzing and popping of tiny soap bubbles. Light and playful. No voice."
+  },
+  {
+   "name": "pet_scrub",
+   "seconds": 5,
+   "prompt": "A soft yellow sponge full of foam scrubs the fluffy back of a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, which sits in a small bath of soapy water.\n\nTimeline:\n[0s-5s] The sponge rubs quickly back and forth over its foamy fur in short strokes, with short pauses between strokes.\n\nCamera: one still close-up shot of the sponge on the fur.\n\nAudio: only the scrubbing, very close: quick soft squelchy rubs of a wet foamy sponge on fur, with little squeaky-clean squeaks and the fizz of foam, in short separate strokes. No splash, no voice."
+  },
+  {
+   "name": "pet_shine",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, just washed, sits in soft light; its clean fur suddenly gleams and a twinkle of tiny stars of light sweeps across it.\n\nTimeline:\n[0s-1s] It sits still.\n[1s-2.5s] A sparkle of light runs over its fur and twinkles.\n[2.5s-5s] The twinkles fade; it looks pleased.\n\nCamera: one still close-up shot.\n\nAudio: only a bright magical sparkle: a quick rising glitter of tiny soft bells as the light runs over it, then silence. Soft, not sharp.",
+   "style": "Close-up of a tiny fluffy creature in a dark, elegant room at night, soft glowing light, shallow depth of field, cinematic and magical but grown-up. The sound is clean and close, recorded in a silent studio.",
+   "tail": "No singing, no speech, no words, no human voice, no drums, no beat, no song, no background noise, no room echo."
+  },
+  {
+   "name": "pet_walk",
+   "seconds": 6,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur walks across a thick soft wool rug from left to right, with small quick steps.\n\nTimeline:\n[0s-6s] It walks steadily at an even pace, about three little steps a second.\n\nCamera: low, side view, the camera follows it slowly.\n\nAudio: only its footsteps, very close: soft light muffled pats of small padded paws on a thick carpet, even and regular, about three steps a second. Light and small, no thumps, no wooden floor. No voice."
+  },
+  {
+   "name": "pet_yawn",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits on a soft cushion in dim evening light, getting sleepy.\n\nTimeline:\n[0s-2s] It opens its mouth in a big sleepy yawn.\n[2s-3s] It ends the yawn with a tiny sigh.\n[3s-5s] It blinks slowly and settles down.\n\nCamera: one still close-up shot.\n\nAudio: only the creature, very close: a tiny high sleepy yawn of a small animal ending in a little soft sigh. Gentle and cute, not a human yawn. No words."
+  },
+  {
+   "name": "pet_sleep",
+   "seconds": 10,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur is fast asleep, curled up in a round fluffy bed in a dark quiet room; its little belly rises and falls slowly.\n\nTimeline:\n[0s-10s] It sleeps peacefully, breathing slowly and evenly.\n\nCamera: one still close-up shot.\n\nAudio: only the slow soft breathing of a very small sleeping animal, very close and quiet: a light breath in, a light breath out with the faintest little whistle, a long calm pause between breaths. Small and light, never deep, never a snore of a big animal or a person.",
+   "tail": "No music, no speech, no words, no human voice. No background noise, no room echo, no reverb."
+  },
+  {
+   "name": "pet_wake",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur wakes up in a round fluffy bed in the morning light.\n\nTimeline:\n[0s-1.5s] It stretches its little arms up with a stretchy squeak.\n[1.5s-3s] It opens its eyes wide and gives a bright cheerful chirp.\n[3s-5s] It sits up, alert and happy.\n\nCamera: one still close-up shot.\n\nAudio: only the creature, very close: a short stretchy squeak, then a bright cheerful little chirp. Cute, soft, not shrill. No words."
+  },
+  {
+   "name": "pet_bed",
+   "seconds": 5,
+   "prompt": "A round, thick, fluffy cushion bed lies on the floor in a dim room. A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur hops into it.\n\nTimeline:\n[0s-1s] It lands in the cushion, which puffs softly around it.\n[1s-2.5s] It curls up and lets out a tiny contented sigh.\n[2.5s-5s] It lies still, eyes closed.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: a soft fluffy poof as it lands in the thick cushion, then a tiny contented sigh of the small creature. Gentle, no thump, no bass. No words."
+  },
+  {
+   "name": "pet_swing",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits on a tiny wooden swing hanging on two ropes and swings happily back and forth past the camera.\n\nTimeline:\n[0s-1.5s] It swings toward the camera with a happy little squeal.\n[1.5s-3s] It swings away.\n[3s-5s] It swings back again with another happy squeal.\n\nCamera: one still close-up shot from the front.\n\nAudio: only these, very close: a soft airy whoosh as the swing passes, and a tiny high happy 'wheee' of the little creature. Short, playful and cute. No words, no whale or bird calls."
+  },
+  {
+   "name": "pet_bump",
+   "seconds": 5,
+   "prompt": "A tiny wooden seesaw with a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur on one end, on a soft padded play mat.\n\nTimeline:\n[0s-1s] Its end of the seesaw comes down and touches the mat with a small soft bump.\n[1s-2.5s] The other end comes down with another small bump.\n[2.5s-4s] Its end comes down again: bump.\n\nCamera: one still close-up shot.\n\nAudio: only the seesaw, very close: small soft wooden bumps as each end touches the padded mat, each with a tiny springy bounce, short and separate. Cute and light, no heavy thud. No voice."
+  },
+  {
+   "name": "wear_on",
+   "seconds": 5,
+   "prompt": "A tiny knitted hat is placed on the head of a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, then taken off and put on again.\n\nTimeline:\n[0s-1.5s] The hat is put on: a quick soft swish of fabric and a small pop.\n[1.5s-3s] It is taken off with a swish.\n[3s-5s] It is put on again: swish and a small pop.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: quick soft swishes of cloth and a small light pop as the hat settles on its head. Bright and airy, no bass, no thump. No voice."
+  },
+  {
+   "name": "heart",
+   "seconds": 5,
+   "prompt": "A small glowing pink heart of light appears in the air above a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur and bursts into a soft glitter that drifts down.\n\nTimeline:\n[0s-1s] The heart pops into the air.\n[1s-3s] It bursts into glitter that floats down and fades.\n[3s-5s] Stillness.\n\nCamera: one still close-up shot.\n\nAudio: only a warm soft little pop as the heart appears, then a gentle glittery shimmer of tiny chimes that fades away. Sweet and soft.",
+   "style": "Close-up of a tiny fluffy creature in a dark, elegant room at night, soft glowing light, shallow depth of field, cinematic and magical but grown-up. The sound is clean and close, recorded in a silent studio.",
+   "tail": "No singing, no speech, no words, no human voice, no drums, no beat, no song, no background noise, no room echo."
+  },
+  {
+   "name": "new_item",
+   "seconds": 5,
+   "prompt": "A small gift box in front of a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur opens by itself and a shimmer of golden light rises out of it.\n\nTimeline:\n[0s-0.5s] The lid lifts.\n[0.5s-2.5s] Golden light and sparkles rise out of the box.\n[2.5s-5s] The sparkles settle and fade.\n\nCamera: one still close-up shot.\n\nAudio: only a magical reveal: a shimmer of soft chimes rising into a gentle sparkle, as a gift appears, then fading. Clean and elegant.",
+   "style": "Close-up of a tiny fluffy creature in a dark, elegant room at night, soft glowing light, shallow depth of field, cinematic and magical but grown-up. The sound is clean and close, recorded in a silent studio.",
+   "tail": "No singing, no speech, no words, no human voice, no drums, no beat, no song, no background noise, no room echo."
+  },
+  {
+   "name": "level_up",
+   "seconds": 6,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur glows as a ring of golden sparkles spirals up around it and bursts into light above its head.\n\nTimeline:\n[0s-1.5s] Sparkles start to spiral up around it.\n[1.5s-2.5s] They burst into a bright star of light above its head.\n[2.5s-6s] The light rings out and slowly fades.\n\nCamera: one still close-up shot.\n\nAudio: a level-up chime for an elegant game: a quick rising run of small bright bells, ending on one bright sparkling chord that rings out and fades away slowly. Magical and satisfying, clean, no drums.",
+   "style": "Close-up of a tiny fluffy creature in a dark, elegant room at night, soft glowing light, shallow depth of field, cinematic and magical but grown-up. The sound is clean and close, recorded in a silent studio.",
+   "tail": "No singing, no speech, no words, no human voice, no drums, no beat, no song, no background noise, no room echo."
+  },
+  {
+   "name": "adopt",
+   "seconds": 5,
+   "prompt": "A dark room at night. Tiny golden sparks gather and swirl over a softly glowing spot on the floor; then, with a soft whoosh and a burst of light, a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur appears there.\n\nTimeline:\n[0s-2s] The sparks gather and swirl, the glow grows.\n[2s-2.5s] Whoosh: a burst of light and the creature appears.\n[2.5s-5s] It looks around, the last sparkles fading.\n\nCamera: one still close-up shot.\n\nAudio: a magical welcome: a soft rising shimmer of small bells and a warm swelling chord while the sparks gather, then a soft airy whoosh and a sparkle as the creature appears, fading out. Clean, no voice.",
+   "style": "Close-up of a tiny fluffy creature in a dark, elegant room at night, soft glowing light, shallow depth of field, cinematic and magical but grown-up. The sound is clean and close, recorded in a silent studio.",
+   "tail": "No singing, no speech, no words, no human voice, no drums, no beat, no song, no background noise, no room echo."
+  },
+  {
+   "name": "pet_walk_b",
+   "seconds": 6,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur walks across a large sheet of thick drawing paper on a table, from left to right, with small quick steps.\n\nTimeline:\n[0s-6s] It walks steadily at an even pace, about three little steps a second.\n\nCamera: low, side view, close, the camera follows it slowly.\n\nAudio: only its footsteps, close and clearly heard: light quick pitter-patter of tiny paws on paper, soft little taps, even and regular, about three steps a second. Small and light, no thumps. No voice."
+  },
+  {
+   "name": "pet_walk_c",
+   "seconds": 6,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur trots across a thick grey felt mat, from left to right, with small quick steps.\n\nTimeline:\n[0s-6s] It trots steadily at an even pace, about three little steps a second.\n\nCamera: low, side view, close, the camera follows it slowly.\n\nAudio: only its footsteps, close and clearly heard: soft padded pats of tiny paws on felt, gentle but distinct, even and regular, about three steps a second. Small and light, no thumps, no wooden floor. No voice."
+  },
+  {
+   "name": "pet_sleep_b",
+   "seconds": 10,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur is fast asleep, curled up in a round fluffy bed, very close to the camera; its little belly rises and falls.\n\nTimeline:\n[0s-10s] It sleeps peacefully, breathing slowly and evenly.\n\nCamera: one still close-up shot of its face.\n\nAudio: its soft sleeping breathing, very close to the microphone and clearly heard above silence: a light airy breath in through its tiny nose, a gentle breath out with a faint high little whistle, then a calm pause of about two seconds, again and again. Small and light, never deep, never a snore of a big animal or a person.",
+   "tail": "No music, no speech, no words, no human voice. No background noise, no hum, no room echo, no reverb."
+  },
+  {
+   "name": "pet_shine_b",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, just washed, sits on a table beside a small wind chime of thin glass rods. A finger brushes the glass rods once.\n\nTimeline:\n[0s-1s] Stillness.\n[1s-2s] The finger brushes the glass rods: they tinkle brightly.\n[2s-5s] They ring out softly and fall silent; the creature looks up, pleased.\n\nCamera: one still close-up shot.\n\nAudio: only the glass chimes, very close: one quick bright glittering run of tiny glass chimes, then their soft ringing fading away into silence. Light and delicate, not sharp."
+  },
+  {
+   "name": "pet_shine_c",
+   "seconds": 5,
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, just washed, sits on a table. A tiny silver bell is shaken quickly once beside it, and a few small crystal beads are dropped onto a glass plate.\n\nTimeline:\n[0s-1s] Stillness.\n[1s-2.5s] A quick shimmer of the tiny bell and the crystal beads tinkling on glass.\n[2.5s-5s] Silence; the creature looks pleased.\n\nCamera: one still close-up shot.\n\nAudio: only a quick bright twinkle, very close: a tiny silver bell shimmering and small crystal beads tinkling, rising and then fading out quickly. Delicate and soft, not sharp."
+  },
+  {
+   "name": "wear_on_b",
+   "seconds": 5,
+   "prompt": "Fingers quickly put a tiny silk bow tie on a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, fasten it with a small snap, take it off and put it on again.\n\nTimeline:\n[0s-1.5s] The silk bow is flicked into place with a quick rustle and fastened with a tiny snap click.\n[1.5s-3s] It is pulled off with a rustle.\n[3s-5s] It is put on again: a rustle and a tiny snap click.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: quick light rustles of silky fabric, each a short bright swish, and tiny crisp snap clicks of a press button. Light, airy and high, no thumps, no bass. No voice."
+  },
+  {
+   "name": "wear_on_c",
+   "seconds": 5,
+   "prompt": "A tiny knitted wool hat is slipped onto the head of a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur, adjusted with a little tug, taken off and slipped on again.\n\nTimeline:\n[0s-1.5s] The hat is slipped on with a soft quick swish of wool.\n[1.5s-3s] A little tug, then it is pulled off with a swish.\n[3s-5s] It is slipped on again with a swish.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: short soft swishes and brushes of knitted fabric over fur, quick and light, like cloth rubbing near a microphone. Airy, no thumps, no bass, no taps. No voice."
+  },
+  {
+   "name": "heart_b",
+   "seconds": 5,
+   "tail": "No music, no melody, no other instruments, no singing, no speech, no words, no human voice. No background noise, no room echo.",
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits on a table in soft evening light. A single shiny soap bubble floats down in front of it and pops; at that moment a finger lightly brushes a few thin glass wind-chime rods beside it.\n\nTimeline:\n[0s-1s] The bubble floats down.\n[1s-1.3s] It pops: a tiny bright pop.\n[1.3s-3s] The glass rods tinkle softly and fade.\n[3s-5s] Silence; the creature looks pleased.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: one tiny soft bright pop of a soap bubble, then a gentle short tinkle of a few glass chimes fading into silence. Warm and soft."
+  },
+  {
+   "name": "new_item_b",
+   "seconds": 5,
+   "tail": "No music, no melody, no other instruments, no singing, no speech, no words, no human voice. No background noise, no room echo.",
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits in front of a small brass mark tree: a row of thin hanging brass bar chimes, from long to short. A finger slowly sweeps along the whole row, from the long rods to the short ones.\n\nTimeline:\n[0s-0.5s] Stillness.\n[0.5s-2s] The finger sweeps along the chimes: a rising shimmer.\n[2s-5s] The chimes ring out and fade; the creature watches, delighted.\n\nCamera: one still close-up shot.\n\nAudio: only the bar chimes, very close: a smooth rising glissando of tiny brass chimes, a sparkling shimmer from low to high, then ringing out softly and fading away. Clean and delicate."
+  },
+  {
+   "name": "level_up_b",
+   "seconds": 6,
+   "tail": "No music, no melody, no other instruments, no singing, no speech, no words, no human voice. No background noise, no room echo.",
+   "prompt": "A tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur sits proudly on a table between a small brass mark tree, a row of thin hanging bar chimes, and a small brass bell. A finger sweeps quickly along the chimes from long to short, then strikes the bell once.\n\nTimeline:\n[0s-0.3s] Stillness.\n[0.3s-1.5s] A quick rising sweep along the bar chimes.\n[1.5s-2s] The small bell is struck once: one bright clear ring.\n[2s-6s] Everything rings out and slowly fades.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: a quick rising glittering run of tiny brass chimes, then one bright clear bell tone ringing out over them and fading slowly into silence. Bright, satisfying, clean."
+  },
+  {
+   "name": "adopt_b",
+   "seconds": 5,
+   "tail": "No music, no melody, no other instruments, no singing, no speech, no words, no human voice. No background noise, no room echo.",
+   "prompt": "A dark room at night. A small brass mark tree, a row of thin hanging bar chimes, glints in the dark. A hand sweeps slowly along the chimes; then a silk cloth is whisked away quickly through the air, revealing a tiny fluffy creature the size of a hamster, with big dark eyes and soft cream fur.\n\nTimeline:\n[0s-2s] The hand sweeps slowly along the chimes: a long soft rising shimmer.\n[2s-2.5s] The silk cloth is whisked away with a soft airy whoosh: the creature is revealed.\n[2.5s-5s] The chimes fade; the creature looks around.\n\nCamera: one still close-up shot.\n\nAudio: only these, very close: a slow soft rising shimmer of tiny brass bar chimes for two seconds, then one soft airy whoosh of silk through the air, then the chimes fading into silence. Clean and gentle."
+  }
+ ]
+}
