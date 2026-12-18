@@ -7,7 +7,8 @@
  *   /__run?fn=nightlyDigest|monthlyClose[&now=2026-12-01T00:30:00]   runs a timer (at that time) and returns the emails sent
  *   /__sheet?tab=Tokens                                               returns a tab's rows
  *   /__now?t=2026-12-10T18:00:00                                      the script's clock from now on (no t: the real one)
- *   /__load  (POST {tab, rows})                                       appends rows to a tab, to stage a history
+ *   /__load  (POST {tab, rows})                                       appends rows to a tab, to stage a history (a first cell such as
+ *                                                                     "2026-12-17T22:32:00+02:00" is kept as a date and time, as the Sheet keeps it)
  *   /__score?y=2026&m=12                                              the script's ranking for a month
  *   /__mails                                                          the emails sent since last asked
  *   /__lag?ms=4000[&get=1]                                            the Sheet answers that much later, as Google does (get=1: only its readings, so an old answer can arrive after a write)
@@ -121,7 +122,8 @@ http.createServer((req, res) => {
   }
   if (u.pathname === "/__load") {
     let body = ""; req.on("data", c => body += c);
-    return req.on("end", () => { const b = JSON.parse(body), t = SS.getSheetByName(b.tab); b.rows.forEach(r => t.appendRow(r)); send(200, "application/json", JSON.stringify({ rows: t.rows.length })); });
+    return req.on("end", () => { const b = JSON.parse(body), t = SS.getSheetByName(b.tab);
+      b.rows.forEach(r => t.appendRow(/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(r[0]) ? [new FakeDate(r[0])].concat(r.slice(1)) : r)); send(200, "application/json", JSON.stringify({ rows: t.rows.length })); });
   }
   if (u.pathname === "/__sheet") { const t = SS.getSheetByName(u.query.tab); return send(200, "application/json", JSON.stringify(t ? t.rows : null)); }
   if (u.pathname === "/config.js") return send(200, "text/javascript", `window.FQ_CONFIG = { apiUrl: "http://localhost:${PORT}/exec" };`);

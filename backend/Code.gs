@@ -65,7 +65,7 @@ var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson:
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 17;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs; 17: a full week counts whole in the month its Saturday is in (from December 2026), and the rows sent begin on a Sunday
+var API = 18;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs; 17: a full week counts whole in the month its Saturday is in (from December 2026), and the rows sent begin on a Sunday; 18: every row sent carries its hour (`w`), and the evening email names who played after the last one went
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -187,9 +187,7 @@ function guard_(fn) {
 function state_() {
   var now = new Date(), today = ymd_(now), y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
   var pm = m === 1 ? [y - 1, 12] : [y, m - 1];
-  // from the Sunday on or before last month's 1st: last month's first week counts whole (scoreMonth_), so the phones need its days
-  var from = pm[0] + "-" + pad_(pm[1]) + "-01";
-  from = addDays_(from, -new Date(pm[0], pm[1] - 1, 1).getDay());
+  var from = rowsFrom_(today);
   return {
     ok: true,
     api: API,
@@ -751,10 +749,13 @@ function nightlyDigest() {
   var r = report_(today, y, m), n = r.girls.filter(function (g) { return g.today.played; }).length;
   var missing = r.girls.filter(function (g) { return !g.today.played; }).map(function (g) { return g.name; });
   var dow = DAYS_FULL[new Date(y, m - 1, Number(today.slice(8))).getDay()];
-  var headline = n === r.girls.length ? "כולן שיחקו היום" : n + " מתוך " + r.girls.length + " שיחקו היום" + (missing.length ? " · חסרה: " + joinHe_(missing.map(nm_)) : "");
+  // "not yet": a girl may still play after the email goes (Avsha, 2026-12-18: the email had one twin missing, the app
+  // had her playing: she played at 22:32), and the next evening's email says who did
+  var headline = n === r.girls.length ? "כולן שיחקו היום" : n + " מתוך " + r.girls.length + " שיחקו היום" + (missing.length ? " · עוד " + (missing.length > 1 ? "לא שיחקו: " : "לא שיחקה: ") + joinHe_(missing.map(nm_)) : "");
+  var late = lateYesterday_(today);
   var sub = "יום " + dow + ", " + Number(today.slice(8)) + " ב" + MONTHS[m - 1] + " · נשארו " + r.daysLeft + " ימים לחודש";
   mail_(appName_() + " · " + dow + " " + Number(today.slice(8)) + "." + m + " · " + (n === r.girls.length ? "כולן שיחקו" : n + " מתוך " + r.girls.length + " שיחקו"),
-    shell_(headline, sub, [todaySection_(r), marksSection_(r), gradesSection_(r), examsSection_(r), pagesSection_(r), monthSection_(r, "החודש · " + MONTHS[m - 1]), focusSection_(r), lifetimeSection_(r)], footer_(r)));
+    shell_(headline, sub, [todaySection_(r, late), marksSection_(r), gradesSection_(r), examsSection_(r), pagesSection_(r), monthSection_(r, "החודש · " + MONTHS[m - 1]), focusSection_(r), lifetimeSection_(r)], footer_(r)));
 }
 
 function monthlyClose() {
@@ -900,17 +901,28 @@ function shell_(headline, sub, sections, footer) {
     sections.join("") +
     "<tr><td style='padding:20px 16px 22px;font-size:13px;color:" + C.soft + ";line-height:1.6'>" + footer + "</td></tr></table></td></tr></table></body></html>";
 }
-function todaySection_(r) {
+/* The girls who played yesterday after yesterday's email went (at the hour of digest_hour, or up to a quarter of an hour
+ * after it): yesterday's email said they had not played yet. */
+function lateYesterday_(today) {
+  var y = addDays_(today, -1), from = pad_(Math.max(0, Math.min(23, Number(setting_("digest_hour")) || 21))) + ":00", rows = answers_();
+  return profiles_().map(function (p) {
+    var reg = rows.filter(function (x) { return x.p === p.id && x.d === y && !x.r; });
+    return reg.length >= 5 && reg[0].w >= from ? { name: p.name, at: reg[0].w, ok: reg.filter(function (x) { return x.ok; }).length } : null;
+  }).filter(Boolean).map(function (x) { x.from = from; return x; });
+}
+function todaySection_(r, late) {
   var rows = r.girls.map(function (g) {
     var t = g.today;
     return "<tr>" + td_(who_(g)) +
-      td_((t.played ? "<b>" + t.ok + "</b> מתוך 5" : "<span style='color:" + C.bad + "'>לא שיחקה</span>") + paceLine_(t)) +
+      td_((t.played ? "<b>" + t.ok + "</b> מתוך 5" : "<span style='color:" + C.bad + "'>עוד לא שיחקה</span>") + paceLine_(t)) +
       td_(t.rev === null ? "<span style='color:" + C.soft + "'>—</span>" : t.rev ? "<span style='color:" + C.good + "'>ניצחה</span>" : "<span style='color:" + C.bad + "'>הפסידה</span>") +
       td_(t.points ? "<b>" + ltr_("+" + t.points) + "</b>" : "—") +
       td_(g.week) +
       td_(t.at || "—", "color:" + C.soft) + "</tr>";
   });
-  return section_("Today", "היום", table_(["", "ציון", "נקמה", "נקודות", "ימים השבוע", "שעה"], rows));
+  var after = (late || []).length ? "<p style='margin:10px 0 0;font-size:13px;color:" + C.soft + "'>אתמול אחרי " + ltr_(late[0].from) + ": " +
+    late.map(function (x) { return nm_(x.name) + " שיחקה ב־" + ltr_(x.at) + ", " + x.ok + " מתוך 5"; }).join("; ") + ".</p>" : "";
+  return section_("Today", "היום", table_(["", "ציון", "נקמה", "נקודות", "ימים השבוע", "שעה"], rows) + after);
 }
 /* Under her score: how long a question took her (the median), or "too fast" in red on a rushed day. Kept short:
  * the column is narrow on a phone, and the Focus section says the rest. */
@@ -1136,14 +1148,23 @@ function profiles_() {
              flavor: String(r[5] || ""), aura: String(r[6] || "orchid"), pic: picStamp_(r[7]), pet: String(r[8] || "") };
   });
 }
+/* The first day of the rows the phones are sent: the Sunday on or before last month's 1st (last month's first week counts
+ * whole in scoreMonth_, so the phones need its days). */
+function rowsFrom_(today) {
+  var y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)), pm = m === 1 ? [y - 1, 12] : [y, m - 1];
+  var first = pm[0] + "-" + pad_(pm[1]) + "-01";
+  return addDays_(first, -new Date(pm[0], pm[1] - 1, 1).getDay());
+}
 function answers_() {
   if (ROWS_) return ROWS_;
-  var recent = addDays_(ymd_(new Date()), -1);
+  // the hour of each row the phones are sent (his day-by-day table, from api 18; until then yesterday's and today's only):
+  // a round's rows share one moment, so it is worked out once for each
+  var recent = rowsFrom_(ymd_(new Date()));
   return (ROWS_ = values_("Answers").slice(1).filter(function (r) { return r[2] !== ""; }).map(function (r) {
     var d = dateText_(r[1]);
     var x = { d: d, p: String(r[2]), q: String(r[3]), pool: String(r[4]), t: String(r[5]), l: Number(r[6]) || 1,
              ok: Number(r[7]) ? 1 : 0, r: kind_(r[8]), s: Number(r[9]) || 0, f: String(r[10] || ""),
-             w: d >= recent && r[0] instanceof Date ? Utilities.formatDate(r[0], TZ, "HH:mm") : "" };
+             w: d >= recent && r[0] instanceof Date ? hm_(r[0]) : "" };
     if (r[11] !== undefined && r[11] !== "") x.a = String(r[11]);   // what she answered, on a row that has it
     return x;
   }));
@@ -1194,6 +1215,7 @@ function makeCode_() {
   return s;
 }
 function ymd_(d) { var k = d.getTime(); return FMT_[k] || (FMT_[k] = Utilities.formatDate(d, TZ, "yyyy-MM-dd")); }
+function hm_(d) { var k = "h" + d.getTime(); return FMT_[k] || (FMT_[k] = Utilities.formatDate(d, TZ, "HH:mm")); }
 function dateText_(v) { return v instanceof Date ? ymd_(v) : String(v).slice(0, 10); }
 function addDays_(s, n) {
   var d = new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8)) + n);

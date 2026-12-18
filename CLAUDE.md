@@ -77,7 +77,8 @@ tests with the girls and gives feedback; Claude writes the code.
   2026-12-17: what she answered when wrong, rehearsals of exams (kind 4),
   each phone's report, `phone` and `phones`; 17 the same day: a full week
   counts whole in the month of its Saturday, and the rows sent begin on a
-  Sunday):
+  Sunday; 18 since 2026-12-18: every row sent carries its hour, and the
+  evening email says "not yet" and names who played after the last one):
   the app is live
   the minute it is pushed, the script only when it is put in the Sheet
   (until 2026-12-16 by his paste; since then by one command on his PC,
@@ -104,7 +105,10 @@ tests with the girls and gives feedback; Claude writes the code.
   once a request (`values_`, dropped by `wrote_()` after every write and at
   each entry point: add `wrote_()` after any new write) and formats a row's
   hour only for yesterday's and today's rows. Before: 20 readings and 1,261
-  date formats for 315 rows; after, 5 and 22. `sw.js` serves its copy of a
+  date formats for 315 rows; after, 5 and 22. Since api 18 every row the
+  phones are sent has its hour (his day-by-day table), worked out once for
+  each moment (`hm_`: a round's rows share one): 185 formats for 762 rows on
+  the simulator. **Ask what his Settings' speed line says after it.** `sw.js` serves its copy of a
   file when the site has not answered in 2.5 s, so `index.html` and `app.js`
   can be of two versions for one opening: keep a change to one harmless to
   the other. Dad's Settings tab says how long the Sheet took (`loadCard`):
@@ -767,6 +771,12 @@ tests with the girls and gives feedback; Claude writes the code.
   score like "3/5": Gmail read a girl's name followed by ": 3/5" as a street address (her name as the street, 3 the number, 5 the flat) and linked it to Maps
   (2026-11-11). Scores are "3 מתוך 5" and `nm_()` puts an invisible joiner in each name.
   The digest timer has `nearMinute(0)`; without it Google fires at any minute of the hour.
+  **A girl may play after the evening email** (Avsha, 2026-12-18: the email had the gymnast
+  twin missing and the app had her playing; she played at 22:32, the email went at 21:00).
+  Since api 18 the email says "עוד לא שיחקה" (its headline "עוד לא שיחקה: ..."), and the next
+  evening's says under its Today table who played yesterday after `digest_hour` and when
+  (`lateYesterday_`: "אתמול אחרי 21:00: ... שיחקה ב־22:32, 4 מתוך 5"). Moving the email later
+  was not chosen: it needs `setup` run again in the editor, and a day still ends after it.
 - **Dad's screen is laid out to be found in** (2026-12-01; app.js
   "Dad's screen, laid out to be found in", app.css's last block). His
   words: "although we have tabs, the scrolling down in some is very long
@@ -837,7 +847,15 @@ tests with the girls and gives feedback; Claude writes the code.
   letter. **One tab is the PC's alone, "מעקב"** (`parentTrack`): eight
   weeks day by day for the three (a cell in her colour, fuller the more of
   her five were right; a tap shows what each was asked that day and how
-  she answered, arrows step a day), and **the new questions left in each
+  she answered, arrows step a day; since 2026-12-18, his three notes on
+  it: a cell's tip and a day's head have the hour of her five, every day's
+  from the script of api 18 and yesterday's and today's before it, which
+  is what the script had sent; a week's date stands over its Sunday, the
+  week's first cell from the right, where it had stood over its Saturday;
+  and the table starts at the first week the phone holds rows of, so
+  that no week stands empty before the app began, nor in a month's first
+  days, when the phones hold rows from the Sunday before last month's
+  1st and eight weeks reach further: `--wk` is the count), and **the new questions left in each
   subject as days of play** (`stockOf`: her share of the pool that her
   class has reached and that neither she nor her classmate has met, at
   two a day for math and English and by the subject's weight for the
@@ -1041,7 +1059,8 @@ tests with the girls and gives feedback; Claude writes the code.
 - `node tools/sheet_sim.js 8765` runs `Code.gs` on an in-memory Sheet and
   serves the app live against it (`/?k=TEST42`; `/__run?fn=...&now=...`
   runs a timer, `/__sheet?tab=...` shows a tab, `/__now?t=...` sets the
-  script's clock, `/__load` stages rows, `/__score` gives its ranking,
+  script's clock, `/__load` stages rows (a first cell such as
+  `2026-12-17T22:32:00+02:00` is kept as a date and time, as the Sheet keeps it), `/__score` gives its ranking,
   `/__mails` the emails sent). With Playwright's `page.clock.setFixedTime`
   on the phone's side, any date can be played.
 - **A rehearsal on the family's own rows** (2026-11-30, scratch
@@ -2544,6 +2563,11 @@ math, six questions:
   the miss is hers; she alone got it wrong twice, stop the question; a
   topic the class mostly misses is said in words with nothing lit;
   otherwise nothing is shown. **It never points at stopping a topic.**
+  **A right answer given after 50:50 is no proof** (Avsha, 2026-12-18,
+  of the eldest's mark on `g10-heb-115`, right that way: "yes, change
+  it"): none of the rules counts it as right, and where nothing else
+  speaks the reading says "ענתה עליה נכון רק אחרי 50:50", with nothing
+  lit.
   On a copy of the rows as they were before the marks were registered
   (the simulator, his screen at 375 px) it pointed where the by-hand
   reading had for six of the seven, and showed nothing for 036, whose

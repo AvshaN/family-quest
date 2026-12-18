@@ -4832,7 +4832,10 @@ window.addEventListener("focus", () => deskSync(false));
 DESK_MQ.addEventListener("change", () => { if (view === "parent" && parentOK && !layer.innerHTML) { const y = window.scrollY; show("parent", true); window.scrollTo(0, y); } });
 
 /* the PC's own tab. A day is a cell in her colour, fuller the more of her five were right; a tap on any cell shows what
- * each of the three was asked that day and how she answered. */
+ * each of the three was asked that day and how she answered. Eight weeks at most, from the first week the phone holds
+ * rows of (a week before them would show three girls who did not play); a week's date stands over its Sunday, its
+ * first cell on the right; a day's tip has the hour of her five (Avsha, 2026-12-18; every day's from the script of
+ * api 18, until then yesterday's and today's). */
 const TRACK_WEEKS = 8;
 function dayRow(r) {
   const q = QIDX[r.q], kind = r.r === 1 ? "נקמה" : r.r === 2 ? "תרגול" : r.r === 3 ? "חיזוק" : r.r === 4 ? "חזרה גנרלית" : "";
@@ -4853,25 +4856,30 @@ function stockOf(p) {
   }).sort((x, y) => x.days - y.days);
 }
 function parentTrack() {
-  const ps = FAM.profiles, all = rows(), s0 = addDays(weekStart(TODAY), -7 * (TRACK_WEEKS - 1));
+  const ps = FAM.profiles, all = rows(), first = all.reduce((m, r) => !m || r.d < m ? r.d : m, "");
+  let s0 = addDays(weekStart(TODAY), -7 * (TRACK_WEEKS - 1));
+  if (first && weekStart(first) > s0) s0 = weekStart(first);
   if (!DDAY || DDAY > TODAY || DDAY < s0) DDAY = TODAY;
   const by = {};
-  all.forEach(r => { if (r.d < s0) return; const e = (by[r.p + "|" + r.d] = by[r.p + "|" + r.d] || { reg: 0, ok: 0, all: [] }); e.all.push(r); if (!r.r) { e.reg++; if (r.ok) e.ok++; } });
-  const weeks = Array.from({ length: TRACK_WEEKS }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(s0, w * 7 + i)));
-  const dm = d => `${+d.slice(8)}.${+d.slice(5, 7)}`;
+  all.forEach(r => { if (r.d < s0) return; const e = (by[r.p + "|" + r.d] = by[r.p + "|" + r.d] || { reg: 0, ok: 0, all: [], at: "", any: "" }); e.all.push(r);
+    if (r.w) { if (!r.r && !e.at) e.at = r.w; if (!e.any || r.w < e.any) e.any = r.w; }
+    if (!r.r) { e.reg++; if (r.ok) e.ok++; } });
+  const nw = daysBetween(s0, weekStart(TODAY)) / 7 + 1;
+  const weeks = Array.from({ length: nw }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(s0, w * 7 + i)));
+  const dm = d => `${+d.slice(8)}.${+d.slice(5, 7)}`, hourOf = e => e ? e.at || e.any : "";
   const cell = (p, d) => { if (d > TODAY) return `<i class="dc off"></i>`;
-    const e = by[p.id + "|" + d], full = e && e.reg >= 5, part = e && !full && e.all.length;
-    const say = `${dm(d)} · ${full ? `${e.ok} מתוך 5` : part ? "יום חלקי" : "לא שיחקה"}`;
+    const e = by[p.id + "|" + d], full = e && e.reg >= 5, part = e && !full && e.all.length, h = hourOf(e);
+    const say = `${dm(d)} · ${full ? `${e.ok} מתוך 5` : part ? "יום חלקי" : "לא שיחקה"}${h ? ` · ${h}` : ""}`;
     return `<button type="button" class="dc${full ? " p" : part ? " part" : ""}${d === DDAY ? " on" : ""}${d === TODAY ? " now" : ""}" ${full ? `style="--o:${[0.2, 0.26, 0.36, 0.5, 0.7, 1][e.ok]}" ` : ""}data-act="dday" data-d="${d}" aria-label="${esc(p.name)}, ${say}" title="${say}"></button>`; };
-  const line = `<section class="glass pad stack"><div class="dline">
-    <div class="dl-row dl-head"><span></span>${weeks.map(w => `<span class="small faint num" dir="ltr">${dm(w[0])}</span>`).join("")}</div>
+  const line = `<section class="glass pad stack"><div class="dline" style="--wk:${nw}">
+    <div class="dl-row dl-head"><span></span>${weeks.map(w => `<span class="small faint num">${dm(w[0])}</span>`).join("")}</div>
     ${ps.map(p => `<div class="dl-row" style="--a1:${AURAS[auraOf(p)].c[0]}">${nameCell(p)}${weeks.map(w => `<span class="dl-wk">${w.map(d => cell(p, d)).join("")}</span>`).join("")}</div>`).join("")}</div></section>`;
   const dd = parseYmd(DDAY), head = `<div class="ddhead"><button type="button" class="round" data-act="dstep" data-n="-1" aria-label="היום הקודם"${DDAY <= s0 ? " disabled" : ""}>${DICON.prev}</button>
     <h3 class="display">יום ${DAYS_FULL[dd.getDay()]}, ${dd.getDate()} ${MONTHS[dd.getMonth()]}</h3>
     <button type="button" class="round" data-act="dstep" data-n="1" aria-label="היום הבא"${DDAY >= TODAY ? " disabled" : ""}>${DICON.next}</button></div>`;
   const day = `<div class="d3">${ps.map(p => { const e = by[p.id + "|" + DDAY], rs = e ? e.all.slice().sort((x, y) => (x.r | 0) - (y.r | 0)) : [];
-    const secs = rs.filter(r => !r.r).map(r => +r.s).filter(x => x > 0), full = e && e.reg >= 5;
-    const gist = full ? `<span class="num" dir="ltr"><b>${e.ok}</b><span class="faint">/5</span></span>${secs.length ? `<span class="small muted">${secText(median(secs))}</span>` : ""}${fastOnes(rs.filter(r => !r.r)) >= RUSH.n ? `<span class="chip bad">מהר מדי</span>` : ""}` : `<span class="small ${rs.length ? "muted" : "bad-t"}">${rs.length ? "יום חלקי" : "לא שיחקה"}</span>`;
+    const secs = rs.filter(r => !r.r).map(r => +r.s).filter(x => x > 0), full = e && e.reg >= 5, h = hourOf(e);
+    const gist = full ? `<span class="num" dir="ltr"><b>${e.ok}</b><span class="faint">/5</span></span>${h ? `<span class="small muted num" dir="ltr">${h}</span>` : ""}${secs.length ? `<span class="small muted">${secText(median(secs))}</span>` : ""}${fastOnes(rs.filter(r => !r.r)) >= RUSH.n ? `<span class="chip bad">מהר מדי</span>` : ""}` : `<span class="small ${rs.length ? "muted" : "bad-t"}">${rs.length ? "יום חלקי" : "לא שיחקה"}</span>`;
     return `<section class="glass pad stack dgirl" style="--a1:${AURAS[auraOf(p)].c[0]}"><div class="row"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span><span class="pgist">${gist}</span></div>${rs.map(dayRow).join("")}</section>`; }).join("")}</div>`;
   const stock = `<div class="d3">${ps.map(p => `<section class="glass pad stack dgirl" style="--a1:${AURAS[auraOf(p)].c[0]}"><div class="row"><span class="nm">${dot(p)}<b>${esc(p.name)}</b></span></div>
     ${stockOf(p).map(x => { const s = subjOf(x.pool), k = x.days < 7 ? " bad" : x.days < 14 ? " warn" : "";
@@ -5073,7 +5081,9 @@ function markPast(r) {
  * learned; both got it wrong, so it is stopped; one of them answers the topic's other questions of this level or
  * harder right (READ.hard of them), so it was learned and the miss is hers; she alone got it wrong READ.tries times,
  * so it is stopped. Otherwise nothing is pointed at, and a topic the class mostly misses is said in words. It never
- * points at stopping a topic: that is too much to take from a count. "to" is "un", "q" or nothing. */
+ * points at stopping a topic: that is too much to take from a count. "to" is "un", "q" or nothing.
+ * A right answer given after 50:50 (two of the four taken away) is no proof (Avsha, 2026-12-18, of the eldest's mark on a
+ * nif'al question she had right that way: "yes, change it"): it is said in words, with nothing lit. */
 const READ_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>';
 const READ = { again: 2, hard: 2, tries: 2, weakN: 4, weak: 0.4 };
 function markRead(r) {
@@ -5084,16 +5094,19 @@ function markRead(r) {
   const all = rows().filter(x => cls[x.p] && x.pool === r.pool && x.a !== NO_ANS), same = all.filter(x => x.q === r.q);
   const typed = typedOf(q) ? " בהקלדה" : "", days = new Set(same.filter(x => x.f).map(x => x.d)).size;
   if (days >= READ.again) return { to: "q", why: `סומנה ב־${days} ימים שונים` };
-  if (same.some(x => x.p === p.id && x.ok)) return { to: "un", why: `ענתה עליה נכון${typed}` };
-  const knew = mates.find(m => same.some(x => x.p === m.id && x.ok));
+  const knows = x => x.ok && x.a !== HELPED, helped = same.find(x => x.ok && x.a === HELPED);
+  if (same.some(x => x.p === p.id && knows(x))) return { to: "un", why: `ענתה עליה נכון${typed}` };
+  const knew = mates.find(m => same.some(x => x.p === m.id && knows(x)));
   if (knew) return { to: "un", why: `${esc(knew.name)} ענתה עליה נכון${typed}` };
-  if (mates.some(m => same.some(x => x.p === m.id))) return { to: "q", why: "אף אחת מהן לא ענתה עליה נכון" };
+  if (!helped && mates.some(m => same.some(x => x.p === m.id))) return { to: "q", why: "אף אחת מהן לא ענתה עליה נכון" };
   const others = all.filter(x => x.q !== r.q && QIDX[x.q] && QIDX[x.q].topic === q.topic);
-  const hard = id => others.filter(x => x.p === id && x.ok && QIDX[x.q].level >= q.level).length;
+  const hard = id => others.filter(x => x.p === id && knows(x) && QIDX[x.q].level >= q.level).length;
   if (hard(p.id) >= READ.hard) return { to: "un", why: `כבר ענתה נכון על ${hard(p.id)} שאלות ברמה הזאת בנושא` };
   const able = mates.find(m => hard(m.id) >= READ.hard);
   if (able) return { to: "un", why: `${esc(able.name)} ענתה נכון על ${hard(able.id)} שאלות ברמה הזאת בנושא` };
-  if (same.length >= READ.tries) return { to: "q", why: `טעתה בה ${same.length} פעמים` };
+  const wrong = same.filter(x => x.p === p.id && !x.ok).length;   // hers: her classmate's are here only when one was right after 50:50
+  if (wrong >= READ.tries) return { to: "q", why: `טעתה בה ${wrong} פעמים` };
+  if (helped) return { to: "", why: `${helped.p === p.id ? "" : esc(profile(helped.p).name) + " "}ענתה עליה נכון רק אחרי 50:50` };
   const k = others.filter(x => x.ok).length;
   if (others.length >= READ.weakN && k <= READ.weak * others.length) return { to: "", why: `הנושא קשה ${mates.length ? "לכיתה" : "לה"}: ${k} נכון מתוך ${others.length}` };
   return null;
@@ -5288,7 +5301,7 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 17;
+const SCRIPT_API = 18;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
@@ -5299,7 +5312,8 @@ const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, א
   13: "שבוע הפסקה ברצף האחיות, והשבוע שבו הרצף התחיל (הפרסים של הרצף לחיות)", 14: "אסימון נפדה פעם אחת, גם אם לחצו פעמיים",
   15: "תקשורת כמקצוע: מבחן, דף שנשלח והשם שלה במיילים",
   16: "החזרה הגנרלית לפני מבחן, מה היא ענתה כשטעתה, והדיווח של כל טלפון על המהירות שלו ועל תקלות",
-  17: "שבוע מלא נספר שלם, בחודש שבו הוא נגמר (עד העדכון גם האפליקציה סופרת בדרך הישנה)" };
+  17: "שבוע מלא נספר שלם, בחודש שבו הוא נגמר (עד העדכון גם האפליקציה סופרת בדרך הישנה)",
+  18: "השעה של כל יום בטבלת ״יום אחר יום״, ומייל הערב אומר מי שיחקה אחרי המייל של אתמול" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
