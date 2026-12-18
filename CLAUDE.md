@@ -2886,7 +2886,9 @@ script of api 15 first (version 17, by `tools/script_update.js`), then
 fq-60. The tool cried failure though the move had landed: it read
 Google's list once, a moment too early. Looking again (`node
 tools/script_update.js`) showed it in place; it now reads five times
-before it says so. **After such a stop, look before going back.**
+before it says so. **After such a stop, look before going back.** The other way
+round too (api 18, 2026-12-18): `go` said version 20 was in, and a look at once still
+showed 19 on the web app; half a minute later, 20. Look again before doing anything.
 - **`g10-comm`, a new subject** ("תקשורת", the key `comm`), 91 questions
   in six topics: the process of communication (15), transmission and
   convergence after Carey (17), reality and its construction (17: Plato's
