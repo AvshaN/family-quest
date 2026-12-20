@@ -1008,8 +1008,11 @@ tests with the girls and gives feedback; Claude writes the code.
   shown (the token would still have come, with the plain ceremony). Now
   her token of that month in the log ("dedication 2026-11") also says
   she is owed the popup.
-- **The family goal is 300 right answers a month since 2026-12-01** (it
-  was 250; Avsha: "increase the family goal to 300"). It is the `goal`
+- **The family goal is 400 right answers a month** (he set it in his
+  Settings at the start of December 2026, he said on 2026-12-18; a
+  note that December's 307 by the 18th had passed it was wrong). It was
+  250, then 300 from 2026-12-01 (Avsha: "increase the family goal to
+  300"). It is the `goal`
   row of the Sheet's Settings tab, which Claude changed at his word, the
   one cell (`Settings!B6`; column A was read to find it, never the rows
   of the family code and the PIN). The same day he asked for "a field for
@@ -2951,6 +2954,31 @@ showed 19 on the web app; half a minute later, 20. Look again before doing anyth
   again only by their writer. Five played by taps at 390 x 844; the map,
   the exam form and an exam saved on the new script. **Not seen on a real
   phone.**
+
+**The eldest's science and technology** (2026-12-19; by Avsha: she "has
+another subject not mentioned in the app ... add lower priority questions on
+it (it's a one hour lesson a week subject)"). `g10-sci`, 54 questions in four
+topics: the heart and blood vessels (16), food and health (15), scientific
+literacy (13), science and values (10). The subject key is the twins' `sci`,
+so neither the script nor an emblem was needed.
+- **What her course is**: the school's site calls it "מדע וטכנולוגיה מבוסס
+  ערכים". No programme of that exact name was found; the closest is the
+  Ministry's מדע וטכנולוגיה לכל (מוט"ל) in its values edition, for pupils
+  who do not major in science. Its eight units have no fixed order, so what
+  comes after health cannot be foreseen: the school's site shows it (her
+  tasks there), or ask her. Energy, radiation, genetics, microbes, ecology
+  and the rest are not written.
+- **Weight and body shape are in no question, on purpose**, though her class
+  had a unit on them. The heart-disease questions name smoking, age and
+  heredity only. Writing that unit is his word, asked for and not given yet.
+- **Its weight is a half** in `TRACKS`, from 2026-12-20: about one day in
+  nineteen, where history or civics is one in ten. Exams and practice ask it
+  as any other subject.
+- **Checked**: a second reader solved all 54 with no key and agreed with
+  every one, and checked the facts (the food labels in the regulations, the
+  retracted vaccine study); its wording notes are applied. One question was
+  answered by a tap on the simulator at 390 x 844. Played forward 45 days
+  with `tools/stock.js`. **Not seen on a real phone.**
 
 **The Tenth of Tevet, for the twins** (2026-12-20, his "Write them" to what the
 review of the school's site found: that day's beit midrash lesson).

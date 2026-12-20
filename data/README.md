@@ -25,6 +25,7 @@ question to both twins.
 | `g10-bible` | the eldest | grade 10 Bible (תנ״ך), from her notebook |
 | `g10-civ` | the eldest | grade 10 civics (אזרחות), from her notebook |
 | `g10-comm` | the eldest | her communications major (תקשורת), grade 10: theory and production, from the Ministry's curriculum |
+| `g10-sci` | the eldest | science and technology (מדע וטכנולוגיה), one hour a week: health and food, scientific literacy and values, from the Ministry's curriculum |
 
 ## One question
 

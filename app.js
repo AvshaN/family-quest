@@ -56,7 +56,7 @@ function shuffle(arr, r) { for (let i = arr.length - 1; i > 0; i--) { const j = 
 /* Every day: 2 math, 2 English and 1 "other", drawn by weight from the track's other pools. A date after a weight is
  * the day the pool joined: otherPool leaves it out of the days before, so none of them is picked otherwise. */
 const TRACKS = {
-  "g10-bio": { grade: "כיתה י׳", math: "g10-math", eng: "g10-eng", other: [["g10-bio", 3], ["g10-bible", 1], ["g10-hist", 1], ["g10-civ", 1], ["g10-lit", 1], ["g10-heb", 1], ["g10-comm", 2, "2026-12-18"]] },
+  "g10-bio": { grade: "כיתה י׳", math: "g10-math", eng: "g10-eng", other: [["g10-bio", 3], ["g10-bible", 1], ["g10-hist", 1], ["g10-civ", 1], ["g10-lit", 1], ["g10-heb", 1], ["g10-comm", 2, "2026-12-18"], ["g10-sci", .5, "2026-12-20"]] },
   "g7":      { grade: "כיתה ז׳", math: "g7-math", eng: "g7-eng", other: [["g7-sci", 2], ["g7-heb", 1], ["g7-hist", 1], ["g7-midrash", 1], ["g7-bible", 1], ["g7-geo", 1]] },
   "g7-art":  { grade: "כיתה ז׳", math: "g7-math", eng: "g7-eng", other: [["g7-art", 2], ["g7-sci", 2], ["g7-heb", 1], ["g7-hist", 1], ["g7-midrash", 1], ["g7-bible", 1], ["g7-geo", 1]] }
 };
@@ -92,6 +92,10 @@ const STUDYING = {
     // functions of communication and the history of its technologies come after them and are not written.
     "g10-comm": ["תהליך התקשורת", "תקשורת כהעברה וכהתכנסות", "מציאות והבניית מציאות", "מטאפורות בתקשורת",
                  "תחקיר ורעיון לסרט", "מודוסים וז׳אנרים"],
+    // Science and technology, one hour a week (2026-12-19; the eldest, by Avsha: not in the app until then). No notebook
+    // of it: the Ministry's course for pupils who do not major in science, its values edition. Its units have no fixed
+    // order; her class is in health and food (the school's site), and the two skills topics run through every unit.
+    "g10-sci": ["הלב וכלי הדם", "מזון ובריאות", "אוריינות מדעית", "מדע וערכים"],
     // Her Bible notebook (2026-11-13): the Tanakh's structure and Genesis 1-3, the sentences of Genesis 3 read as an
     // aetiological story (a page that came with her history).
     "g10-bible": ["מבנה התנ״ך", "בראשית א: הבריאה", "בראשית ב: גן עדן", "שני סיפורי הבריאה", "בראשית ג: הפיתוי",
@@ -940,6 +944,28 @@ const LESSONS = {
       "רקמה היא תאים דומים שפועלים יחד. איבר בנוי מכמה סוגי רקמות, ומערכת בנויה מכמה איברים.",
       "מעל היצור: אוכלוסייה (מין אחד באזור), חברה (כמה מינים), מערכת אקולוגית (גם הגורמים הלא חיים), ביוספרה.",
       "בכל רמה מופיעות תכונות חדשות, שאין למרכיבים לבדם: תא לב אחד מתכווץ, ורק לב שלם מזרים דם."
+    ]
+  },
+  "g10-sci": {
+    "הלב וכלי הדם": [
+      "הלב מזרים את הדם, העורקים מובילים אותו מן הלב, והוורידים מחזירים אותו אליו.",
+      "תאים אדומים נושאים חמצן, תאים לבנים מגינים, טסיות עוזרות לדם להיקרש.",
+      "עישון ותזונה תלויים בהתנהגות; גיל ותורשה לא. מניעה ראשונית: לפני מחלה. שניונית: אחרי אירוע, כדי שלא יחזור."
+    ],
+    "מזון ובריאות": [
+      "פחמימות ושומנים: אנרגיה. חלבונים: בניית הגוף ותיקון רקמות.",
+      "סידן לעצמות, ברזל לתאי הדם האדומים, ויטמין D לספיגת סידן, ויטמין K לקרישת הדם.",
+      "ברשימת המרכיבים שעל האריזה, הראשון הוא זה שיש ממנו הכי הרבה."
+    ],
+    "אוריינות מדעית": [
+      "עובדה אפשר למדוד או לבדוק. פרשנות מסבירה, וייתכן גם הסבר אחר.",
+      "טענה היא מה שאומרים, והנימוק הוא למה. הנימוק בא בדרך כלל אחרי ״כי״.",
+      "קשר בין שני דברים הוא עוד לא סיבה. שואלים: מי כתב, מתי, ומה הוא מרוויח?"
+    ],
+    "מדע וערכים": [
+      "יושרה מדעית: מדווחים על כל מה שנמצא, גם כשזה לא מתאים להשערה.",
+      "ספקנות: מבקשים ראיות לפני שמקבלים טענה, וגם לפני שדוחים אותה.",
+      "דילמה היא התנגשות בין ערכים. אין בה תשובה אחת, ולכן מה שחשוב הוא הנימוק."
     ]
   },
   "g10-comm": {
