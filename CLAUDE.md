@@ -2952,6 +2952,15 @@ showed 19 on the web app; half a minute later, 20. Look again before doing anyth
   the exam form and an exam saved on the new script. **Not seen on a real
   phone.**
 
+**The Tenth of Tevet, for the twins** (2026-12-20, his "Write them" to what the
+review of the school's site found: that day's beit midrash lesson).
+`g7-midrash-061` to `072`, 12 questions, topic "עשרה בטבת"; the pool is not
+limited in `STUDYING`, so they are open once live. **Written without the
+class's page**: the homework is a photo on the school's site that was not
+opened, so the questions hold the siege, the four fasts, the verses and the
+general Kaddish day, checked against the Bible's text and Wikipedia. A second
+reader solved all 12 with no key and agreed; its wording notes are applied.
+
 **A review of the school's site by itself** (the same day: "can we
 automate a mashov review for new updates and additions?"). **Scheduled
 on his yes, Sundays and Wednesdays at 17:00**, as a task of the Claude
