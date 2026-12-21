@@ -2982,12 +2982,18 @@ so neither the script nor an emblem was needed.
 
 **The Tenth of Tevet, for the twins** (2026-12-20, his "Write them" to what the
 review of the school's site found: that day's beit midrash lesson).
-`g7-midrash-061` to `072`, 12 questions, topic "עשרה בטבת"; the pool is not
-limited in `STUDYING`, so they are open once live. **Written without the
-class's page**: the homework is a photo on the school's site that was not
-opened, so the questions hold the siege, the four fasts, the verses and the
-general Kaddish day, checked against the Bible's text and Wikipedia. A second
-reader solved all 12 with no key and agreed; its wording notes are applied.
+`g7-midrash-061` to `080`, 20 questions, topic "עשרה בטבת"; the pool is not
+limited in `STUDYING`, so they are open once live. The first 12 were written
+before the class's page was seen: the siege, the four fasts, the verses and
+the general Kaddish day. Then he sent the homework (a photo of the board,
+three questions: what happened, what were the reasons, what is customary on
+the day), and `073` to `080` are the reasons (Zedekiah's revolt, Jeremiah's
+word, the reason Chronicles gives, political against religious) and the
+customs. Checked against the Bible's text, Wikipedia and the Ministry's page;
+Egypt's part in the revolt is disputed and not asked. A second reader solved
+all 20 with no key and agreed; its wording notes are applied, and `080` was
+given a new answer after that read (its own key gave it away), read only by
+its writer.
 
 **A review of the school's site by itself** (the same day: "can we
 automate a mashov review for new updates and additions?"). **Scheduled
