@@ -3098,6 +3098,38 @@ undoes it), then fq-61.
   rehearsal, its milestones and the report are simply absent); the
   script's board and the phone's were the same with a rehearsal in the rows.
 
+**The eldest's own mix of the five** (2026-12-23; his "Please do" to more
+communications after her first report, and "we might need to bump up her math
+questions as well" after a math exam). `MIX` and `mixOf` in app.js, from
+2026-12-24, for the track `g10-bio` alone (fq-66):
+- **Three math and one English a day**, where the others have two and two; two
+  and two in the week before an English exam, four math before a math exam,
+  two math beside three of any other exam's subject. The app's two lines about
+  an exam's week now say "more questions" and not "three of five". **The
+  evening email still says three of five** (Code.gs, `examsSection_`): change
+  it with the next change to the script.
+- **`mend`**: the day's first math question is on equations or systems of
+  equations. The school's site has the exam of 19.11 as "equations and
+  analytic geometry"; analytic geometry had 64 questions she had not met,
+  equations and systems five between them. So 43 were written, `g10-math-184`
+  to `226` (29 and 14), every answer worked out by sympy beside the question
+  (scratch `eq/build.py`), solved blind by a second reader who agreed with
+  every key; its notes are applied (one question read two ways, two pairs came
+  to the same equation). About 30 of her math questions in four weeks are of
+  these two topics. **Her graded exam paper was not seen**: with its photo,
+  aim the questions at what she got wrong.
+- **`lead`**: communications is the day's fifth question every day until
+  3.1.2027, so her other subjects rest for those eleven days; then its weight
+  is 5 where it was 2 (`weightOn`: a second weight and its date in a line of
+  `TRACKS`): 12 in four weeks, where it was 6. The eleven days are not held
+  against it when the subjects are weighed (`otherPool`), or it would have
+  been away for weeks after.
+- Checked: her days before the 24th and all the twins' days are picked as
+  before; 40 days played ahead; the 24th played by taps on the simulator, the
+  script's board and the phone's the same. **Not on a real phone.** It has no
+  end date: take the line out of `MIX` at his word, and look again when her
+  next math exam is back.
+
 The facts of the day run out on 2027-01-25: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
 Ask him which ones the girls talked about, and write more of that kind.

@@ -54,12 +54,28 @@ function shuffle(arr, r) { for (let i = arr.length - 1; i > 0; i--) { const j = 
 
 /* ---------- tracks: which pools each girl's five come from ---------- */
 /* Every day: 2 math, 2 English and 1 "other", drawn by weight from the track's other pools. A date after a weight is
- * the day the pool joined: otherPool leaves it out of the days before, so none of them is picked otherwise. */
+ * the day the pool joined: otherPool leaves it out of the days before, so none of them is picked otherwise. A second
+ * weight and its date after those: what it weighs from that day on (weightOn). */
 const TRACKS = {
-  "g10-bio": { grade: "כיתה י׳", math: "g10-math", eng: "g10-eng", other: [["g10-bio", 3], ["g10-bible", 1], ["g10-hist", 1], ["g10-civ", 1], ["g10-lit", 1], ["g10-heb", 1], ["g10-comm", 2, "2026-12-18"], ["g10-sci", .5, "2026-12-20"]] },
+  "g10-bio": { grade: "כיתה י׳", math: "g10-math", eng: "g10-eng", other: [["g10-bio", 3], ["g10-bible", 1], ["g10-hist", 1], ["g10-civ", 1], ["g10-lit", 1], ["g10-heb", 1], ["g10-comm", 2, "2026-12-18", 5, "2026-12-24"], ["g10-sci", .5, "2026-12-20"]] },
   "g7":      { grade: "כיתה ז׳", math: "g7-math", eng: "g7-eng", other: [["g7-sci", 2], ["g7-heb", 1], ["g7-hist", 1], ["g7-midrash", 1], ["g7-bible", 1], ["g7-geo", 1]] },
   "g7-art":  { grade: "כיתה ז׳", math: "g7-math", eng: "g7-eng", other: [["g7-art", 2], ["g7-sci", 2], ["g7-heb", 1], ["g7-hist", 1], ["g7-midrash", 1], ["g7-bible", 1], ["g7-geo", 1]] }
 };
+const weightOn = (o, date) => o[4] && date >= o[4] ? o[3] : o[1];
+/* A girl who needs another mix (Avsha, 2026-12-23, of the eldest: more communications after her first
+ * report, and "we might need to bump up her math questions as well" after a math exam on equations and analytic
+ * geometry; her English can spare them). From its day on:
+ *   three math questions a day and one English, where the others have two and two; the week before an English exam two
+ *   and two, before a math exam four math, before another subject's exam two math beside its three (dailySet);
+ *   `mend`: the first of the day's math questions comes from these topics (take). They are half of what that exam was
+ *   on, and by her misses alone (weakTopic) they would leave the day as soon as she had a few right;
+ *   `lead`: until its day the day's fifth question is always of this pool, and those days are not held against it
+ *   when the subjects are weighed again after (otherPool).
+ * To end it, take the line out: the days before its date never knew it. */
+const MIX = {
+  "g10-bio": { from: "2026-12-24", mend: ["משוואות", "מערכות משוואות"], lead: { pool: "g10-comm", to: "2027-01-03" } }
+};
+const mixOf = (prof, date) => { const m = MIX[prof.track]; return m && date >= m.from ? m : null; };
 const trackPools = tr => { const t = TRACKS[tr] || TRACKS.g7; return [t.math, t.eng, ...t.other.map(o => o[0])]; };
 /* What each track's class has reached (Avsha's rule, 2026-11-13: a topic the curriculum states beside one in her
  * notebook counts as studied; the topic that comes after it does not): a pool listed here gives her only these topics, in the daily five and in
@@ -410,7 +426,7 @@ function bandOf(prof, pool, date, src) {
   (src || rows()).forEach(r => { if (r.p !== prof.id || r.pool !== pool || r.r || r.d >= date || daysBetween(r.d, date) > LEVEL.days) return; n++; if (r.ok) ok++; });
   return n < LEVEL.min ? 0 : ok / n >= LEVEL.up ? 1 : ok / n <= LEVEL.down ? -1 : 0;
 }
-function take(prof, pool, n, date, src, focus, weak) {
+function take(prof, pool, n, date, src, focus, weak, mend) {
   const share = shareOf(prof, pool), now = share.filter(q => studied(prof, q)), mine = now.length ? now : share;
   const last = {}, theirs = new Set(), others = new Set(sharers(prof, pool).map(p => p.id).filter(id => id !== prof.id));
   src.forEach(r => {
@@ -425,8 +441,11 @@ function take(prof, pool, n, date, src, focus, weak) {
   let order = fresh.concat(seen);
   // a question of the topic she has not met; failing that one she met a week ago or more, so that a small topic
   // does not send the same few questions round every other day
-  const w = weak && !focus && order.find(q => q.topic === weak && (!last[q.id] || daysBetween(last[q.id], date) >= 7));
+  const due = q => !last[q.id] || daysBetween(last[q.id], date) >= 7;
+  const w = weak && !focus && order.find(q => q.topic === weak && due(q));
   if (w) { const rest = order.filter(q => q !== w); order = rest.slice(0, 1).concat(w, rest.slice(1)); }   // the second of the two
+  const e = mend && !focus && order.find(q => q !== w && mend.includes(q.topic) && due(q));   // and one of what is being mended, before it
+  if (e) order = [e].concat(w ? [w] : [], order.filter(q => q !== e && q !== w));
   return (focus ? order.filter(q => focus.includes(q.topic)).concat(order.filter(q => !focus.includes(q.topic))) : order).slice(0, n);
 }
 /* The day's "other" subject. Until 2026-11-26 it was drawn at random by weight, each day by itself. After sixteen days
@@ -450,20 +469,22 @@ function otherPool(prof, date, src) {
   }
   const opts = all.filter(([p]) => asks(prof, p));   // a subject with nothing to ask is not owed
   if (!opts.length) return null;
+  const mix = mixOf(prof, date), lead = mix && mix.lead;
+  if (lead && date <= lead.to && opts.some(o => o[0] === lead.pool)) return lead.pool;
   // days, not questions, and only the last OTHER_DAYS: an exam week is three questions a day of one subject, and by
   // questions and for ever a week of Hebrew kept Hebrew away for months
   const had = {}, from = addDays(date, -OTHER_DAYS), on = {}, mine = new Set(opts.map(o => o[0]));
   let lastDay = "";
   (src || rows()).forEach(x => {
     if (x.p !== prof.id || x.r || x.d >= date || x.d < from || !mine.has(x.pool)) return;
-    if (!on[x.pool + x.d]) { on[x.pool + x.d] = 1; had[x.pool] = (had[x.pool] || 0) + 1; }
+    if (!on[x.pool + x.d]) { on[x.pool + x.d] = 1; if (!lead || x.pool !== lead.pool || x.d < mix.from || x.d > lead.to) had[x.pool] = (had[x.pool] || 0) + 1; }
     if (x.d > lastDay) lastDay = x.d;
   });
   // not the subject of the last day she played, when there is another: catching up on a subject she never met
   // would otherwise deal it three days out of five
   const fresh = opts.filter(([p]) => !on[p + lastDay]);
   let best = [], low = Infinity;
-  (fresh.length ? fresh : opts).forEach(([p, w]) => { const v = ((had[p] || 0) + 1) / w;
+  (fresh.length ? fresh : opts).forEach(o => { const p = o[0], v = ((had[p] || 0) + 1) / weightOn(o, date);
     if (v < low - 1e-9) { low = v; best = [p]; } else if (Math.abs(v - low) <= 1e-9) best.push(p); });
   return best[Math.floor(r() * best.length)];   // subjects equally owed: one of them, the same one all that day
 }
@@ -493,19 +514,20 @@ function secondTest(prof, date, first, pool) {
 function dailySet(prof, date, src) {
   src = src || rows();
   const t = TRACKS[prof.track] || TRACKS.g7, other = otherPool(prof, date, src);
-  let slots = [t.math, t.eng, other, t.math, t.eng];
+  const mix = mixOf(prof, date);
+  let slots = mix ? [t.math, t.eng, t.math, other, t.math] : [t.math, t.eng, other, t.math, t.eng];
   // an exam in a subject that is on hold takes no questions: take() would otherwise fall back on the whole pool
   const test = activeTest(prof, date), tp0 = test && poolFor(prof, test.subj), tp = tp0 && asks(prof, tp0) ? tp0 : null;
   // a second exam on the same day or the next: two of the nearer exam's subject, two of the other's, one of math or English
   const test2 = tp ? secondTest(prof, date, test, tp) : null, tp2 = test2 ? poolFor(prof, test2.subj) : null;
   if (tp2) slots = [tp, tp2, tp, tp2, [t.math, t.eng, other].find(p => p && p !== tp && p !== tp2) || t.math];
-  else if (tp === t.math) slots = [t.math, t.eng, t.math, other, t.math];
-  else if (tp === t.eng) slots = [t.eng, t.math, t.eng, other, t.eng];
-  else if (tp) slots = [t.math, tp, t.eng, tp, tp];
+  else if (tp === t.math) slots = mix ? [t.math, t.math, other, t.math, t.math] : [t.math, t.eng, t.math, other, t.math];
+  else if (tp === t.eng) slots = mix ? [t.eng, t.math, other, t.math, t.eng] : [t.eng, t.math, t.eng, other, t.eng];
+  else if (tp) slots = [t.math, tp, mix ? t.math : t.eng, tp, tp];
   slots = slots.map((p, i) => p && (BANKS[p] || []).length ? p : (i % 2 ? t.eng : t.math));
   const need = {}, got = {}, used = {};
   slots.forEach(p => { need[p] = (need[p] || 0) + 1; });
-  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null);
+  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null, p === t.math && mix ? mix.mend : null);
   return slots.map(p => { used[p] = used[p] || 0; return got[p][used[p]++]; }).filter(Boolean);
 }
 /* A question she missed 2-21 days ago comes back as a revenge round, until she wins it. */
@@ -1593,7 +1615,7 @@ function renderShare() {
       <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("");
   const exams = `<section class="glass pad stack"><div class="row"><b class="plabel">בקרוב</b><button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button></div>
       ${up.length ? up.map(t => `<div class="trow"><span>${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` · ${esc(t.note)}` : ""}</span><span class="muted">${DAYS_FULL[parseYmd(t.date).getDay()]} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}</span>${mockMarks(t)}${delTest(t)}</div>`).join("")
-        : `<p class="small muted">אין מבחן ברשימה. יש מבחן בקרוב? שבוע לפניו, רוב השאלות יהיו מהמקצוע שלו.</p>`}</section>
+        : `<p class="small muted">אין מבחן ברשימה. יש מבחן בקרוב? בשבוע שלפניו יהיו יותר שאלות מהמקצוע שלו.</p>`}</section>
     ${past.length ? `<section class="glass pad stack"><div class="row"><b class="plabel">מבחנים שעברו</b>${canProve() ? `<span class="small muted" style="display:inline-flex;align-items:center;gap:8px">מעל ${EXAMTOK.min} ${examDots(p.id)}</span>` : ""}</div>
       ${past.slice(0, 3).map(examRow).join("")}${past.length > 3 ? pmore("share.past", `עוד ${past.length - 3} מבחנים`, past.slice(3).map(examRow).join("")) : ""}
       ${canProve() ? `<p class="small faint">כל ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min} שווים אסימון: מזינים את הציון, מצרפים צילום של המבחן הבדוק, ואבא מאשר.</p>` : ""}</section>` : ""}`;
@@ -4875,8 +4897,8 @@ function dayRow(r) {
  * question draw otherwise. */
 function stockOf(p) {
   const tr = TRACKS[p.track] || TRACKS.g7, all = rows();
-  const others = tr.other.filter(([pool]) => asks(p, pool)), sum = others.reduce((s, o) => s + o[1], 0) || 1;
-  return [[tr.math, 2], [tr.eng, 2]].concat(others.map(([pool, w]) => [pool, w / sum])).filter(([pool]) => asks(p, pool)).map(([pool, rate]) => {
+  const others = tr.other.filter(([pool]) => asks(p, pool)), sum = others.reduce((s, o) => s + weightOn(o, TODAY), 0) || 1, mix = mixOf(p, TODAY);
+  return [[tr.math, mix ? 3 : 2], [tr.eng, mix ? 1 : 2]].concat(others.map(o => [o[0], weightOn(o, TODAY) / sum])).filter(([pool]) => asks(p, pool)).map(([pool, rate]) => {
     const ids = new Set(sharers(p, pool).map(x => x.id)), met = new Set(all.filter(r => r.pool === pool && ids.has(r.p)).map(r => r.q));
     const mine = shareOf(p, pool).filter(q => studied(p, q)), left = mine.filter(q => !met.has(q.id)).length;
     return { pool, left, of: mine.length, days: Math.floor(left / rate) };
@@ -5248,7 +5270,7 @@ function examsCard() {
   const near = Math.max(3, up.filter(t => daysBetween(TODAY, t.date) <= EXAMS_NEAR).length), first = up.slice(0, near), rest = up.slice(near, near + 40);
   return `<section class="glass pad stack">${up.length ? table(heads, first.map(row)) : `<p class="small muted">אין מבחנים ברשימה. אפשר להוסיף כאן, והבנות מוסיפות במסך הבית שלהן (״+ מבחן״).</p>`}
     ${rest.length ? pmore("exams.more", rest.length === 1 ? "עוד מבחן אחד, רחוק יותר" : `עוד ${rest.length} מבחנים, רחוקים יותר`, table(heads, rest.map(row))) : ""}
-    ${pmore("exams.how", "איך זה עובד", `<p class="small faint">שבוע לפני מבחן, שלוש מחמש השאלות היומיות שלה מהמקצוע שלו. יום לפני המבחן, כל אחת מכם רואה פעם אחת ״בהצלחה״ עם התמונה שלה. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="luckPreview">לראות איך זה נראה</button></p>
+    ${pmore("exams.how", "איך זה עובד", `<p class="small faint">בשבוע שלפני מבחן יש לה יותר שאלות יומיות מהמקצוע שלו. יום לפני המבחן, כל אחת מכם רואה פעם אחת ״בהצלחה״ עם התמונה שלה. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="luckPreview">לראות איך זה נראה</button></p>
       ${canProve() ? `<p class="small faint">${EXAMTOK.n} מבחנים עם ציון מעל ${EXAMTOK.min}, כל אחד עם צילום ובאישור שלך, שווים אסימון, וכולנו רואים על זה חלון פעם אחת. <button type="button" class="link" style="min-height:0;font-size:13px" data-act="starPreview">לראות איך הוא נראה</button></p>` : ""}`)}</section>`;
 }
 function parentMonth() {
