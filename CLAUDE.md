@@ -3190,8 +3190,77 @@ and the facts are asked for at every opening.
   23rd; the site was signed out): the eldest's Hebrew homework of 21.12 is
   practice of all seven binyanim, and her pool has qal and nif'al only;
   her science class began a unit on finding the source of a disease,
-  which `g10-sci` does not have. Nothing new for the twins. **Neither is
-  written: each is his word.**
+  which `g10-sci` does not have. Nothing new for the twins. Both were
+  written the same day, at his word (the next block).
+
+**The eldest's seven binyanim, and "disease detectives"** (2026-12-26, the
+same day; his word, by the line the app had suggested to him: "write the
+five missing binyanim and the science unit"; he had thought them done, and
+they had only been offered). **Live since that afternoon, fq-67, on his
+"Push to main"** (a new version for the two topics in `STUDYING` and
+their lines in `LESSONS`).
+- **`g10-heb-122` to `190`**, 69 questions, a topic of their own, "שבעת
+  הבניינים" (19 easy, 36 middle, 14 hard). What they ask: which of the
+  seven a form is; pi'el, pu'al, hif'il, huf'al and hitpa'el by their
+  marks in the past, present, future, imperative and infinitive; roots
+  (hitpa'el's ת that changes place after ס ש צ ז and turns to ט or ד; a
+  four-letter root; a ת that is a root letter, as in התחיל and הסתיר);
+  the pairs of active and passive, and a sentence turned from one to the
+  other; action nouns by their pattern; what hif'il and hitpa'el add to a
+  meaning (causing, on oneself, each other, a change of state); full
+  spelling (הוזמן, לימד). Regular roots, gutturals among them; no
+  weak-root class. **What her class did of each binyan is not known**: the
+  school's site names a site's practice of "7 הבניינים" and nothing more.
+  The two old questions of "שורשים ובניינים" (`010`, `011`) stay off: one
+  is of a weak root.
+- **"פעיל" is "active" and, in "הפעיל", a binyan**: a question that asks
+  for a passive verb's active partner says "(אקטיבי)". The grammar reader
+  read one as "the hif'il verb", whose form was among the wrong answers.
+- **A topic's name is shown over each of its questions** (the chip): "how
+  many binyanim are there" under "שבעת הבניינים" was answered by it, and
+  was changed for another. Hold a topic's name against its questions.
+- **`g10-sci-055` to `081`**, 27 questions, a topic "בלשי המחלות" (7, 12,
+  8). **What the task held is not known**: the school's site has its name
+  and its date (a self-study task of 22.12) and no lesson of that name was
+  found in the Ministry's material. Written as the basics of how a
+  disease's source is found: who fell ill, where and when; the ill held
+  against the well (one question is a table to work out: 70 in a hundred
+  against 4); a link that is no cause; a disease that passes on and one
+  that does not; pathogen, carrier, incubation; water and food, air,
+  touch, a mosquito; John Snow and the pump of 1854; Semmelweis; vaccines,
+  herd immunity, the reproduction number; smallpox. Nothing of weight or
+  body shape. **Ask her what the task was**, and write to that.
+- **John Snow as the history has it**, not as it is usually told: the map
+  was of one neighbourhood and bore out what he already held, and the
+  pump's handle came off when the outbreak was already falling (the UCLA
+  site on him; the Davidson Institute). Malaria is caught from a
+  mosquito: a question had asked how it passes "from person to person".
+- **Checked**: a second reader solved all 96 with no key and agreed with
+  every one; a third went over each of the 146 pointed words mark by mark
+  and every grammar claim (no wrong point, no wrong key; two questions
+  that could be read two ways, mended, and fifteen notes); a fourth held
+  every science fact against the WHO's, the CDC's, the UCLA site's and
+  Davidson's pages (no wrong fact; six notes). The right answer is the
+  longest alone in 12 of the 69 and in 2 of the 27, the shortest alone in
+  5 of the 27 (the science's first draft had it the longest in 24, and
+  the mending of that overshot to 11 shortest: count both). The 25 that
+  were reworded after those readings were solved blind once more, and
+  their explanations read (every key agreed; five small notes, applied;
+  what changed after that is wording in five explanations and in two
+  science questions, read only by their writer). Seventeen were played
+  by taps in practice rounds as the eldest on the simulator, fourteen of
+  them at 390 x 844 with the four answers on the first screen; at
+  360 x 640 the table question scrolls. **Not on a real phone.**
+- **She will seldom meet them from day to day**, and he was told: Hebrew
+  is one of her "other" subjects at 1 of 12.5 and science at a half.
+  Played 75 days ahead from that day's rows (`stock.js`'s loop), the
+  binyanim come three times before the week of her Hebrew exam of
+  8.3.2027 and nine times in it; the science unit twice. They are there
+  for an exam's week, its rehearsals and practice. A larger weight is his
+  word. **When that exam's material is known, list it in `EXAM_TOPICS`.**
+- The lesson line on the dagesh said "before a guttural or ר", in the
+  older line on nif'al too: it is the guttural itself that takes none
+  ("באות גרונית וב־ר׳ אין דגש").
 
 The facts of the day run out on 2027-03-08: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
