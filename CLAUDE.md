@@ -743,8 +743,9 @@ tests with the girls and gives feedback; Claude writes the code.
   WhatsApp takes a WebP for a sticker), prepared when the popup opens
   because a share sheet opens only straight from a tap. **Never share the
   app's address: it carries the family code.**
-  The first 61 run from 2026-11-26 to 2027-01-25; after the last the list
-  goes round again, so add at the end before that. **Every fact is checked
+  The first 61 run from 2026-11-26 to 2027-01-25 and 42 more, added
+  2026-12-26, to 2027-03-08; after the last the list goes round again, so
+  add at the end before that. **Every fact is checked
   against a published source before it goes in** (he was told so): the
   first 61 were checked by three agents with web search, which corrected
   about twenty (the Eiffel Tower grows centimetres, not 15; a blue whale's
@@ -766,6 +767,13 @@ tests with the girls and gives feedback; Claude writes the code.
   <File_name>` (a and ab from the MD5 of the name with underscores; a
   `thumb/.../1280px-` copy when there is one), and the licences through a
   web-fetch agent on the API address (`prop=imageinfo&iiprop=extmetadata`).
+  On 2026-12-26 the files' own address refused too, after about seven
+  quick requests (429, "retry-after: 10"): **one request at a time, seven
+  seconds apart, and after a refusal the wait it names and a little more**
+  brought all 43. A file that was renamed answers 404 at its old name: ask
+  the API once for the real one (`titles=File:...&redirects=1`). A picture
+  of fine detail all over is too heavy at 900 x 600: `--soft`, in the
+  tool's head.
 - **The emails** (`report_` builds what they show; `shell_`, `todaySection_`, `monthSection_`,
   `focusSection_`, `lifetimeSection_`): tables in inline styles. Never put a name next to a
   score like "3/5": Gmail read a girl's name followed by ": 3/5" as a street address (her name as the street, 3 the number, 5 the flat) and linked it to Maps
@@ -2488,7 +2496,7 @@ distributive law 9, word problems 7, percent 5, statistics 5).
   weakest-topic question (0 to 9 of 70 at 85-90% right, more when she
   misses more; before the refill, 60 of 70). Unmet on 16 December:
   English 84 and 58, math 83 and 79. **The next refill is due by about
-  10 January, English first** (the weekly session counts it since 17.12). The art twin's weakest topic that day was
+  10 January, English first** (done 26.12, below) (the weekly session counts it since 17.12). The art twin's weakest topic that day was
   equations, then ratio (her marks are there too): the app asks one of
   that topic a day until she is right twice for each miss, so both got
   eight easy questions more.
@@ -3130,6 +3138,61 @@ questions as well" after a math exam). `MIX` and `mixOf` in app.js, from
   end date: take the line out of `MIX` at his word, and look again when her
   next math exam is back.
 
-The facts of the day run out on 2027-01-25: add a month's worth before
+**The twins' English, and six weeks of facts** (2026-12-26; his "yes,
+write them" to both, after a look at what was running short). **Live since
+that afternoon on his "Push to main"**, with no new version: the banks
+and the facts are asked for at every opening.
+- **`g7-eng-271` to `423`**, 153 questions: Band II 82 (48 words asked by
+  meaning, 34 in a sentence), their September word list 5, reading 34, the
+  present simple 16, the present progressive 16; by level 13, 74 and 66
+  (in December the twins were right in 37 of 43 and 43 of 48 of their
+  English, so most are the middle and the hard). The rules of the refill
+  of 16.12 hold, and the same script refused what broke them (scratch
+  `now/eng/build.py`): every Band II word is on the Ministry's list, no
+  word or meaning comes twice among the matching questions of the pool.
+  The right answer is the longest in 21 of the 105 with four English
+  answers. A second reader solved all 153 with no key and agreed with
+  every one; its nine notes of wording are applied. Six were played by
+  taps as a twin on the simulator: matching with its fifth meaning, a
+  word in a sentence, a text read to her, the two tenses.
+- **Played forward 45 days** from that day's rows (`tools/stock.js`): no
+  English question repeats and the twins share none; new English is left
+  for 67 and 66 days, to about the start of March. **Short next: their
+  geography and their Bible**, 2 or 3 new questions each, two to four
+  weeks at those subjects' pace; math repeats only in the weakest-topic
+  question, as before.
+- **42 facts**, `sea-otters` (26.1.2027) to `sharks-trees` (8.3.2027):
+  animals 9, earth 7, history 6, numbers 5, inventions 5, space 4, the
+  body 3, physics 3. Three agents with web search checked 44 against
+  published sources and corrected 14 (sea otters mostly wrap themselves in
+  kelp and seldom hold paws; a million seconds is 11 days and 14 hours;
+  the gold medal's last solid year was 1912; the Great Wall is not seen by
+  eye from orbit, which is now the fact). Two were left out, one for want
+  of a free picture. **A second reader then held each Hebrew text against
+  its source and found two errors the first check had passed**, both in
+  the checked claim itself: Krakatoa's wave was recorded passing up to
+  seven times, which is three or four times round the Earth and not
+  seven, and a sleeping dolphin's open eye is on the side opposite its
+  waking half. Five titles said more than their texts ("every second
+  breath comes from the sea", "all the gold in the world") and were
+  brought down to them; some fifteen notes of wording are applied. **So a
+  batch of facts gets both readings**: the claim against the source, then
+  the Hebrew against the claim.
+- **Their pictures** are all from Wikimedia Commons (NASA's among them),
+  each looked at before and after its cut. Two were changed for what they
+  show: the tickling one is a painting of the 1800s, because the photo
+  offered was of somebody's children, and the medal is Stockholm's of
+  1912, which the fact names. Two say what is in the picture ("בתמונה:
+  ..."), where it is not the thing itself. Seen in the app at 390 x 844
+  and 360 x 640: the longest text (255 letters) with both buttons in
+  view, a padded picture, the shared picture. **Not on a real phone.**
+- **From the school's site the same day** (its review had not run on the
+  23rd; the site was signed out): the eldest's Hebrew homework of 21.12 is
+  practice of all seven binyanim, and her pool has qal and nif'al only;
+  her science class began a unit on finding the source of a disease,
+  which `g10-sci` does not have. Nothing new for the twins. **Neither is
+  written: each is his word.**
+
+The facts of the day run out on 2027-03-08: add a month's worth before
 then (above: checked against a source, a free picture, a row of credits).
 Ask him which ones the girls talked about, and write more of that kind.

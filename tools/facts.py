@@ -5,9 +5,13 @@
       every fact has its fields, a picture of the right size, a credit, and a line in data/facts/CREDITS.md
 
   python3 tools/facts.py image <id> <source file> [--focus 0.5,0.4] [--zoom 1.2] [--box x0,y0,x1,y1] [--pad 0,0,0]
+                                                  [--soft 0.9] [--quality 66]
       writes data/facts/<id>.webp, 900 x 600. The picture is cut to 3:2 round --focus (fractions of its width and
       height), tighter with --zoom; --box first cuts a part of it (fractions); --pad does not cut at all but sets
-      the whole picture on a ground of that colour (a planet on black, a drawing on white).
+      the whole picture on a ground of that colour (a planet on black, a drawing on white). A picture of fine
+      detail all over (a forest, an engraving) comes out over the 140 KB the check allows: --soft blurs the source
+      a little first (a radius in its own pixels, under 1 for a source 1280 wide), which costs less to the eye
+      than a low --quality (74 when not given).
 
 A fact is { id, cat, title, text, credit }: title and text in Hebrew, credit the short line shown on the picture
 (author and licence). The full credit, with the licence and where the picture came from, is a row of CREDITS.md:
@@ -24,14 +28,16 @@ CATS = {"space", "animals", "body", "earth", "physics", "numbers", "invent", "hi
 LIMITS = {"title": 62, "text": 300}
 
 
-def make_image(fid, src, focus=(0.5, 0.5), zoom=1.0, box=None, pad=None, quality=74):
-    from PIL import Image
+def make_image(fid, src, focus=(0.5, 0.5), zoom=1.0, box=None, pad=None, quality=74, soft=0):
+    from PIL import Image, ImageFilter
     im = Image.open(src)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA")
         ground = Image.new("RGBA", im.size, tuple(pad or (255, 255, 255)) + (255,))
         im = Image.alpha_composite(ground, im)
     im = im.convert("RGB")
+    if soft:
+        im = im.filter(ImageFilter.GaussianBlur(soft))
     if box:
         w, h = im.size
         im = im.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
@@ -103,11 +109,13 @@ def main():
     im.add_argument("id"); im.add_argument("src")
     im.add_argument("--focus", default="0.5,0.5"); im.add_argument("--zoom", type=float, default=1.0)
     im.add_argument("--box"); im.add_argument("--pad")
+    im.add_argument("--soft", type=float, default=0); im.add_argument("--quality", type=int, default=74)
     a = ap.parse_args()
     if a.cmd == "check":
         sys.exit(check())
     nums = lambda s: tuple(float(v) for v in s.split(","))
-    path = make_image(a.id, a.src, nums(a.focus), a.zoom, nums(a.box) if a.box else None, tuple(int(v) for v in a.pad.split(",")) if a.pad else None)
+    path = make_image(a.id, a.src, nums(a.focus), a.zoom, nums(a.box) if a.box else None, tuple(int(v) for v in a.pad.split(",")) if a.pad else None,
+                      a.quality, a.soft)
     print("wrote", path, os.path.getsize(path) // 1024, "KB")
 
 

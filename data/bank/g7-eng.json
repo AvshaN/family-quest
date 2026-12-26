@@ -3778,5 +3778,2147 @@
     ],
     "explain": "The question is about now: Is + it + verb-ing. Is it raining?",
     "ltr": true
+  },
+  {
+    "id": "g7-eng-271",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “blanket” mean?",
+    "options": [
+      "שמיכה",
+      "כרית",
+      "מגבת",
+      "וילון"
+    ],
+    "explain": "“It’s cold tonight. Take another blanket.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-272",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “candle” mean?",
+    "options": [
+      "נר",
+      "פנס",
+      "גפרור",
+      "מנורה"
+    ],
+    "explain": "“We put twelve candles on the birthday cake.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-273",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “ceiling” mean?",
+    "options": [
+      "תקרה",
+      "רצפה",
+      "קיר",
+      "גג"
+    ],
+    "explain": "“The lamp hangs from the ceiling.” The floor is under your feet; the ceiling is above your head.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-274",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “mirror” mean?",
+    "options": [
+      "מראה",
+      "חלון",
+      "תמונה",
+      "מסרק"
+    ],
+    "explain": "“She looked in the mirror and fixed her hair.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-275",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “pillow” mean?",
+    "options": [
+      "כרית",
+      "שמיכה",
+      "מיטה",
+      "סדין"
+    ],
+    "explain": "“I can’t sleep without my soft pillow.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-276",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “towel” mean?",
+    "options": [
+      "מגבת",
+      "סבון",
+      "מברשת",
+      "חולצה"
+    ],
+    "explain": "“Dry your hands with this towel.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-277",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “scissors” mean?",
+    "options": [
+      "מספריים",
+      "דבק",
+      "סרגל",
+      "מחק"
+    ],
+    "explain": "“Cut the paper with scissors.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-278",
+    "topic": "Vocabulary: Band II",
+    "level": 1,
+    "q": "What does “feather” mean?",
+    "options": [
+      "נוצה",
+      "כנף",
+      "עלה",
+      "קן"
+    ],
+    "explain": "“The bird lost a long white feather.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-279",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “admit” mean?",
+    "options": [
+      "להודות (שעשית משהו)",
+      "להכחיש",
+      "להאשים",
+      "להסתיר"
+    ],
+    "explain": "“He admitted that he broke the window.” The opposite is “deny”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-280",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “attention” mean?",
+    "options": [
+      "תשומת לב",
+      "הפסקה",
+      "סבלנות",
+      "התרגשות"
+    ],
+    "explain": "“Please pay attention. This is important.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-281",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “believe” mean?",
+    "options": [
+      "להאמין",
+      "לפקפק",
+      "לקוות",
+      "לזכור"
+    ],
+    "explain": "“I don’t believe this story. It can’t be true.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-282",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “border” mean?",
+    "options": [
+      "גבול (בין מדינות)",
+      "חוף",
+      "עיר בירה",
+      "מדבר"
+    ],
+    "explain": "“They crossed the border between France and Spain.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-283",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “century” mean?",
+    "options": [
+      "מאה (מאה שנים)",
+      "עשור",
+      "דור",
+      "עונה"
+    ],
+    "explain": "“We live in the twenty-first century.” A century is 100 years.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-284",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “champion” mean?",
+    "options": [
+      "אלוף",
+      "מאמן",
+      "שופט",
+      "אוהד"
+    ],
+    "explain": "“She is the world champion in judo.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-285",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “character” mean?",
+    "options": [
+      "דמות (בסיפור)",
+      "עלילה",
+      "פרק",
+      "סופר"
+    ],
+    "explain": "“Harry is the main character in the book.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-286",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “confident” mean?",
+    "options": [
+      "בטוח בעצמו",
+      "ביישן",
+      "מבולבל",
+      "עייף"
+    ],
+    "explain": "“She felt confident before the test because she studied a lot.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-287",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “culture” mean?",
+    "options": [
+      "תרבות",
+      "כלכלה",
+      "שפה",
+      "אומנות"
+    ],
+    "explain": "“I love learning about the culture of other countries: their food, music and holidays.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-288",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “discuss” mean?",
+    "options": [
+      "לדון ב־, לשוחח על",
+      "להתווכח",
+      "לשתוק",
+      "להחליט"
+    ],
+    "explain": "“Let’s discuss the plan before we start.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-289",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “disease” mean?",
+    "options": [
+      "מחלה",
+      "תרופה",
+      "חיסון",
+      "רופא"
+    ],
+    "explain": "“Doctors are looking for a cure for the disease.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-290",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “doubt” mean?",
+    "options": [
+      "ספק",
+      "אמון",
+      "תקווה",
+      "הוכחה"
+    ],
+    "explain": "“There is no doubt: she is the best player on the team.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-291",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “duty” mean?",
+    "options": [
+      "חובה",
+      "זכות",
+      "רשות",
+      "הרגל"
+    ],
+    "explain": "“It is our duty to help people in need.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-292",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “emotion” mean?",
+    "options": [
+      "רגש",
+      "מחשבה",
+      "חלום",
+      "זיכרון"
+    ],
+    "explain": "“Happiness and anger are strong emotions.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-293",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “examine” mean?",
+    "options": [
+      "לבדוק (ביסודיות)",
+      "לרפא",
+      "לנחש",
+      "להזמין"
+    ],
+    "explain": "“The doctor examined my throat.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-294",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “expect” mean?",
+    "options": [
+      "לצפות (שמשהו יקרה)",
+      "להתאכזב",
+      "להפתיע",
+      "לזכור"
+    ],
+    "explain": "“We expect about fifty guests at the party.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-295",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “explore” mean?",
+    "options": [
+      "לחקור (מקום חדש)",
+      "לעזוב",
+      "לבנות",
+      "לצייר"
+    ],
+    "explain": "“They explored the cave with flashlights.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-296",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “factory” mean?",
+    "options": [
+      "מפעל",
+      "חנות",
+      "משרד",
+      "מחסן"
+    ],
+    "explain": "“My uncle works in a car factory.” A factory is a place where things are made.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-297",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “freedom” mean?",
+    "options": [
+      "חופש, חירות",
+      "שלום",
+      "כוח",
+      "שוויון"
+    ],
+    "explain": "“The birds flew out of the cage to freedom.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-298",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “government” mean?",
+    "options": [
+      "ממשלה",
+      "עירייה",
+      "משטרה",
+      "צבא"
+    ],
+    "explain": "“The government decided to build new schools.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-299",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “health” mean?",
+    "options": [
+      "בריאות",
+      "עושר",
+      "אושר",
+      "מזל"
+    ],
+    "explain": "“Fruit and vegetables are good for your health.” The adjective is “healthy”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-300",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "What does “knowledge” mean?",
+    "options": [
+      "ידע",
+      "דמיון",
+      "ניסיון",
+      "כישרון"
+    ],
+    "explain": "“She has a lot of knowledge about animals.” It comes from the verb “know”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-301",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “ability” mean?",
+    "options": [
+      "יכולת",
+      "רצון",
+      "חולשה",
+      "הרגל"
+    ],
+    "explain": "“Cats have the ability to see in very little light.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-302",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “accompany” mean?",
+    "options": [
+      "ללוות (מישהו)",
+      "לעקוב אחרי",
+      "להוביל",
+      "לפגוש"
+    ],
+    "explain": "“Her father accompanied her to the bus station.” To accompany = to go with someone.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-303",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “achievement” mean?",
+    "options": [
+      "הישג",
+      "ניסיון",
+      "כישלון",
+      "פרס"
+    ],
+    "explain": "“Winning the competition was a great achievement.” The verb is “achieve”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-304",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “affect” mean?",
+    "options": [
+      "להשפיע על",
+      "להתעלם מ־",
+      "להיות תלוי ב־",
+      "להתגבר על"
+    ],
+    "explain": "“The weather affects my mood: on rainy days I feel tired.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-305",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “approximately” mean?",
+    "options": [
+      "בערך",
+      "בדיוק",
+      "לפחות",
+      "בקושי"
+    ],
+    "explain": "“The trip takes approximately two hours.” It means “about”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-306",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “attitude” mean?",
+    "options": [
+      "גישה, יחס (למשהו)",
+      "גובה",
+      "כישרון",
+      "תגובה"
+    ],
+    "explain": "“He has a positive attitude: he always believes things will work out.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-307",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “combine” mean?",
+    "options": [
+      "לשלב",
+      "להפריד",
+      "להחליף",
+      "להשוות"
+    ],
+    "explain": "“The show combines music and dance.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-308",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “development” mean?",
+    "options": [
+      "התפתחות",
+      "התחלה",
+      "הפסקה",
+      "נסיגה"
+    ],
+    "explain": "“Sleep is important for a child’s development.” The verb is “develop”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-309",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “ensure” mean?",
+    "options": [
+      "לוודא",
+      "לנחש",
+      "לקוות",
+      "למנוע"
+    ],
+    "explain": "“Please ensure that the door is locked before you leave.” It means “make sure”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-310",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “involve” mean?",
+    "options": [
+      "לכלול, לערב",
+      "לבטל",
+      "להחמיץ",
+      "לסיים"
+    ],
+    "explain": "“The project involves a lot of group work.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-311",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “logical” mean?",
+    "options": [
+      "הגיוני",
+      "רגשי",
+      "מוזר",
+      "מקרי"
+    ],
+    "explain": "“It’s cold, so taking a coat is the logical thing to do.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-312",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “nevertheless” mean?",
+    "options": [
+      "בכל זאת",
+      "לכן",
+      "בנוסף",
+      "לדוגמה"
+    ],
+    "explain": "“It was raining. Nevertheless, we went for a walk.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-313",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “obvious” mean?",
+    "options": [
+      "ברור מאליו",
+      "נסתר",
+      "מפתיע",
+      "מסובך"
+    ],
+    "explain": "“He is smiling. It’s obvious that he won.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-314",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “property” mean?",
+    "options": [
+      "רכוש",
+      "חוב",
+      "שכר",
+      "מס"
+    ],
+    "explain": "“Don’t write on the desk. It’s school property.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-315",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “resource” mean?",
+    "options": [
+      "משאב",
+      "מכשול",
+      "מוצר",
+      "פסולת"
+    ],
+    "explain": "“Water is an important natural resource.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-316",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “simultaneously” mean?",
+    "options": [
+      "בו־זמנית",
+      "לסירוגין",
+      "מאוחר יותר",
+      "לעיתים רחוקות"
+    ],
+    "explain": "“You can’t listen to music and study for a test simultaneously.” It means “at the same time”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-317",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “substance” mean?",
+    "options": [
+      "חומר",
+      "צורה",
+      "כלי",
+      "משקל"
+    ],
+    "explain": "“Sugar is a sweet white substance.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-318",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "What does “threaten” mean?",
+    "options": [
+      "לאיים על",
+      "להגן על",
+      "להזהיר את",
+      "לסלוח ל־"
+    ],
+    "explain": "“Pollution threatens many animals in the sea.” The noun is “threat”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-319",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "I forgot my pen. Can you ___ me one?",
+    "options": [
+      "lend",
+      "borrow",
+      "spend",
+      "keep"
+    ],
+    "explain": "To lend = to give something for a short time (להשאיל, לתת בהשאלה). To borrow = to take it for a short time (לשאול, לקחת בהשאלה).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-320",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "We buy our vegetables at the ___ market, five minutes from home.",
+    "options": [
+      "local",
+      "foreign",
+      "distant",
+      "private"
+    ],
+    "explain": "Local = of the area near you (מקומי).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-321",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "Use a ruler to ___ the length of the table.",
+    "options": [
+      "measure",
+      "weigh",
+      "count",
+      "guess"
+    ],
+    "explain": "To measure = to find how long, tall or wide something is (למדוד). To weigh is to find how heavy it is.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-322",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "My grandfather has a great ___. He remembers every phone number.",
+    "options": [
+      "memory",
+      "mirror",
+      "message",
+      "mystery"
+    ],
+    "explain": "Memory = the ability to remember (זיכרון).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-323",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "Good drivers ___ the traffic laws.",
+    "options": [
+      "obey",
+      "break",
+      "write",
+      "forget"
+    ],
+    "explain": "To obey = to do what a law or a person tells you (לציית).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-324",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "It wasn’t a special day. It was just an ___ Tuesday.",
+    "options": [
+      "ordinary",
+      "unusual",
+      "amazing",
+      "important"
+    ],
+    "explain": "Ordinary = normal, not special (רגיל).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-325",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "After years of war, the two countries finally made ___.",
+    "options": [
+      "peace",
+      "noise",
+      "trouble",
+      "pain"
+    ],
+    "explain": "Peace = no war (שלום).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-326",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "Wash your hands often. It helps to ___ illness.",
+    "options": [
+      "prevent",
+      "cause",
+      "catch",
+      "spread"
+    ],
+    "explain": "To prevent = to stop something before it happens (למנוע).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-327",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "You can’t read my diary. It’s ___!",
+    "options": [
+      "private",
+      "public",
+      "popular",
+      "polite"
+    ],
+    "explain": "Private = only for one person, not for everyone (פרטי). The opposite is “public”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-328",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "I know you took my phone, but I can’t ___ it.",
+    "options": [
+      "prove",
+      "improve",
+      "prevent",
+      "pretend"
+    ],
+    "explain": "To prove = to show that something is true (להוכיח).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-329",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "These shoes are cheap, but the ___ is bad. They fell apart after a week.",
+    "options": [
+      "quality",
+      "quantity",
+      "price",
+      "size"
+    ],
+    "explain": "Quality = how good something is (איכות). Quantity = how much there is (כמות).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-330",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "She studied hard, and the ___ was a great grade.",
+    "options": [
+      "result",
+      "reason",
+      "purpose",
+      "question"
+    ],
+    "explain": "A result = what happens because of something (תוצאה). A reason comes before, a result comes after.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-331",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "On a sunny day you can see your ___ on the ground.",
+    "options": [
+      "shadow",
+      "shape",
+      "shelf",
+      "shower"
+    ],
+    "explain": "A shadow = the dark shape your body makes when it blocks the light (צל).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-332",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "I tell Dana all my secrets because I ___ her.",
+    "options": [
+      "trust",
+      "doubt",
+      "fear",
+      "blame"
+    ],
+    "explain": "To trust = to believe that someone is honest and will not hurt you (לסמוך על).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-333",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "The sign is there to ___ people about the dangerous road.",
+    "options": [
+      "warn",
+      "invite",
+      "thank",
+      "teach"
+    ],
+    "explain": "To warn = to tell someone about a danger (להזהיר).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-334",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "The ___ of this bag is 20 kilos. It’s too heavy for me.",
+    "options": [
+      "weight",
+      "height",
+      "length",
+      "width"
+    ],
+    "explain": "Weight = how heavy something is (משקל).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-335",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "At my cousin’s school, all the students wear the same ___.",
+    "options": [
+      "uniform",
+      "costume",
+      "luggage",
+      "furniture"
+    ],
+    "explain": "A uniform = special clothes that everyone in a school or a job wears (תלבושת אחידה, מדים).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-336",
+    "topic": "Vocabulary: Band II",
+    "level": 2,
+    "q": "In Israel you can ___ in the elections when you are eighteen.",
+    "options": [
+      "vote",
+      "drive",
+      "earn",
+      "obey"
+    ],
+    "explain": "To vote = to choose someone in an election (להצביע).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-337",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "It was very late. ___, we decided to go home.",
+    "options": [
+      "Therefore",
+      "However",
+      "Although",
+      "Unless"
+    ],
+    "explain": "Therefore = for that reason (לכן). It was late, so we went home.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-338",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "You won’t pass the test ___ you study.",
+    "options": [
+      "unless",
+      "because",
+      "so",
+      "while"
+    ],
+    "explain": "Unless = if not (אלא אם כן). You won’t pass if you don’t study.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-339",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "My dog gets excited ___ he hears the word “walk”.",
+    "options": [
+      "whenever",
+      "whatever",
+      "wherever",
+      "however"
+    ],
+    "explain": "Whenever = every time that (בכל פעם ש־).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-340",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "___ the rain, the children played outside.",
+    "options": [
+      "Despite",
+      "Although",
+      "Because",
+      "However"
+    ],
+    "explain": "Despite + noun (למרות): despite the rain. “Although” needs a full sentence after it: although it was raining.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-341",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Friends have a big ___ on the music we like.",
+    "options": [
+      "influence",
+      "difference",
+      "experience",
+      "audience"
+    ],
+    "explain": "Influence = the power to change what someone thinks or does (השפעה).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-342",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "The ___ of this meeting is to plan the school trip.",
+    "options": [
+      "purpose",
+      "result",
+      "habit",
+      "opinion"
+    ],
+    "explain": "Purpose = the reason for doing something, what you want to achieve (מטרה).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-343",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Feeding the dog every morning is my ___.",
+    "options": [
+      "responsibility",
+      "opportunity",
+      "personality",
+      "possibility"
+    ],
+    "explain": "A responsibility = something that is your job to do (אחריות).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-344",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "We missed the last bus and had no money. It was a difficult ___.",
+    "options": [
+      "situation",
+      "direction",
+      "invitation",
+      "celebration"
+    ],
+    "explain": "A situation = what is happening at a certain time and place (מצב).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-345",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "He didn’t have the ___ to lift the heavy box.",
+    "options": [
+      "strength",
+      "length",
+      "width",
+      "depth"
+    ],
+    "explain": "Strength = how strong you are (כוח). It comes from “strong”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-346",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "The lights are off. I ___ nobody is home.",
+    "options": [
+      "suppose",
+      "refuse",
+      "promise",
+      "prevent"
+    ],
+    "explain": "To suppose = to think that something is probably true (להניח, לשער).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-347",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Wash the fruit ___ before you eat it.",
+    "options": [
+      "thoroughly",
+      "hardly",
+      "suddenly",
+      "rarely"
+    ],
+    "explain": "Thoroughly = very carefully, so that nothing is missed (ביסודיות).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-348",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Only fifty shekels for a good book? That’s a ___ price.",
+    "options": [
+      "reasonable",
+      "responsible",
+      "terrible",
+      "impossible"
+    ],
+    "explain": "Reasonable = fair, not too high (סביר).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-349",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "The recipe needs only a small ___ of salt.",
+    "options": [
+      "quantity",
+      "quality",
+      "distance",
+      "weather"
+    ],
+    "explain": "Quantity = how much of something there is (כמות).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-350",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Dogs have a much better ___ of smell than people.",
+    "options": [
+      "sense",
+      "sound",
+      "shape",
+      "sign"
+    ],
+    "explain": "A sense (חוש): sight, hearing, smell, taste and touch are the five senses.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-351",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Come and meet my parents. I want to ___ you to them.",
+    "options": [
+      "introduce",
+      "invite",
+      "include",
+      "interrupt"
+    ],
+    "explain": "To introduce = to tell two people each other’s names when they first meet (להציג, להכיר בין אנשים).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-352",
+    "topic": "Vocabulary: Band II",
+    "level": 3,
+    "q": "Don’t ___ people by their clothes.",
+    "options": [
+      "judge",
+      "guard",
+      "guess",
+      "greet"
+    ],
+    "explain": "To judge = to decide what you think about someone (לשפוט).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-353",
+    "topic": "Vocabulary: Word List 1",
+    "level": 2,
+    "q": "Don’t swim here. The red flag means ___.",
+    "options": [
+      "danger",
+      "journey",
+      "choice",
+      "activity"
+    ],
+    "explain": "Danger = something that can hurt you (סכנה). The adjective is “dangerous”.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-354",
+    "topic": "Vocabulary: Word List 1",
+    "level": 1,
+    "q": "The Jordan is a ___ that flows into the Dead Sea.",
+    "options": [
+      "river",
+      "mountain",
+      "bridge",
+      "village"
+    ],
+    "explain": "A river = a long line of water that flows across the land (נהר).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-355",
+    "topic": "Vocabulary: Word List 1",
+    "level": 2,
+    "q": "Mount Hermon is the highest ___ in Israel.",
+    "options": [
+      "mountain",
+      "river",
+      "village",
+      "bridge"
+    ],
+    "explain": "A mountain = a very high hill (הר).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-356",
+    "topic": "Vocabulary: Word List 1",
+    "level": 3,
+    "q": "Falafel in a pita is a ___ Israeli street food. You can find it everywhere.",
+    "options": [
+      "typical",
+      "possible",
+      "wide",
+      "unusual"
+    ],
+    "explain": "Typical = a good example of its kind, what you usually find (טיפוסי).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-357",
+    "topic": "Vocabulary: Word List 1",
+    "level": 3,
+    "q": "“Are you coming to the beach?” “I don’t know. It ___ the weather.”",
+    "options": [
+      "depends on",
+      "continues to",
+      "prefers to",
+      "realizes that"
+    ],
+    "explain": "It depends on = it changes because of (תלוי ב־). If the weather is good, I’ll come.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-358",
+    "topic": "Reading",
+    "level": 1,
+    "q": "Read: “Dana’s family has a small garden. They grow tomatoes, cucumbers and mint. Dana waters the plants every evening after the sun goes down.” When does Dana water the plants?",
+    "options": [
+      "Every evening",
+      "Every morning",
+      "Only on weekends",
+      "At noon"
+    ],
+    "explain": "The text says: “Dana waters the plants every evening.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-359",
+    "topic": "Reading",
+    "level": 1,
+    "q": "Read: “The library is on the second floor, next to the computer room. You can borrow three books for two weeks.” How many books can you borrow?",
+    "options": [
+      "Three",
+      "Two",
+      "Five",
+      "One"
+    ],
+    "explain": "The text says: “You can borrow three books.” Two is the number of weeks.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-360",
+    "topic": "Reading",
+    "level": 1,
+    "q": "Read: “Yoav has a test tomorrow, so he isn’t going to the party tonight. He is staying home to study.” Why is Yoav staying home?",
+    "options": [
+      "He has a test tomorrow",
+      "He is sick",
+      "He doesn’t like parties",
+      "His parents are away"
+    ],
+    "explain": "“Yoav has a test tomorrow, so he isn’t going to the party.” So = that is the reason.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-361",
+    "topic": "Reading",
+    "level": 1,
+    "q": "Read: “Our new neighbors have three children and a big brown dog. The dog barks every time someone rings the bell.” When does the dog bark?",
+    "options": [
+      "When someone rings the bell",
+      "Every night",
+      "When it is hungry",
+      "When the children play"
+    ],
+    "explain": "The text says: “The dog barks every time someone rings the bell.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-362",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Rotem saves ten shekels from her pocket money every week. She wants to buy a present for her mother’s birthday in two months.” What is Rotem saving for?",
+    "options": [
+      "A present for her mother",
+      "A new phone",
+      "A trip with friends",
+      "A birthday party for her friends"
+    ],
+    "explain": "“She wants to buy a present for her mother’s birthday.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-363",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “The bus to Jerusalem leaves at 7:15. If you miss it, the next one is at 8:45. The trip takes about an hour.” You miss the first bus. When can you leave?",
+    "options": [
+      "At 8:45",
+      "At 7:15",
+      "At 8:15",
+      "At 9:45"
+    ],
+    "explain": "The first bus is at 7:15. “If you miss it, the next one is at 8:45.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-364",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Octopuses are very clever. They can open jars, solve puzzles and even escape from their tanks at night.” What is the main idea of the text?",
+    "options": [
+      "Octopuses are intelligent animals",
+      "Octopuses live in tanks",
+      "Octopuses sleep at night",
+      "Octopuses are dangerous to other animals"
+    ],
+    "explain": "The first sentence gives the idea, “Octopuses are very clever”, and the rest are examples. Clever = intelligent.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-365",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Neta’s alarm clock didn’t ring this morning. She ran to the bus stop without breakfast, and she still got to school ten minutes late.” What happened to Neta?",
+    "options": [
+      "She was late for school",
+      "She stayed home",
+      "She forgot her school bag",
+      "She got to school early"
+    ],
+    "explain": "“She still got to school ten minutes late.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-366",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Thank you for calling Dr. Levi’s office. We are open Sunday to Thursday, from 8:00 to 16:00. In an emergency, please call 101.” What should you do in an emergency?",
+    "options": [
+      "Call 101",
+      "Come on Friday",
+      "Call again at 16:00",
+      "Send a letter"
+    ],
+    "explain": "The message says: “In an emergency, please call 101.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-367",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Itay wanted to surprise his dad, so he washed the car. But he used the wrong soap, and now the car has white spots all over it.” How does the car look now?",
+    "options": [
+      "It has white spots",
+      "It is perfectly clean",
+      "It has a new color",
+      "It is covered in mud"
+    ],
+    "explain": "“Now the car has white spots all over it.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-368",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “In autumn, many birds fly from Europe to Africa. About 500 million of them pass over Israel on the way.” Where do the birds fly in autumn?",
+    "options": [
+      "From Europe to Africa",
+      "From Africa to Europe",
+      "From Israel to Europe",
+      "From Africa to Israel"
+    ],
+    "explain": "“In autumn, many birds fly from Europe to Africa.” Israel is on the way.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-369",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Liat’s grandmother doesn’t use a recipe when she makes soup. She just tastes it and adds what is missing.” How does Liat’s grandmother know what to add?",
+    "options": [
+      "She tastes the soup",
+      "She reads a recipe",
+      "She asks Liat",
+      "She watches a cooking show"
+    ],
+    "explain": "“She just tastes it and adds what is missing.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-370",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Sale! All winter coats are 50% off this week only. Come early, because we don’t have many left.” Why should you come early?",
+    "options": [
+      "There are not many coats left",
+      "The shop closes at noon",
+      "The sale starts next week",
+      "The coats are free in the morning"
+    ],
+    "explain": "“Come early, because we don’t have many left.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-371",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Amir and Gal are brothers, but they are very different. Amir loves sports and is always outside. Gal prefers to stay home and play the guitar.” What does Gal like to do?",
+    "options": [
+      "Play the guitar at home",
+      "Play sports outside",
+      "Go out with Amir",
+      "Watch sports on TV"
+    ],
+    "explain": "“Gal prefers to stay home and play the guitar.” Sports are what Amir loves.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-372",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “The weather forecast says it will rain all weekend. The school decided to move the sports day to next Thursday.” Why did the school move the sports day?",
+    "options": [
+      "Because of the rain",
+      "Because of a holiday",
+      "Because the teachers are busy",
+      "Because of a test"
+    ],
+    "explain": "The forecast says rain all weekend, so the sports day was moved.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-373",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Hila found a wallet on the street with 200 shekels in it. She took it to the police station. The next day, the owner called to thank her.” What did Hila do with the wallet?",
+    "options": [
+      "She took it to the police",
+      "She kept the money",
+      "She left it on the street",
+      "She gave it to her teacher"
+    ],
+    "explain": "“She took it to the police station.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-374",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “A chameleon’s tongue can be twice as long as its body. It shoots out so fast that insects have no time to escape.” What does the chameleon use its tongue for?",
+    "options": [
+      "To catch insects",
+      "To change color",
+      "To climb trees",
+      "To drink water"
+    ],
+    "explain": "The tongue shoots out so fast that insects cannot escape: it catches them.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-375",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “Dear students, the swimming pool is closed for repairs until the end of the month. Sports lessons will take place in the gym.” Where will sports lessons be this month?",
+    "options": [
+      "In the gym",
+      "In the swimming pool",
+      "In the playground",
+      "In the classroom"
+    ],
+    "explain": "“Sports lessons will take place in the gym.” The pool is closed.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-376",
+    "topic": "Reading",
+    "level": 2,
+    "q": "Read: “First, mix the flour and the eggs. Then add the milk slowly. Finally, cook the mixture in a hot pan for two minutes on each side.” What do you do right after you mix the flour and the eggs?",
+    "options": [
+      "Add the milk",
+      "Heat the oven",
+      "Cook for two minutes",
+      "Add sugar"
+    ],
+    "explain": "First … Then … Finally: “Then add the milk slowly” is the second step.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-377",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Tomer said the film was amazing, but he looked at his phone the whole time and left before the end.” What can we understand from the text?",
+    "options": [
+      "Tomer didn’t really enjoy the film",
+      "Tomer loved every minute of the film",
+      "The film was too short",
+      "Tomer lost his phone"
+    ],
+    "explain": "People who love a film watch it to the end. What Tomer did tells us more than what he said.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-378",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “When Shai joined the chess club, he lost every game. He didn’t give up. A year later, he won the school competition.” What is the lesson of the story?",
+    "options": [
+      "If you keep trying, you can succeed",
+      "Chess is an easy game",
+      "Winning is not important in a competition",
+      "Clubs are a waste of time"
+    ],
+    "explain": "Shai lost at first, kept playing, and won in the end: not giving up brought success.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-379",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “The streets were empty, the shops were closed, and the only sound was the wind. It felt like the whole town was asleep.” What is the town like in the text?",
+    "options": [
+      "Very quiet",
+      "Busy and noisy",
+      "Dangerous",
+      "Full of tourists"
+    ],
+    "explain": "Empty streets, closed shops, only the wind: the town is very quiet.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-380",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “The coffee plant first grew in Ethiopia. Today, people around the world drink about two billion cups of coffee every day.” What does the text tell us about coffee?",
+    "options": [
+      "It is popular all over the world",
+      "It grows only in Ethiopia",
+      "It is bad for your health",
+      "It is a new drink"
+    ],
+    "explain": "Two billion cups a day, around the world: coffee is very popular.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-381",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Maayan’s parents were not angry about the broken vase. They were upset because she didn’t tell them the truth.” Why were Maayan’s parents upset?",
+    "options": [
+      "Because she lied",
+      "Because the vase was expensive",
+      "Because she was late",
+      "Because she broke a window"
+    ],
+    "explain": "“They were upset because she didn’t tell them the truth.” Not telling the truth = lying.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-382",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Fewer than half of the students walk to school. Most come by bus, and only a few ride bikes.” How do most students get to school?",
+    "options": [
+      "By bus",
+      "On foot",
+      "By bike",
+      "By car"
+    ],
+    "explain": "“Most come by bus.” Fewer than half walk, and only a few ride bikes.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-383",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Ofir usually hates getting up early. But on the morning of the school trip, he was awake before his alarm.” Why was Ofir awake so early?",
+    "options": [
+      "He was excited about the trip",
+      "His alarm was broken",
+      "He went to bed late",
+      "He had a test"
+    ],
+    "explain": "It was the morning of the school trip. The word “but” shows this day was different: he was excited.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-384",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “The sign on the door said: Wet paint! Do not touch. Ron saw the sign too late. Now he has a green hand.” What happened to Ron?",
+    "options": [
+      "He touched the wet paint",
+      "He painted the door",
+      "He read the sign and waited",
+      "He washed his hands"
+    ],
+    "explain": "He saw the sign too late, and his hand is green: he touched the paint.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-385",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Sharks have lived in the sea for more than 400 million years. They were here long before the dinosaurs.” What does the text say about sharks?",
+    "options": [
+      "They are older than the dinosaurs",
+      "They ate dinosaurs",
+      "They lived on land with the dinosaurs",
+      "They are 400 years old"
+    ],
+    "explain": "“They were here long before the dinosaurs”: sharks are older.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-386",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Adva checked the price three times. The jacket was beautiful, but she put it back and walked out of the shop.” Why did Adva leave without the jacket?",
+    "options": [
+      "It cost too much",
+      "It was the wrong size",
+      "The shop was closing",
+      "She didn’t like it"
+    ],
+    "explain": "She liked the jacket (“beautiful”) and kept checking the price: it was too expensive for her.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-387",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Some people think you must drink eight glasses of water a day. Scientists say there is no magic number: just drink when you are thirsty.” What do scientists say?",
+    "options": [
+      "Drink when you feel thirsty",
+      "Drink exactly eight glasses",
+      "Don’t drink water",
+      "Drink only in the morning"
+    ],
+    "explain": "“There is no magic number: just drink when you are thirsty.”",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-388",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Our team lost 3-0, but the coach was smiling. He said it was the best game we played all year.” What can we understand about the coach?",
+    "options": [
+      "He was proud of how the team played",
+      "He was angry about the result",
+      "He didn’t watch the game",
+      "He wanted the other team to win the game"
+    ],
+    "explain": "He smiled and called it the best game of the year: he cared about how they played, not about the result.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-389",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Tali never talks in class, so everyone was surprised when she sang alone on stage at the school concert.” Why were people surprised?",
+    "options": [
+      "Tali is usually very quiet",
+      "Tali can’t sing",
+      "The concert was cancelled",
+      "Tali was late"
+    ],
+    "explain": "She never talks in class, so nobody expected her to sing alone in front of everyone.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-390",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “The shop assistant said the phone was waterproof. One day at the beach proved that she was wrong.” What happened to the phone?",
+    "options": [
+      "Water damaged it",
+      "Someone stole it",
+      "It worked well in the sea",
+      "It got lost in the sand"
+    ],
+    "explain": "Waterproof = water can’t hurt it. The assistant was wrong, so the water did hurt the phone.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-391",
+    "topic": "Reading",
+    "level": 3,
+    "q": "Read: “Every year the school chooses one student to speak at the final ceremony. This year, for the first time, two students will share the stage.” What is different this year?",
+    "options": [
+      "Two students will speak",
+      "There is no ceremony",
+      "A teacher will speak",
+      "The ceremony is at night"
+    ],
+    "explain": "Usually one student speaks. This year two students will “share the stage”: both will speak.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-392",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "Dana ___ her grandmother every Friday.",
+    "options": [
+      "visits",
+      "visit",
+      "is visit",
+      "visiting"
+    ],
+    "explain": "A habit (every Friday), with “Dana” = she: the verb takes -s. She visits.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-393",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "My parents ___ work on Saturdays.",
+    "options": [
+      "don’t",
+      "doesn’t",
+      "aren’t",
+      "isn’t"
+    ],
+    "explain": "My parents = they. The negative is don’t + verb: they don’t work.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-394",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "What time ___ the film start?",
+    "options": [
+      "does",
+      "do",
+      "is",
+      "are"
+    ],
+    "explain": "The film = it. A question in the present simple: does + it + verb.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-395",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "Our teacher never ___ us homework on Thursdays.",
+    "options": [
+      "gives",
+      "give",
+      "is giving",
+      "giving"
+    ],
+    "explain": "“Never” tells us about a habit. Our teacher = he or she, so the verb takes -s: gives.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-396",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "Yoav ___ TV in the evening. He prefers reading.",
+    "options": [
+      "doesn’t watch",
+      "don’t watch",
+      "doesn’t watches",
+      "isn’t watch"
+    ],
+    "explain": "He → doesn’t + the verb without -s: he doesn’t watch.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-397",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "The sun ___ in the east.",
+    "options": [
+      "rises",
+      "rise",
+      "is rise",
+      "rising"
+    ],
+    "explain": "A fact that is always true is in the present simple. The sun = it: rises.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-398",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "“Do you like pizza?” “Yes, I ___.”",
+    "options": [
+      "do",
+      "like",
+      "am",
+      "does"
+    ],
+    "explain": "A short answer repeats the helping verb of the question: Do you …? Yes, I do.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-399",
+    "topic": "Present Simple",
+    "level": 2,
+    "q": "My brother ___ his bike to school when the weather is good.",
+    "options": [
+      "rides",
+      "ride",
+      "riding",
+      "is ride"
+    ],
+    "explain": "My brother = he, and it is a habit: he rides.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-400",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "Where does “always” go? Choose the correct sentence.",
+    "options": [
+      "She is always late for school.",
+      "She always is late for school.",
+      "Always she is late for school.",
+      "She is late always for school."
+    ],
+    "explain": "Words like always, never and usually come after the verb “be”: she is always late. With other verbs they come before: she always walks.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-401",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "How many languages ___ your mother ___?",
+    "options": [
+      "does … speak",
+      "do … speak",
+      "does … speaks",
+      "is … speak"
+    ],
+    "explain": "Your mother = she: does + she + verb. After “does” the verb has no -s: does she speak.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-402",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "Roni ___ football, but his sisters ___ it.",
+    "options": [
+      "loves … hate",
+      "love … hates",
+      "loves … hates",
+      "love … hate"
+    ],
+    "explain": "Roni = he: loves. His sisters = they: hate.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-403",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "Nobody in my class ___ where the new student is from.",
+    "options": [
+      "knows",
+      "know",
+      "is knowing",
+      "are knowing"
+    ],
+    "explain": "“Nobody” takes a verb like he or she: nobody knows. “Know” is not used with -ing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-404",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "My dad ___ coffee. He ___ tea.",
+    "options": [
+      "doesn’t drink … drinks",
+      "don’t drink … drinks",
+      "doesn’t drinks … drink",
+      "doesn’t drink … drink"
+    ],
+    "explain": "Negative: doesn’t + drink (no -s). Positive: he drinks (with -s).",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-405",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "___ Tom and Maya ___ near the school?",
+    "options": [
+      "Do … live",
+      "Does … live",
+      "Do … lives",
+      "Are … live"
+    ],
+    "explain": "Tom and Maya = they: Do they live …?",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-406",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "The baby ___ when she is hungry.",
+    "options": [
+      "cries",
+      "crys",
+      "cry",
+      "is cry"
+    ],
+    "explain": "Cry ends in a consonant + y, so y changes to -ies: she cries. (Play → plays, because of the vowel before y.)",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-407",
+    "topic": "Present Simple",
+    "level": 3,
+    "q": "“What ___ your dad ___?” “He’s a bus driver.”",
+    "options": [
+      "does … do",
+      "is … doing",
+      "do … does",
+      "is … do"
+    ],
+    "explain": "The answer is his job, a permanent fact about him, so the question is in the present simple: What does he do?",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-408",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "Please be quiet. The students ___ a test.",
+    "options": [
+      "are taking",
+      "is taking",
+      "take",
+      "takes"
+    ],
+    "explain": "It is happening now. The students = they: are + verb-ing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-409",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "Why ___ you ___? What’s so funny?",
+    "options": [
+      "are … laughing",
+      "do … laughing",
+      "is … laughing",
+      "are … laugh"
+    ],
+    "explain": "A question about now: are + you + verb-ing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-410",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "Look at Gal! He ___ a funny hat.",
+    "options": [
+      "is wearing",
+      "wears",
+      "wearing",
+      "are wearing"
+    ],
+    "explain": "“Look!” tells us it is happening now: he is wearing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-411",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "I can’t help you right now. I ___ dinner.",
+    "options": [
+      "am making",
+      "make",
+      "is making",
+      "making"
+    ],
+    "explain": "Right now, with “I”: am + verb-ing. Make drops its e: making.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-412",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "It ___ today, so we can go to the beach.",
+    "options": [
+      "isn’t raining",
+      "doesn’t raining",
+      "not raining",
+      "aren’t raining"
+    ],
+    "explain": "The negative for now: it isn’t + verb-ing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-413",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "“Is Noa sleeping?” “No, she ___.”",
+    "options": [
+      "isn’t",
+      "doesn’t",
+      "aren’t",
+      "don’t"
+    ],
+    "explain": "The short answer uses the same helping verb as the question: Is she …? No, she isn’t.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-414",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "The children ___ in the garden at the moment.",
+    "options": [
+      "are playing",
+      "plays",
+      "is playing",
+      "play"
+    ],
+    "explain": "“At the moment” = now. The children = they: are playing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-415",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "Look! Dan ___ in the sea.",
+    "options": [
+      "is swimming",
+      "is swiming",
+      "swimming",
+      "are swimming"
+    ],
+    "explain": "Swim is a short verb that ends in one vowel + one consonant, so the last letter is doubled: swimming.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-416",
+    "topic": "Present Progressive",
+    "level": 2,
+    "q": "Dana ___ a shower now, so she can’t answer the phone.",
+    "options": [
+      "is having",
+      "has",
+      "have",
+      "having"
+    ],
+    "explain": "It is happening now: she is having a shower.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-417",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "My mom ___ at a hospital, but this week she ___ from home.",
+    "options": [
+      "works … is working",
+      "is working … works",
+      "works … works",
+      "is working … is working"
+    ],
+    "explain": "Her usual job is in the present simple: works. “This week” is a temporary change: is working.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-418",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "I usually ___ tea, but today I ___ hot chocolate.",
+    "options": [
+      "drink … am drinking",
+      "am drinking … drink",
+      "drinks … am drinking",
+      "drink … drinking"
+    ],
+    "explain": "Usually → present simple: I drink. Today, now → present progressive: I am drinking.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-419",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "Listen! Do you ___ that noise? Someone ___ on the door.",
+    "options": [
+      "hear … is knocking",
+      "hearing … knocks",
+      "are hearing … is knocking",
+      "hear … knocks"
+    ],
+    "explain": "After “do you” the verb is plain: hear. “Hear” is not used with -ing. The knocking is happening now: is knocking.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-420",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "Shh! I ___ to the teacher. I ___ to miss anything.",
+    "options": [
+      "am listening … don’t want",
+      "listen … am not wanting",
+      "am listening … am not wanting",
+      "listen … don’t want"
+    ],
+    "explain": "Listening is an action happening now: am listening. “Want” is a state verb, so no -ing: I don’t want.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-421",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "Why ___ you ___ a coat right now? It’s 30 degrees!",
+    "options": [
+      "are … wearing",
+      "do … wear",
+      "are … wear",
+      "do … wearing"
+    ],
+    "explain": "“Right now” → present progressive: are + you + wearing.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-422",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "Tamar ___ her room every Friday, but right now she ___ a film.",
+    "options": [
+      "cleans … is watching",
+      "is cleaning … watches",
+      "cleans … watches",
+      "is cleaning … is watching"
+    ],
+    "explain": "Every Friday is a habit: cleans. Right now: is watching.",
+    "ltr": true
+  },
+  {
+    "id": "g7-eng-423",
+    "topic": "Present Progressive",
+    "level": 3,
+    "q": "This week we ___ about volcanoes in science.",
+    "options": [
+      "are learning",
+      "learns",
+      "is learning",
+      "learning"
+    ],
+    "explain": "“This week” is a time around now, not a habit: we are learning.",
+    "ltr": true
   }
 ]
