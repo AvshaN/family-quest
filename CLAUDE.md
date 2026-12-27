@@ -3116,6 +3116,16 @@ questions as well" after a math exam). `MIX` and `mixOf` in app.js, from
   an exam's week now say "more questions" and not "three of five". **The
   evening email still says three of five** (Code.gs, `examsSection_`): change
   it with the next change to the script.
+- **`mend` is analytic geometry from 2026-12-28** (his "Yes, switch it", 27.12;
+  fq-68): the school's site lists the exam this mix was made for as the one of
+  17.12, "analytic", and not the one of 19.11. Eleven topics, from the slope to
+  the parallelogram, 62 questions she had not met; two lines meeting had never
+  been asked. Each line of `mend` has the day it starts (`mendOn`), so the days
+  before are picked as they were. Played four weeks ahead eight times at three
+  right in four: 43 of 69 math questions on it, where it was 28, and 21 on
+  equations, where it was 33 (her weakest topic still brings those). About a
+  question a day of it, so it lasts some six weeks before questions repeat.
+  What follows is how it was from the 24th to the 27th.
 - **`mend`**: the day's first math question is on equations or systems of
   equations. The school's site has the exam of 19.11 as "equations and
   analytic geometry"; analytic geometry had 64 questions she had not met,

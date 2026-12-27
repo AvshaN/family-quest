@@ -67,15 +67,22 @@ const weightOn = (o, date) => o[4] && date >= o[4] ? o[3] : o[1];
  * geometry; her English can spare them). From its day on:
  *   three math questions a day and one English, where the others have two and two; the week before an English exam two
  *   and two, before a math exam four math, before another subject's exam two math beside its three (dailySet);
- *   `mend`: the first of the day's math questions comes from these topics (take). They are half of what that exam was
- *   on, and by her misses alone (weakTopic) they would leave the day as soon as she had a few right;
+ *   `mend`: the first of the day's math questions comes from these topics (take): by her misses alone (weakTopic)
+ *   they would leave the day as soon as she had a few right. Each line has the day it starts, the newest first, so
+ *   that no day already played is picked otherwise. Equations from the 24th; analytic geometry from the 28th, when
+ *   the school's site showed that the exam this mix was made for was the one of 17.12, on that, and not the earlier
+ *   one on equations;
  *   `lead`: until its day the day's fifth question is always of this pool, and those days are not held against it
  *   when the subjects are weighed again after (otherPool).
  * To end it, take the line out: the days before its date never knew it. */
 const MIX = {
-  "g10-bio": { from: "2026-12-24", mend: ["משוואות", "מערכות משוואות"], lead: { pool: "g10-comm", to: "2027-01-03" } }
+  "g10-bio": { from: "2026-12-24", mend: [
+    ["2026-12-28", ["שיפוע", "משוואת הישר", "ישרים מקבילים", "ישרים מאונכים", "הפונקציה הקווית", "חיתוך עם הצירים", "חיתוך בין ישרים", "אמצע קטע", "מרחק בין נקודות", "שטח משולש", "מקבילית ומעוין"]],
+    ["2026-12-24", ["משוואות", "מערכות משוואות"]]
+  ], lead: { pool: "g10-comm", to: "2027-01-03" } }
 };
 const mixOf = (prof, date) => { const m = MIX[prof.track]; return m && date >= m.from ? m : null; };
+const mendOn = (mix, date) => { const x = mix && (mix.mend || []).find(m => date >= m[0]); return x ? x[1] : null; };
 const trackPools = tr => { const t = TRACKS[tr] || TRACKS.g7; return [t.math, t.eng, ...t.other.map(o => o[0])]; };
 /* What each track's class has reached (Avsha's rule, 2026-11-13: a topic the curriculum states beside one in her
  * notebook counts as studied; the topic that comes after it does not): a pool listed here gives her only these topics, in the daily five and in
@@ -527,7 +534,7 @@ function dailySet(prof, date, src) {
   slots = slots.map((p, i) => p && (BANKS[p] || []).length ? p : (i % 2 ? t.eng : t.math));
   const need = {}, got = {}, used = {};
   slots.forEach(p => { need[p] = (need[p] || 0) + 1; });
-  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null, p === t.math && mix ? mix.mend : null);
+  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null, p === t.math ? mendOn(mix, date) : null);
   return slots.map(p => { used[p] = used[p] || 0; return got[p][used[p]++]; }).filter(Boolean);
 }
 /* A question she missed 2-21 days ago comes back as a revenge round, until she wins it. */
