@@ -111,10 +111,11 @@ const STUDYING = {
     // (water's properties beside them), the cell's organelles (taught without notes, she said) and the scientific
     // inquiry. Enzymes and the body's systems wait.
     // The levels of organisation (2026-12-17): a unit she was graded on in October, seen on the school's site.
-    // Cellular respiration, ATP and fermentation (2026-12-31): the first words she gave of her exam of 12.1.2027, and what
-    // the Ministry's programme states in the same line. Enzymes and photosynthesis, of the same unit, wait for its list.
+    // Cellular respiration and ATP (2026-12-31): the first words she gave of her exam of 12.1.2027. The respiratory system the
+    // same evening: her class's course site shows it is where they are, and that course takes cellular respiration
+    // whole, with no stages. So glycolysis and fermentation ("שלבי הנשימה התאית", "תסיסה") wait with enzymes and photosynthesis.
     "g10-bio": ["רמות ארגון", "הומאוסטזיס", "שטח פנים ונפח", "מעבר חומרים דרך קרום התא", "מולקולות החיים", "מבנה התא", "החקר המדעי",
-                "נשימה תאית", "אנרגיה בתא", "תסיסה"],
+                "נשימה תאית", "אנרגיה בתא", "מערכת הנשימה", "מנגנון הנשימה וויסותה", "זיהום אוויר ועישון"],
     // Her Hebrew language notebook: the argument text, parts of speech, subject and predicate, connectors, numbers.
     "g10-heb": ["טקסט טיעון", "חלקי הדיבור", "חלקי המשפט", "קשרים לוגיים", "שם המספר", "בניין קל ובניין נפעל", "שבעת הבניינים"],
     // Her history notebook: time, the five W's, the nation, the French Revolution, Zionism's causes.
@@ -414,9 +415,9 @@ const EXAM_TOPICS = [
   // The eldest's Hebrew exam of 21.12.2026: her class reviewed binyan qal and learned nif'al on 13.12 (the school's site),
   // and the pool had nothing on either. What else the exam holds is not known: these come first, the rest after.
   { track: "g10-bio", subj: "heb", date: "2026-12-21", topics: ["בניין קל ובניין נפעל"] },
-  // The eldest's biology exam of 12.1.2027: only "cellular respiration, ATP" so far (Avsha, 2026-12-31); the rest of its
-  // list is to come, and these lines with it. Respiration stands twice, so that half of the questions are on it.
-  { track: "g10-bio", subj: "bio", date: "2027-01-12", topics: [["נשימה תאית"], ["אנרגיה בתא"], ["נשימה תאית"], ["תסיסה"]] },
+  // The eldest's biology exam of 12.1.2027: "cellular respiration, ATP" by her word (Avsha, 2026-12-31), and the
+  // respiratory system by her class's course site, whose three units of it were set for her (she confirmed it).
+  { track: "g10-bio", subj: "bio", date: "2027-01-12", topics: [["מערכת הנשימה"], ["נשימה תאית", "אנרגיה בתא"], ["מנגנון הנשימה וויסותה"], ["זיהום אוויר ועישון"]] },
   // The eldest's math exam of 14.1.2027, by the list her class was given (Avsha, 2026-12-31): equations; the parallelogram
   // and the rectangle; triangles (kinds, area, the isosceles one's height, Pythagoras, the median to the hypotenuse); the
   // line (slope, equation, perpendiculars, the axes, two lines meeting, midpoint, distance); statistics, with no detail.
@@ -1009,9 +1010,29 @@ const LESSONS = {
     ],
     "נשימה תאית": [
       "גלוקוז וחמצן נכנסים, פחמן דו־חמצני ומים יוצאים. חלק מהאנרגיה נאגר ב־{ATP} והשאר נפלט כחום.",
-      "שלב ראשון, גליקוליזה: בציטופלסמה, בלי חמצן, מעט {ATP}.",
-      "שלב שני, אירובי: במיטוכונדריה, עם חמצן, רוב ה־{ATP}.",
+      "רוב התהליך מתרחש במיטוכונדריה. תא שצריך הרבה אנרגיה מכיל הרבה מיטוכונדריות.",
       "כל תא חי עושה זאת כל הזמן, גם בצמח. הנשימה בריאות רק מביאה את החמצן ומסלקת את הפחמן הדו־חמצני."
+    ],
+    "שלבי הנשימה התאית": [
+      "שלב ראשון, גליקוליזה: בציטופלסמה, בלי חמצן, מעט {ATP}.",
+      "שלב שני, אירובי: במיטוכונדריה, עם חמצן, רוב ה־{ATP}."
+    ],
+    "מערכת הנשימה": [
+      "הדרך פנימה: אף, קנה, סימפונות, סימפוניות, נאדיות. טבעות סחוס שומרות על הקנה פתוח.",
+      "באף האוויר מתחמם, נעשה לח ומסתנן. ריר לוכד חלקיקים, וריסים מניעים אותו לעבר הלוע.",
+      "בנאדיות חמצן עובר לדם ופחמן דו־חמצני יוצא ממנו, בדיפוזיה: מן הריכוז הגבוה לנמוך.",
+      "החילוף מהיר כי שטח הפנים עצום, המרחק קצר והדופן לחה."
+    ],
+    "מנגנון הנשימה וויסותה": [
+      "שאיפה, תהליך אקטיבי: שרירים מתכווצים, הסרעפת יורדת והצלעות עולות, הנפח גדל, הלחץ יורד, ואוויר נכנס.",
+      "נשיפה, תהליך פסיבי: השרירים נרפים, הנפח מצטמצם, הלחץ עולה, ואוויר יוצא.",
+      "הגירוי העיקרי הוא פחמן דו־חמצני בדם, והחומציות שהוא יוצר ({pH} נמוך). חיישנים בגזע המוח קולטים אותו, ומרכז הנשימה מגביר את הקצב ואת העומק.",
+      "זה משוב שלילי: הנשימה מורידה את הפחמן הדו־חמצני, והגירוי נחלש."
+    ],
+    "זיהום אוויר ועישון": [
+      "פחמן חד־חמצני נקשר להמוגלובין במקום החמצן. אין לו צבע ואין לו ריח.",
+      "עטרן שוקע בריאות ומסרטן, ניקוטין ממכר, והעשן משתק את הריסים, ולכן ריר וחיידקים נשארים.",
+      "דלקת סימפונות ואסתמה מצרות את המעבר. דלקת ריאות ונפחת פוגעות בנאדיות."
     ],
     "אנרגיה בתא": [
       "{ATP} מתפרק ל־{ADP} ולזרחה, ומשתחררת אנרגיה. כדי לבנות אותו מחדש צריך להשקיע אנרגיה.",

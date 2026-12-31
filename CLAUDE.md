@@ -3266,8 +3266,8 @@ notified me she has a biology test on Jan 12, she didn't share the topics yet,
 other than throwing words like נשימה תאית, ATP and the rest she'll share
 later"). **Live since that evening, fq-70, on his "Yes, add the exam, update the
 script and push to main"**; the exam is a row of the Tests tab.
-- **57 questions**, `g10-bio-119` to `175`: "נשימה תאית" (28), "אנרגיה בתא"
-  (13, ATP) and "תסיסה" (16), open in `STUDYING`, with their lines in
+- **57 questions**, `g10-bio-119` to `175`: "נשימה תאית" (28, then 20: below),
+  "אנרגיה בתא" (13, ATP) and "תסיסה" (16, off since: below), with their lines in
   `LESSONS`. Written by the Ministry's programme (its file for grades 10-12:
   `pdftotext` reads it), whose line on respiration asks for two stages,
   glycolysis and the aerobic one, each by what goes in, what comes out and the
@@ -3275,11 +3275,37 @@ script and push to main"**; the exam is a row of the Tests tab.
   and ATP as the go-between for active transport and building. So fermentation
   was added by his rule for every round. The old six of "אנרגיה בתא" were
   dealt between these and "פוטוסינתזה" (two questions, off).
-- **Waiting for her list**: enzymes (six questions, written and off;
-  the programme adds buffers, inhibitors and concentrations) and photosynthesis
-  are of the same unit, and nothing says yet that the exam has them. When the
-  list comes: open or write what it names, and mend its line in `EXAM_TOPICS`,
-  where respiration stands twice so that half of the questions are on it.
+- **Then her course's own site** (the same evening; he opened it in his Chrome,
+  signed in as her: CET's "גוף האדם בדגש הומיאוסטזיס"). It shows where the class
+  is: after the introductions (their exam was in November), three units of the
+  **respiratory system** were set with a date (structure and gas exchange; the
+  mechanism of breathing and its regulation; air pollution and smoking), and
+  nothing of digestion or transport. Aura had two questions on it, both off.
+  **It also shows how deep they go**: cellular respiration whole (glucose and
+  oxygen in, carbon dioxide and water out, part of the energy to ATP from ADP,
+  the rest heat), with no stages, as the Ministry's programme says for this
+  course ("ללא פירוט התהליכים"). So what had gone live an hour before was too
+  deep in part: glycolysis and the two stages are now a topic of their own,
+  "שלבי הנשימה התאית" (8), and with "תסיסה" (16) it is **off**, until the unit on
+  the cell. The mistake: the line read in the programme was the cell unit's, and
+  not the one of the unit her class is in. **Find which unit the class is in
+  before reading a line of the programme.**
+- **76 questions more**, `g10-bio-176` to `251`: "מערכת הנשימה" (24), "מנגנון
+  הנשימה וויסותה" (34), "זיהום אוויר ועישון" (18), in our own words (the site's
+  text and questions are CET's and are not copied). The unit on the mechanism she
+  had not begun, so it was opened only at his word ("she said yes so you can open
+  it for more focused questions"), and 14 of the 34 came of it (`238` to `251`):
+  active and passive, קרומי האדר, a ventilator, the sensors in the brainstem,
+  hydrogen ions and pH, sleep, depth beside rate. Nothing on the birth weight of smokers' babies, which the
+  unit has: no weight in any question of hers.
+- **The exam's parts** in `EXAM_TOPICS`: the respiratory system; cellular
+  respiration with ATP; the mechanism; pollution and smoking. **She confirmed it**
+  the same evening (all three units). Enzymes (six questions) and photosynthesis (two) stay off. **Live since
+  that evening, fq-71, on his "Push to main"** (no script needed).
+- **Reading that site**: her account, so nothing is answered, checked,
+  cleared or handed in there ("הגשה", "בדיקה", "נקה"), and a unit she has not begun
+  is opened only at his word. **What the three units teach**, in our own words and
+  with the course's terms: `.study/1201/CONTENT.md` (his PC only).
 - **Biology on the 12th and math on the 14th**: biology alone would have
   taken three a day to its morning, and the parts of the math exam would have
   been dealt on two days only. Now two of biology and three of math a day
@@ -3296,8 +3322,20 @@ script and push to main"**; the exam is a row of the Tests tab.
   applied and read only by their writer. "בקרה" is this course's word for a
   control, not "ביקורת". On the simulator at 390 x 844: the 5th of January
   by taps, the rehearsal's sixteen (8, 4 and 4), the script's points and the
-  phone's the same. **Not on a real phone.** Her days before the 4th and all the twins' days are
+  phone's the same. Her days before the 4th and all the twins' days are
   picked as before.
+- **The 62 checked** the same way: a second reader solved them blind and agreed
+  with every one; a third held them against the Ministry's book and other sources
+  (no wrong key; five mended, one of them for safety: a question on heaters in a
+  closed room could be read as "fine with a window open", and is now charcoal
+  indoors, never); the 50 that changed were solved blind again, all agreed, and
+  its last eight notes are applied and read only by their writer. A day of the
+  exam's week by taps at 390 x 844, all 62 on the first screen, the rehearsal
+  4, 4, 4 and 4 by part, the script's points and the phone's the same. The last 14
+  the same way: solved blind, every answer the same; the facts checked (two
+  statements mended: the drug of an operation relaxes the skeleton's muscles and
+  not all, and in sleep less CO2 is made but its level in the blood does not
+  fall, whatever the course says). **None of the 133 on a real phone.**
 
 **The twins' English, and six weeks of facts** (2026-12-26; his "yes,
 write them" to both, after a look at what was running short). **Live since
