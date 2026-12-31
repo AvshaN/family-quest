@@ -57,11 +57,29 @@ def check_geo(g, it):
     return errs
 
 
+def check_data(fig):
+    """A frequency table or a bar chart (app.js tableFig, barsSVG): their parts."""
+    errs = [f"a table or a chart stands alone: {k!r}" for k in fig if k not in ("table", "bars", "after")]
+    if "table" in fig:
+        t = fig["table"]
+        if not (isinstance(t, list) and len(t) >= 2 and all(isinstance(r, list) and 3 <= len(r) <= 7 and len(r) == len(t[0]) and all(isinstance(c, str) and c.strip() for c in r) for r in t)):
+            errs.append("table: two rows or more of one length, each a name and two to six values, all text")
+    if "bars" in fig:
+        for g in fig["bars"] if isinstance(fig["bars"], list) else [fig["bars"]]:
+            whole = lambda v: isinstance(v, int) and not isinstance(v, bool) and v >= 0
+            if not (isinstance(g, dict) and not set(g) - {"v", "x", "y", "t", "step"} and isinstance(g.get("v"), list) and len(g["v"]) >= 2
+                    and all(isinstance(b, list) and len(b) == 2 and isinstance(b[0], str) and whole(b[1]) for b in g["v"]) and whole(g.get("step", 1)) and g.get("step", 1) > 0):
+                errs.append(f"bars: v is [name, whole number] pairs, with x, y, t and step if wanted: {g!r}")
+    return errs
+
+
 def check_fig(fig, it):
     """A question's sketch (data/README.md, app.js figSVG): its shape, and that no label gives the answer away."""
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     if not isinstance(fig, dict) or not fig:
         return ["must be an object with something in it"]
+    if "table" in fig or "bars" in fig:
+        return check_data(fig)
     if "geo" in fig:
         extra = [k for k in fig if k not in ("geo", "after")]
         return check_geo(fig["geo"], it) + ([f"a drawing with geo has only geo and after: {extra}"] if extra else [])

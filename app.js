@@ -75,9 +75,12 @@ const weightOn = (o, date) => o[4] && date >= o[4] ? o[3] : o[1];
  *   `lead`: until its day the day's fifth question is always of this pool, and those days are not held against it
  *   when the subjects are weighed again after (otherPool).
  * To end it, take the line out: the days before its date never knew it. */
+const ANALYTIC = ["שיפוע", "משוואת הישר", "ישרים מקבילים", "ישרים מאונכים", "הפונקציה הקווית", "חיתוך עם הצירים", "חיתוך בין ישרים", "אמצע קטע", "מרחק בין נקודות", "שטח משולש", "מקבילית ומעוין"];
 const MIX = {
   "g10-bio": { from: "2026-12-24", mend: [
-    ["2026-12-28", ["שיפוע", "משוואת הישר", "ישרים מקבילים", "ישרים מאונכים", "הפונקציה הקווית", "חיתוך עם הצירים", "חיתוך בין ישרים", "אמצע קטע", "מרחק בין נקודות", "שטח משולש", "מקבילית ומעוין"]],
+    ["2027-01-15", ANALYTIC],
+    ["2027-01-01", ["משולשים", "מקבילית ומלבן", "סטטיסטיקה", "טווח וסטיית תקן"]],   // what her exam of 14.1 has and she has never met here
+    ["2026-12-28", ANALYTIC],
     ["2026-12-24", ["משוואות", "מערכות משוואות"]]
   ], lead: { pool: "g10-comm", to: "2027-01-03" } }
 };
@@ -95,7 +98,12 @@ const STUDYING = {
     // Her math notebook (same day) adds the test's algebra and the parallelogram and rhombus.
     "g10-math": ["שיפוע", "משוואת הישר", "ישרים מקבילים", "ישרים מאונכים", "הפונקציה הקווית", "חיתוך עם הצירים",
                  "חיתוך בין ישרים", "מערכות משוואות", "אמצע קטע", "מרחק בין נקודות", "שטח משולש", "פיתגורס",
-                 "משוואות", "נוסחאות הכפל המקוצר", "שברים אלגבריים", "מקבילית ומעוין"],
+                 "משוואות", "נוסחאות הכפל המקוצר", "שברים אלגבריים", "מקבילית ומעוין",
+                 // Her exam of 14.1.2027 (its list, 2026-12-31): kinds of triangle, the isosceles one, the median to the
+                 // hypotenuse, the rectangle, and statistics, by the Ministry's programme for grade 10, 4 units. The range and
+                 // the standard deviation are a topic of their own, so that they can be stopped alone; quartiles and
+                 // deciles, which the programme names after them, are not written.
+                 "משולשים", "מקבילית ומלבן", "סטטיסטיקה", "טווח וסטיית תקן"],
     // English from her notebook too: George Eliot's poem, simile and metaphor, Unit 1's words, Test 2's word list.
     "g10-eng": ["Present Simple", "Present Progressive", "Reading", "Count That Day Lost", "Literary Terms",
                 "Vocabulary: Unit 1", "Vocabulary: Test 2"],
@@ -389,7 +397,10 @@ function shareOf(prof, pool) {
 /* What an exam covers, when Avsha sends its page: for its week the three questions of its subject, and practice,
  * come from these topics first. The eldest's English test of 24.11.2026 is the word list "Module E - Test 2
  * Vocabulary" (43 words, each asked by translation, by definition and in a sentence) and reading texts (her own note
- * on the exam). Without an entry the week draws on everything her class has reached in the subject. */
+ * on the exam). Without an entry the week draws on everything her class has reached in the subject.
+ * Topics in groups are the parts of the exam: each day's questions, and a rehearsal's, are dealt from the parts in turn
+ * (examParts). In one list they come by how many questions a topic has: of the 47 the eldest would have met before her math
+ * exam of 14.1.2027, three were on statistics, one of its three headings. */
 const EXAM_TOPICS = [
   { track: "g10-bio", subj: "eng", date: "2026-11-24", topics: ["Vocabulary: Test 2", "Reading"] },
   // The twins' math exam of 22.12.2026, by the school's own notice (Avsha, 2026-12-17): angles (naming, kinds, measuring
@@ -399,9 +410,17 @@ const EXAM_TOPICS = [
   { track: "g7-art", subj: "math", date: "2026-12-22", topics: ["זוויות", "מערכת צירים", "היקף ושטח"] },
   // The eldest's Hebrew exam of 21.12.2026: her class reviewed binyan qal and learned nif'al on 13.12 (the school's site),
   // and the pool had nothing on either. What else the exam holds is not known: these come first, the rest after.
-  { track: "g10-bio", subj: "heb", date: "2026-12-21", topics: ["בניין קל ובניין נפעל"] }
+  { track: "g10-bio", subj: "heb", date: "2026-12-21", topics: ["בניין קל ובניין נפעל"] },
+  // The eldest's math exam of 14.1.2027, by the list her class was given (Avsha, 2026-12-31): equations; the parallelogram
+  // and the rectangle; triangles (kinds, area, the isosceles one's height, Pythagoras, the median to the hypotenuse); the
+  // line (slope, equation, perpendiculars, the axes, two lines meeting, midpoint, distance); statistics, with no detail.
+  { track: "g10-bio", subj: "math", date: "2027-01-14", topics: [["משוואות"], ["מקבילית ומלבן", "משולשים", "שטח משולש", "פיתגורס"],
+    ["שיפוע", "משוואת הישר", "ישרים מאונכים", "חיתוך עם הצירים", "חיתוך בין ישרים", "אמצע קטע", "מרחק בין נקודות"],
+    ["סטטיסטיקה", "טווח וסטיית תקן"]] }
 ];
-const examTopics = (prof, test) => { const e = test && EXAM_TOPICS.find(x => x.track === prof.track && x.subj === test.subj && x.date === test.date); return e ? e.topics : null; };
+const examOf = (prof, test) => (test && EXAM_TOPICS.find(x => x.track === prof.track && x.subj === test.subj && x.date === test.date)) || null;
+const examTopics = (prof, test) => { const e = examOf(prof, test); return e ? e.topics.flat() : null; };
+const examParts = (prof, test) => { const e = examOf(prof, test); return e && Array.isArray(e.topics[0]) ? e.topics : null; };
 /* Her weakest topic in a pool (Avsha, 2026-11-22: the twins' misses pile up in a topic or two, one's in signed
  * numbers and the other's in perimeter and area, while the daily pick spreads over the whole pool): over the last
  * four weeks a miss counts one and a right answer takes half off, and the topic with the most left over is it. One
@@ -433,7 +452,7 @@ function bandOf(prof, pool, date, src) {
   (src || rows()).forEach(r => { if (r.p !== prof.id || r.pool !== pool || r.r || r.d >= date || daysBetween(r.d, date) > LEVEL.days) return; n++; if (r.ok) ok++; });
   return n < LEVEL.min ? 0 : ok / n >= LEVEL.up ? 1 : ok / n <= LEVEL.down ? -1 : 0;
 }
-function take(prof, pool, n, date, src, focus, weak, mend) {
+function take(prof, pool, n, date, src, focus, weak, mend, parts) {
   const share = shareOf(prof, pool), now = share.filter(q => studied(prof, q)), mine = now.length ? now : share;
   const last = {}, theirs = new Set(), others = new Set(sharers(prof, pool).map(p => p.id).filter(id => id !== prof.id));
   src.forEach(r => {
@@ -453,6 +472,12 @@ function take(prof, pool, n, date, src, focus, weak, mend) {
   if (w) { const rest = order.filter(q => q !== w); order = rest.slice(0, 1).concat(w, rest.slice(1)); }   // the second of the two
   const e = mend && !focus && order.find(q => q !== w && mend.includes(q.topic) && due(q));   // and one of what is being mended, before it
   if (e) order = [e].concat(w ? [w] : [], order.filter(q => q !== e && q !== w));
+  if (focus && parts) {   // one of each part of the exam in turn, a different part first each day
+    const dealt = [];
+    for (let i = 0; i < parts.length * n && dealt.length < n; i++) { const part = parts[mod(dayIndex(date) + i, parts.length)], q = order.find(x => part.includes(x.topic) && !dealt.includes(x)); if (q) dealt.push(q); }
+    order = dealt.concat(order.filter(q => !dealt.includes(q)));
+    if (dealt.length >= n) return dealt;
+  }
   return (focus ? order.filter(q => focus.includes(q.topic)).concat(order.filter(q => !focus.includes(q.topic))) : order).slice(0, n);
 }
 /* The day's "other" subject. Until 2026-11-26 it was drawn at random by weight, each day by itself. After sixteen days
@@ -534,7 +559,7 @@ function dailySet(prof, date, src) {
   slots = slots.map((p, i) => p && (BANKS[p] || []).length ? p : (i % 2 ? t.eng : t.math));
   const need = {}, got = {}, used = {};
   slots.forEach(p => { need[p] = (need[p] || 0) + 1; });
-  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null, p === t.math ? mendOn(mix, date) : null);
+  for (const p in need) got[p] = take(prof, p, need[p], date, src, p === tp ? examTopics(prof, test) : p === tp2 ? examTopics(prof, test2) : null, p === t.math ? weakTopic(prof, p, date, src) : null, p === t.math ? mendOn(mix, date) : null, p === tp ? examParts(prof, test) : p === tp2 ? examParts(prof, test2) : null);
   return slots.map(p => { used[p] = used[p] || 0; return got[p][used[p]++]; }).filter(Boolean);
 }
 /* A question she missed 2-21 days ago comes back as a revenge round, until she wins it. */
@@ -1145,7 +1170,27 @@ const LESSONS = {
     "שברים אלגבריים": [
       "מצמצמים רק גורמים, לא מחוברים: קודם מפרקים את המונה ואת המכנה לגורמים.",
       "הכלים הם הוצאת גורם משותף והכפל המקוצר: {x² − 9 = (x + 3)(x − 3)}.",
-      "{(4 − x) = −(x − 4)}: היפוך הסדר מוסיף מינוס."]
+      "{(4 − x) = −(x − 4)}: היפוך הסדר מוסיף מינוס."],
+    "סטטיסטיקה": [
+      "ממוצע: סכום כל הנתונים חלקי מספרם. בטבלה כופלים כל ערך בשכיחות שלו, מחברים, ומחלקים בסכום השכיחויות.",
+      "חציון: מסדרים מהקטן לגדול ולוקחים את הנתון האמצעי. כשמספר הנתונים זוגי, הממוצע של שני האמצעיים.",
+      "שכיח: הערך שמופיע הכי הרבה פעמים. התשובה היא הערך, לא השכיחות שלו.",
+      "נתון קיצוני מושך את הממוצע, אבל כמעט לא את החציון."],
+    "טווח וסטיית תקן": [
+      "טווח: הנתון הגדול ביותר פחות הקטן ביותר.",
+      "סטיית תקן מודדת עד כמה הנתונים רחוקים מהממוצע. כשכולם שווים, היא 0.",
+      "מחשבים בסדר הזה: ממוצע, המרחק של כל נתון ממנו, הריבועים, הממוצע שלהם, ובסוף שורש.",
+      "הוספת אותו מספר לכל הנתונים לא משנה אותה. הכפלה של כולם ב־3 מכפילה גם אותה ב־3."],
+    "משולשים": [
+      "סכום הזוויות הוא {180°}. זווית אחת של {90°}: ישר זווית. זווית גדולה מ־{90°}: קהה זווית.",
+      "במשולש שווה שוקיים זוויות הבסיס שוות, והגובה לבסיס הוא גם תיכון וגם חוצה את זווית הראש.",
+      "במשולש ישר זווית התיכון ליתר שווה למחצית היתר.",
+      "במערכת צירים: אורכי הצלעות מגלים שוקיים שוות, ומכפלת שיפועים {−1} מגלה זווית ישרה."],
+    "מקבילית ומלבן": [
+      "במקבילית: צלעות נגדיות שוות ומקבילות, זוויות נגדיות שוות, זוויות סמוכות משלימות ל־{180°}, והאלכסונים חוצים זה את זה.",
+      "מלבן הוא מקבילית שכל זוויותיה ישרות, והאלכסונים שלו שווים.",
+      "כדי להוכיח שמקבילית היא מלבן מספיקה זווית ישרה אחת (מכפלת שיפועים {−1}), או אלכסונים שווים.",
+      "שטח מקבילית: צלע כפול הגובה אליה, בלי לחלק ב־2."]
   }
 };
 
@@ -6018,7 +6063,8 @@ const FORMULAS = {
               ["ישר ששיפועו {m} דרך {(x₁, y₁)}", "{y − y₁ = m(x − x₁)}"], ["ישרים מקבילים", "{m₁ = m₂}"], ["ישרים מאונכים", "{m₁ · m₂ = −1}"]]],
     ["נקודות", [["אמצע קטע", "{x = (x₁ + x₂) / 2}   {y = (y₁ + y₂) / 2}"], ["מרחק בין שתי נקודות", "{d = √((x₂ − x₁)² + (y₂ − y₁)²)}"]]],
     ["גאומטריה", [["משפט פיתגורס", "{a² + b² = c²}"], ["שטח משולש", "{S = (a · h) / 2}"], ["שטח מקבילית", "{S = a · h}"],
-                  ["שטח מעוין", "{S = (d₁ · d₂) / 2}"], ["שטח טרפז", "{S = ((a + b) · h) / 2}"]]]
+                  ["שטח מעוין", "{S = (d₁ · d₂) / 2}"], ["שטח טרפז", "{S = ((a + b) · h) / 2}"]]],
+    ["סטטיסטיקה", [["ממוצע", "{x̄ = (x₁f₁ + x₂f₂ + … + xₙfₙ) / N}"], ["סטיית תקן", "{S = √(((x₁−x̄)²f₁ + … + (xₙ−x̄)²fₙ)/N)}"]]]
   ]
 };
 function openFormulas(pool) {
@@ -6027,7 +6073,7 @@ function openFormulas(pool) {
   const el = document.createElement("div");
   el.className = "sheet-bg formbg"; el.dataset.act = "closeFormulas";
   el.innerHTML = `<div class="sheet formulas" role="dialog" aria-modal="true" aria-label="דף נוסחאות"><h3>דף נוסחאות</h3>
-    ${f.map(([head, list]) => `<section><span class="eyebrow">${esc(head)}</span>${list.map(([name, text]) => `<div class="frow">${name ? `<span class="small muted">${fmt(name)}</span>` : ""}<span class="fx" dir="ltr">${fmt(text)}</span></div>`).join("")}</section>`).join("")}
+    ${f.map(([head, list]) => `<section><span class="eyebrow">${esc(head)}</span>${list.map(([name, text]) => `<div class="frow">${name ? `<span class="small muted">${fmt(name)}</span>` : ""}<span class="fx" dir="ltr">${fmt(text).replace(/[₀-₉ₙ]/g, c => `<sub>${c === "ₙ" ? "n" : "₀₁₂₃₄₅₆₇₈₉".indexOf(c)}</sub>`)}</span></div>`).join("")}</section>`).join("")}
     <button type="button" class="btn btn-primary wide" data-act="formulasDone">חזרה לשאלה</button></div>`;
   document.body.appendChild(el);
 }
@@ -6239,6 +6285,8 @@ function segs() {
  * point's place off the grid is the skill asked for): a line and a number at every unit, and points named by a letter. */
 function figSVG(f) {
   if (f.geo) return geoSVG(f.geo);
+  if (f.table) return tableFig(f.table);
+  if (f.bars) return barsSVG([].concat(f.bars));
   const W = 320, H = 204, PAD = 27, E = 7, FS = 12.5;   // low, so that the answers stay on a phone's first screen
   const r1 = v => Math.round(v * 10) / 10;
   const L = (f.lines || []).map(l => l.p ? l.p : l.x != null ? [l.x, 0, l.x, 1] : [0, l.b, 1, l.m + l.b]);
@@ -6344,6 +6392,29 @@ function figSVG(f) {
     place(q.t, (w, h) => [[b[0] + 8, b[1] - h / 2], [a[0] - 8 - w, a[1] - h / 2], [v[0] - w / 2, v[1] + (dn > 0 ? 9 : -9 - h)], [b[0] - 8 - w, b[1] - h / 2], [a[0] + 8, a[1] - h / 2], [v[0] - w / 2, v[1] - (dn > 0 ? 40 + h : -40)],
       [W - 10 - w, dn > 0 ? H - 10 - h : 10], [10, dn > 0 ? H - 10 - h : 10], [W - 10 - w, dn > 0 ? 10 : H - 10 - h], [10, dn > 0 ? 10 : H - 10 - h]]); });   // by an arm, by its vertex, then a corner
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סקיצה של מערכת הצירים">${out.join("")}${words.join("")}</svg>`;
+}
+/* ---------- the data of a statistics question (the eldest's exam of 14.1.2027) ----------
+ * A frequency table (each row a name and its values) or a bar chart to read: a line and a number at every step, a bar's
+ * height a whole number. Two charts stand side by side, the first on the right, to be compared. */
+const tableFig = rows => `<table class="qtab">${rows.map(r => `<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map(v => `<td class="num">${esc(v)}</td>`).join("")}</tr>`).join("")}</table>`;
+function barsSVG(list) {
+  const W = 320, H = list.length > 1 ? 150 : 188, w = W / list.length, out = [], most = Math.max(...list.flatMap(g => g.v.map(v => v[1])));   // one scale for both, or they cannot be compared
+  list.forEach((g, k) => {
+    const step = g.step || 1, top = Math.ceil(most / step) * step, x0 = (list.length - 1 - k) * w + 30, x1 = x0 + w - 42, y1 = 30, y0 = H - (g.x ? 42 : 24);
+    const Y = v => y0 - (y0 - y1) * v / top, bw = (x1 - x0) / g.v.length, half = Math.min(17, bw * 0.34);
+    let grid = "";
+    for (let v = 0; v <= top; v += step) { grid += `M${x0} ${Y(v).toFixed(1)}H${x1}`; out.push(`<text class="tk" x="${x0 - 7}" y="${(Y(v) + 3.6).toFixed(1)}" text-anchor="end">${v}</text>`); }
+    out.unshift(`<path class="gr" d="${grid}"/>`);
+    g.v.forEach(([name, v], i) => { const c = x0 + bw * (i + 0.5), t = Y(v), r = Math.min(4, y0 - t);
+      if (v) out.push(`<path class="bar" d="M${(c - half).toFixed(1)} ${y0}V${(t + r).toFixed(1)}q0 ${-r} ${r} ${-r}H${(c + half - r).toFixed(1)}q${r} 0 ${r} ${r}V${y0}Z"/>`);
+      out.push(`<text class="tk val" x="${c.toFixed(1)}" y="${y0 + 15}" text-anchor="middle">${esc(name)}</text>`); });
+    out.push(`<path class="ax" d="M${x0} ${y0}H${x1}"/>`);
+    if (g.t) out.push(`<text x="${(x0 + x1) / 2}" y="19" text-anchor="middle">${esc(g.t)}</text>`);
+    if (g.y) out.push(`<text class="tk" x="${x0 - 18}" y="17" text-anchor="start">${esc(g.y)}</text>`);
+    if (g.x) out.push(`<text class="tk" x="${(x0 + x1) / 2}" y="${H - 9}" text-anchor="middle">${esc(g.x)}</text>`);
+  });
+  const said = list.map(g => `${g.t ? g.t + ": " : ""}${g.v.map(v => `${v[0]} (${v[1]})`).join(", ")}`).join("; ");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="דיאגרמת עמודות. ${esc(said)}">${out.join("")}</svg>`;
 }
 /* ---------- a drawing of shapes and angles (the twins, 2026-12-17) ----------
  * Perimeter and area is one of their stuck topics and angles are half of their exam of 22.12, and every question of both
@@ -6748,7 +6819,9 @@ function mockSet(prof, t, pool) {
     }
   };
   const topics = topicsOf(prof, pool), first = focus ? topics.filter(x => focus.includes(x)) : topics, rest = topics.filter(x => !first.includes(x));
-  deal(shuffle(first, rand), first.length < 3 && rest.length ? MOCK.n - MOCK.rest : MOCK.n);
+  const parts = examParts(prof, t);
+  if (parts) parts.forEach((x, i) => deal(shuffle(x.filter(y => first.includes(y)), rand), Math.floor((MOCK.n + i) / parts.length)));   // as many of each part of the exam
+  if (out.length < MOCK.n) deal(shuffle(first, rand), (first.length < 3 && rest.length ? MOCK.n - MOCK.rest : MOCK.n) - out.length);
   if (out.length < MOCK.n && rest.length && (first.length < 3 || out.length < MOCK.min)) deal(shuffle(rest, rand), MOCK.n - out.length);
   return out.map((q, i) => [q, i]).sort((a, b) => a[0].level - b[0].level || a[1] - b[1]).map(x => x[0]);   // the easier first, as a test is
 }

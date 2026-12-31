@@ -3148,6 +3148,68 @@ questions as well" after a math exam). `MIX` and `mixOf` in app.js, from
   end date: take the line out of `MIX` at his word, and look again when her
   next math exam is back.
 
+**The eldest's math exam of 14.1.2027** (2026-12-31; her class's list, sent
+to her father and by him here: "please add it to aura and update the
+questions"). **Live since the same day, fq-69, on his "Push to main".**
+- **The exam is a row of the Tests tab** (appended by Claude at his word).
+  Its list: equations; the parallelogram and the rectangle; triangles (kinds,
+  area, the isosceles one's height that is also a median and a bisector,
+  Pythagoras, the median to the hypotenuse); the line (slope, equation,
+  perpendiculars, the axes, two lines meeting, midpoint, distance, distance
+  parallel to an axis); statistics, with no detail.
+- **102 questions**, `g10-math-227` to `328`: four new topics, "סטטיסטיקה"
+  (30), "טווח וסטיית תקן" (12), "משולשים" (26), "מקבילית ומלבן" (18), and 16
+  more on distance, perpendiculars, the axes and a triangle's area; all four
+  open in `STUDYING`, with their lines in `LESSONS`. **What of statistics her
+  class did is not known**: written by the Ministry's programme for grade 10,
+  4 units (kinds of variable, tables and charts, mean, mode, median, range,
+  standard deviation). Quartiles and deciles, in the programme too, are not
+  written. The range and the standard deviation are a topic of their own so
+  that one tap of his stops them alone.
+- **An exam's topics can be in parts** (`examParts`: `topics` as a list of
+  lists in `EXAM_TOPICS`): the day's questions are dealt from the parts in
+  turn, a rehearsal's as many of each. In one list they come by how many
+  questions a topic has: of the 47 math questions she would have met before
+  the exam three were on statistics; in parts, one a day of the week is.
+  Practice is still drawn from all the exam's topics together. The older
+  entries are plain lists and work as before.
+- **`MIX`'s `mend`** is the four new topics from 1.1 until the exam, and
+  analytic geometry again from 15.1 (`ANALYTIC`). Look at it again when the
+  exam is back.
+- **A frequency table or a bar chart under a question** (`fig` with `table`
+  or `bars`; `tableFig`, `barsSVG`; `data/README.md`): there the picture is
+  the question. Two charts side by side share one scale. **The formula
+  sheet** has the mean and the standard deviation, as the Ministry's sheet
+  for 4 units has them, and its small digits are true subscripts now: the
+  display face draws ₁ as a full digit, so x₁f₁ read as x1f1 (and the
+  slope's formula had been so since November).
+- **Checked**: every answer worked out by the script beside its question
+  (scratch `ex1401/build.py`), and the shapes' angles and lengths; a second
+  reader solved all 102 with no key and agreed with every one; a third went
+  over the explanations, the Hebrew and the pictures (no wrong key; some
+  forty notes, applied: steps that were skipped, and "only the first claim
+  proves it" where the app shuffles the four), and the 31 reworded after it were
+  read once more; the 47 pictures looked at; a day of the exam's week and a rehearsal played by taps on the
+  simulator at 390 x 844, the script's board and the phone's the same. **Not
+  on a real phone.**
+
+**How the girls share, and what he is weighing** (the same day, of that
+list: "unfortunately she still prefers to message me instead of sharing it on
+aura which makes me wonder if we need to rethink aura's sharing features").
+Read in the Sheet that day: since the class tab opened on 1.12 one notebook
+page came (14.12) and no coming exam was entered by a girl; the eldest did
+photograph and enter exams that came back, three of them. So the upload is
+not what stops her: a graded exam gives her something (three are a token),
+and a list of topics has no place at all, since the form of a coming exam
+takes a date and forty letters and no picture. A message to her father takes
+two taps and gets an answer. Told to him with a proposal, **not built, his
+word**: what a girl sends him counts as shared (he hands the picture to Aura
+from his phone or PC, in her name, with her creature's growth and what
+became of it shown to her); one camera button in the class tab with nothing
+to choose, sorted here; and a picture on a coming exam. An installed web app
+can take a picture from WhatsApp's share button on an Android (his phone,
+the art twin's) and not on an iPhone (the other two), as far as was found.
+
 **The twins' English, and six weeks of facts** (2026-12-26; his "yes,
 write them" to both, after a look at what was running short). **Live since
 that afternoon on his "Push to main"**, with no new version: the banks

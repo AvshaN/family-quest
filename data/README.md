@@ -167,4 +167,22 @@ with no axes (`geoSVG` in `app.js`).
   twins' 98 of 2026-12-17 were: an area, a perimeter, a side or an angle
   computed from the coordinates had to equal the bank's answer).
 
+## A frequency table or a bar chart
+
+A statistics question carries its data in a `fig` too (`tableFig`, `barsSVG`
+in `app.js`), alone:
+
+```json
+"fig": {"table": [["הציון", "6", "7", "8"], ["מספר התלמידות", "3", "5", "k"]]}
+"fig": {"bars": {"v": [["0", 3], ["1", 7]], "x": "מספר הספרים", "y": "מספר התלמידות", "step": 1}}
+```
+
+- `table`: each row is a name and its values, all as text; six values at most
+  (a phone's width).
+- `bars`: `v` the value under each bar and its height, a whole number; `step`
+  between the lines. A list of two charts, each with its name in `t`, puts them
+  side by side, the first on the right, to be compared.
+- Here the picture is the question: it holds the numbers, and the question asks
+  what they come to.
+
 Check a bank before using it: `python3 tools/check_bank.py`.

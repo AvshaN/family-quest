@@ -1105,7 +1105,15 @@ details.how>summary{min-height:44px;display:flex;align-items:center;justify-cont
 .qfig text.axn{font-size:13.5px;font-style:italic;font-weight:400;fill:var(--text-2)}
 .qfig .gr{fill:none;stroke:var(--text-3);stroke-opacity:.34;stroke-width:.8}   /* a grid to read from (fig.grid): the twins' coordinate system */
 .qfig text.tk{font-size:10.5px;font-weight:400;fill:var(--text-2);stroke-width:2.4px}
+.formulas .fx sub{font-size:.62em;line-height:0;vertical-align:-.22em;margin-inline-end:.06em}   /* the display face draws ₁ as a full digit: x₁f₁ read as x1f1 */
 .exq+.qfig{margin:0}
+.qfig .bar{fill:#4A98F2}
+.qfig text.tk.val{font-size:12px;font-weight:500;fill:var(--text)}
+.qtab{border-collapse:separate;border-spacing:0;max-width:100%;border:1px solid var(--hair);border-radius:16px;background:rgba(255,255,255,.035);overflow:hidden}
+.qtab th,.qtab td{padding:9px 6px;text-align:center;border-inline-start:1px solid var(--hair)}
+.qtab th{border:0;padding:9px 13px;font-size:13px;font-weight:400;color:var(--text-2);text-align:start}
+.qtab td{min-width:39px;font-size:16px;font-weight:500}
+.qtab tr+tr>*{border-top:1px solid var(--hair)}
 /* shapes and angles (geoSVG): an arc in one of the four fixed colours, the marks of equal sides, a protractor */
 .qfig .ar{fill:none;stroke-width:2;stroke-linejoin:round}
 .qfig .arf{stroke:none;fill-opacity:.2}
