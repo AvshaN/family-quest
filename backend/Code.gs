@@ -33,7 +33,10 @@ var TABS = {
   Tests: ["when", "profile", "date", "subject", "note", "grade", "photo", "ok"],
   // A photo of a notebook page she sent: `file` is its id in the Drive folder; status is empty until its questions
   // are in the app ("done", with how many, or "skip", with why in `questions`), and `done` is the day a phone said so.
-  Pages: ["when", "date", "profile", "subject", "note", "file", "status", "questions", "done"],
+  // subject is empty for a photo sent with nothing chosen, until its questions are in. by (api 19): "dad" when she sent it
+  // to him and he passed it on; it is hers all the same. rid: the phone's own number for the photo, so that one sent again
+  // (its first answer lost on the way) is kept once.
+  Pages: ["when", "date", "profile", "subject", "note", "file", "status", "questions", "done", "by", "rid"],
   // How each phone runs, as it says itself, a row a phone a day (api 16): seconds to the first screen and to the Sheet's
   // answer, pictures a second and how many of them were late (%), faults in the code, its English voices and its sound.
   Phones: ["when", "date", "phone", "who", "device", "version", "first", "sheet", "fps", "faults", "info"]
@@ -65,7 +68,7 @@ var POINTS_BY = [["2026-12", { day: 5, right: 5, perfect: 5, revenge: 0, lesson:
                  ["", { day: 10, right: 4, perfect: 0, revenge: 8, lesson: 5, page: 5, week: 15, weekDays: 5 }]];
 function pointsOf_(mk) { for (var i = 0; i < POINTS_BY.length; i++) if (mk >= POINTS_BY[i][0]) return POINTS_BY[i][1]; }
 /* The app's version of this script: the phones turn on practice and deleting an exam only when they see 2. */
-var API = 18;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs; 17: a full week counts whole in the month its Saturday is in (from December 2026), and the rows sent begin on a Sunday; 18: every row sent carries its hour (`w`), and the evening email names who played after the last one went
+var API = 19;   // 3: photos; 4: "not learned yet" marks; 5: the gift at a month's end; 6: one reading of each tab a request, fix-it lessons (kind 3), a grade after an exam, the trend, the sisters' streak; 7: notebook pages, taking a "not learned yet" mark off; 8: the parent decides on a mark (stopping a question or a topic), pending marks in the email, a photo and his yes for a grade, a token for three exams above 85; 9: each girl's creature is kept in her profile; 10: a fix-it lesson is no points on the board from December 2026; 11: the family goal's number is saved from the parent's settings; 12: a revenge round is no points on the board from December 2026, a write can answer with the state (`back`), an exam entered twice is kept once; 13: a week of pause the parent sets, which cannot break the sisters' streak, and the week their streak began (`since`); 14: a token is cashed once: a tap that comes again with the same number (`rid`) takes no second token; 15: communications (`comm`) is a subject; 16: what she answered when it was wrong, a rehearsal of an exam (kind 4), and each phone's own report of how it runs; 17: a full week counts whole in the month its Saturday is in (from December 2026), and the rows sent begin on a Sunday; 18: every row sent carries its hour (`w`), and the evening email names who played after the last one went; 19: a photo with no subject (Claude sorts it), one the parent passes on in her name (`by`), and what a photo turned out to be is written with its questions
 // (the parent's Settings tab compares this with SCRIPT_API in app.js and says when the script here is behind: raise both together)
 /* Her own path to a token: every 4 full weeks (Sunday to Saturday, 5 days played), counted from this Sunday. */
 var PATH = { start: "2026-11-15", every: 4 };
@@ -540,7 +543,7 @@ function sisters_(today) {
  * the app's data/pages.json with how many questions it gave; the first phone to see that tells the script
  * (pagedone), which marks the row. A page that became questions earns `page` points in the month it was marked,
  * the first two of each calendar week (pagesCounted in app.js: keep the two in step). */
-var PAGE = { max: 1500000, day: 10, week: 2 };
+var PAGE = { max: 1500000, day: 20, week: 2 };
 function pagesSheet_() {
   var sh = sheet_("Pages");
   if (!sh) {   // a Sheet set up before the pages
@@ -557,7 +560,7 @@ function pages_() {
   return values_("Pages").slice(1).map(function (r, i) {
     var st = String(r[6] || "").trim();
     return { i: i, d: dateText_(r[1]), p: String(r[2]), subj: String(r[3]), note: String(r[4] || ""), f: String(r[5] || ""), st: st,
-             n: st === "done" ? Number(r[7]) || 0 : 0, why: st === "skip" ? String(r[7] || "") : "", done: r[8] === "" || r[8] === null || r[8] === undefined ? "" : dateText_(r[8]) };
+             by: String(r[9] || ""), n: st === "done" ? Number(r[7]) || 0 : 0, why: st === "skip" ? String(r[7] || "") : "", done: r[8] === "" || r[8] === null || r[8] === undefined ? "" : dateText_(r[8]) };
   }).filter(function (x) { return x.p !== ""; });
 }
 function pagesFolder_() {
@@ -575,27 +578,34 @@ function photoBytes_(d) {
 }
 function addPage_(b) {
   needProfile_(b.p);
-  if (!SUBJ[b.subj]) throw new Error("bad subject");
+  var subj = String(b.subj || "");   // none: she only photographed it, and what it is is found by whoever writes the questions (2026-12-31)
+  if (subj && !SUBJ[subj]) throw new Error("bad subject");
+  var rid = String(b.rid || "").slice(0, 40);
+  if (rid && sheet_("Pages") && values_("Pages").some(function (r) { return String(r[10] || "") === rid; })) return { ok: true, again: 1 };
   var bytes = photoBytes_(b.data);
   var today = ymd_(new Date()), sh = pagesSheet_();
   var mine = pages_().filter(function (x) { return x.p === b.p && x.d === today; }).length;
   if (mine >= PAGE.day) throw new Error("too many pages today");
-  var name = today + " " + b.p + " " + b.subj + " " + (mine + 1) + ".jpg";
+  var name = today + " " + b.p + " " + (subj || "page") + " " + (mine + 1) + ".jpg";
   var file = pagesFolder_().createFile(Utilities.newBlob(bytes, "image/jpeg", name));
-  sh.appendRow([new Date(), today, b.p, b.subj, String(b.note || "").slice(0, 60), file.getId(), "", "", ""]);
+  if (String((values_("Pages")[0] || [])[9] || "") === "") sh.getRange(1, 10, 1, 2).setValues([["by", "rid"]]);   // a tab made before the column
+  sh.appendRow([new Date(), today, b.p, subj, String(b.note || "").slice(0, 90), file.getId(), "", "", "", b.by === "dad" ? "dad" : "", rid]);
   wrote_();
   return { ok: true, n: mine + 1 };
 }
 /* A phone has seen in the app's data/pages.json what became of a page: n questions, or skipped (and why). Marked
- * once; the day is the script's own, so the points fall in the month that is open. */
+ * once; the day is the script's own, so the points fall in the month that is open. What the photo turned out to be
+ * (s its subject, t in words) fills what was sent empty. */
 function pageDone_(b) {
-  var f = String(b.f || ""), skip = String(b.skip || "").slice(0, 80), n = Math.max(0, Math.min(80, Math.round(Number(b.n) || 0)));
+  var f = String(b.f || ""), skip = String(b.skip || "").slice(0, 80), n = Math.max(0, Math.min(400, Math.round(Number(b.n) || 0)));
   if (!f || !sheet_("Pages")) return { ok: true, saved: 0 };
   var sh = sheet_("Pages"), v = values_("Pages");
   for (var i = 1; i < v.length; i++) {
     if (String(v[i][5]) !== f) continue;
     if (String(v[i][6] || "").trim() !== "") return { ok: true, saved: 0 };
     sh.getRange(i + 1, 7, 1, 3).setValues([[skip ? "skip" : "done", skip ? skip : n, ymd_(new Date())]]);
+    if (SUBJ[b.s] && String(v[i][3] || "") === "") sh.getRange(i + 1, 4).setValue(b.s);
+    if (b.t && String(v[i][4] || "") === "") sh.getRange(i + 1, 5).setValue(String(b.t).slice(0, 90));
     wrote_();
     return { ok: true, saved: 1 };
   }
@@ -977,7 +987,7 @@ function examsSection_(r) {
   }).filter(String);
   if (!rows.length) return "";
   return section_("Exams", "מבחנים קרובים", table_(["תאריך", "", "מקצוע", ""], rows) +
-    "<p style='margin:8px 0 0;font-size:12px;color:" + C.soft + "'>שבוע לפני מבחן, שלוש מחמש השאלות היומיות שלה מהמקצוע שלו.</p>");
+    "<p style='margin:8px 0 0;font-size:12px;color:" + C.soft + "'>שבוע לפני מבחן, רוב השאלות היומיות שלה מהמקצוע שלו.</p>");
 }
 /* Every "not learned yet" mark that waits for the parent's word, the newest first, each with its question quoted:
  * a mark does nothing until he removes it or stops the question or its topic, in the app. */
@@ -1000,7 +1010,7 @@ function pagesSection_(r) {
   var lines = r.girls.map(function (g) {
     var mine = r.waiting.filter(function (x) { return x.p === g.id; }), by = {};
     if (!mine.length) return "";
-    mine.forEach(function (x) { var k = SUBJ[x.subj] || x.subj; by[k] = (by[k] || 0) + 1; });
+    mine.forEach(function (x) { var k = SUBJ[x.subj] || x.subj || "צילום"; by[k] = (by[k] || 0) + 1; });
     return "<p style='margin:0 0 8px;font-size:14px;line-height:1.6'>" + who_(g) + ": " + Object.keys(by).map(function (k) { return esc_(k) + " (" + by[k] + ")"; }).join(" · ") + "</p>";
   }).join("");
   var url = pagesUrl_();

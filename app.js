@@ -111,7 +111,10 @@ const STUDYING = {
     // (water's properties beside them), the cell's organelles (taught without notes, she said) and the scientific
     // inquiry. Enzymes and the body's systems wait.
     // The levels of organisation (2026-12-17): a unit she was graded on in October, seen on the school's site.
-    "g10-bio": ["רמות ארגון", "הומאוסטזיס", "שטח פנים ונפח", "מעבר חומרים דרך קרום התא", "מולקולות החיים", "מבנה התא", "החקר המדעי"],
+    // Cellular respiration, ATP and fermentation (2026-12-31): the first words she gave of her exam of 12.1.2027, and what
+    // the Ministry's programme states in the same line. Enzymes and photosynthesis, of the same unit, wait for its list.
+    "g10-bio": ["רמות ארגון", "הומאוסטזיס", "שטח פנים ונפח", "מעבר חומרים דרך קרום התא", "מולקולות החיים", "מבנה התא", "החקר המדעי",
+                "נשימה תאית", "אנרגיה בתא", "תסיסה"],
     // Her Hebrew language notebook: the argument text, parts of speech, subject and predicate, connectors, numbers.
     "g10-heb": ["טקסט טיעון", "חלקי הדיבור", "חלקי המשפט", "קשרים לוגיים", "שם המספר", "בניין קל ובניין נפעל", "שבעת הבניינים"],
     // Her history notebook: time, the five W's, the nation, the French Revolution, Zionism's causes.
@@ -411,6 +414,9 @@ const EXAM_TOPICS = [
   // The eldest's Hebrew exam of 21.12.2026: her class reviewed binyan qal and learned nif'al on 13.12 (the school's site),
   // and the pool had nothing on either. What else the exam holds is not known: these come first, the rest after.
   { track: "g10-bio", subj: "heb", date: "2026-12-21", topics: ["בניין קל ובניין נפעל"] },
+  // The eldest's biology exam of 12.1.2027: only "cellular respiration, ATP" so far (Avsha, 2026-12-31); the rest of its
+  // list is to come, and these lines with it. Respiration stands twice, so that half of the questions are on it.
+  { track: "g10-bio", subj: "bio", date: "2027-01-12", topics: [["נשימה תאית"], ["אנרגיה בתא"], ["נשימה תאית"], ["תסיסה"]] },
   // The eldest's math exam of 14.1.2027, by the list her class was given (Avsha, 2026-12-31): equations; the parallelogram
   // and the rectangle; triangles (kinds, area, the isosceles one's height, Pythagoras, the median to the hypotenuse); the
   // line (slope, equation, perpendiculars, the axes, two lines meeting, midpoint, distance); statistics, with no detail.
@@ -535,11 +541,12 @@ function activeTest(prof, date) {
  * English exam then moved to the 24th, so the rule sleeps). The nearest exam takes the week's exam questions, and
  * an exam after it has only the days between the two: with TWO_GAP days or fewer, the second is asked beside the
  * first. The second is the next exam in another subject that is asked. From TWO_EXAMS on, so that no day already
- * played is picked otherwise. */
-const TWO_EXAMS = "2026-12-18", TWO_GAP = 1;
+ * played is picked otherwise. Two days apart since January: the eldest's biology of 12.1.2027 would have left her math of
+ * the 14th, the harder one for her, one day of its own. */
+const TWO_EXAMS = "2026-12-18", TWO_GAP = date => date < "2027-01-01" ? 1 : 2;
 function secondTest(prof, date, first, pool) {
   if (date < TWO_EXAMS || !first) return null;
-  return tests().filter(t => t.p === prof.id && t.date >= date && daysBetween(first.date, t.date) <= TWO_GAP)
+  return tests().filter(t => t.p === prof.id && t.date >= date && daysBetween(first.date, t.date) <= TWO_GAP(date))
     .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
     .find(t => { const p = poolFor(prof, t.subj); return p && p !== pool && asks(prof, p); }) || null;
 }
@@ -550,9 +557,10 @@ function dailySet(prof, date, src) {
   let slots = mix ? [t.math, t.eng, t.math, other, t.math] : [t.math, t.eng, other, t.math, t.eng];
   // an exam in a subject that is on hold takes no questions: take() would otherwise fall back on the whole pool
   const test = activeTest(prof, date), tp0 = test && poolFor(prof, test.subj), tp = tp0 && asks(prof, tp0) ? tp0 : null;
-  // a second exam on the same day or the next: two of the nearer exam's subject, two of the other's, one of math or English
+  // a second exam within TWO_GAP days: two of the nearer exam's subject, two of the other's, one of math or English; with
+  // her own mix (MIX) and math one of the two, the fifth is math
   const test2 = tp ? secondTest(prof, date, test, tp) : null, tp2 = test2 ? poolFor(prof, test2.subj) : null;
-  if (tp2) slots = [tp, tp2, tp, tp2, [t.math, t.eng, other].find(p => p && p !== tp && p !== tp2) || t.math];
+  if (tp2) slots = [tp, tp2, tp, tp2, mix && (tp === t.math || tp2 === t.math) ? t.math : [t.math, t.eng, other].find(p => p && p !== tp && p !== tp2) || t.math];
   else if (tp === t.math) slots = mix ? [t.math, t.math, other, t.math, t.math] : [t.math, t.eng, t.math, other, t.math];
   else if (tp === t.eng) slots = mix ? [t.eng, t.math, other, t.math, t.eng] : [t.eng, t.math, t.eng, other, t.eng];
   else if (tp) slots = [t.math, tp, mix ? t.math : t.eng, tp, tp];
@@ -895,7 +903,7 @@ function practiceSet(prof) {
   const known = seen.filter(q => last[q.id].ok && days(q) >= KNOW && !faded(q)).sort(old);
   let list = missed.concat(fading, learning, fresh, known);
   const test = activeTest(prof, TODAY), tp = test && poolFor(prof, test.subj);
-  // a second exam on the same day or the next (see secondTest): its questions take turns with the nearer exam's
+  // a second exam close behind it (see secondTest): its questions take turns with the nearer exam's
   const test2 = tp && asks(prof, tp) ? secondTest(prof, TODAY, test, tp) : null, tp2 = test2 ? poolFor(prof, test2.subj) : null;
   // An exam with known topics: what she missed in them, then what she has not met (a known topic's too: the exam
   // asks every word), then what she has, the longest ago first. As many of one topic in a round as there are.
@@ -998,6 +1006,22 @@ const LESSONS = {
       "רקמה היא תאים דומים שפועלים יחד. איבר בנוי מכמה סוגי רקמות, ומערכת בנויה מכמה איברים.",
       "מעל היצור: אוכלוסייה (מין אחד באזור), חברה (כמה מינים), מערכת אקולוגית (גם הגורמים הלא חיים), ביוספרה.",
       "בכל רמה מופיעות תכונות חדשות, שאין למרכיבים לבדם: תא לב אחד מתכווץ, ורק לב שלם מזרים דם."
+    ],
+    "נשימה תאית": [
+      "גלוקוז וחמצן נכנסים, פחמן דו־חמצני ומים יוצאים. חלק מהאנרגיה נאגר ב־{ATP} והשאר נפלט כחום.",
+      "שלב ראשון, גליקוליזה: בציטופלסמה, בלי חמצן, מעט {ATP}.",
+      "שלב שני, אירובי: במיטוכונדריה, עם חמצן, רוב ה־{ATP}.",
+      "כל תא חי עושה זאת כל הזמן, גם בצמח. הנשימה בריאות רק מביאה את החמצן ומסלקת את הפחמן הדו־חמצני."
+    ],
+    "אנרגיה בתא": [
+      "{ATP} מתפרק ל־{ADP} ולזרחה, ומשתחררת אנרגיה. כדי לבנות אותו מחדש צריך להשקיע אנרגיה.",
+      "הוא מתווך: הפירוק של הגלוקוז יוצר אותו, והתכווצות שריר, בניית חומרים והעברה פעילה משתמשות בו.",
+      "דיפוזיה ואוסמוזה אינן זקוקות ל־{ATP}. מעבר נגד מפל הריכוזים זקוק לו."
+    ],
+    "תסיסה": [
+      "כשאין די חמצן, הגלוקוז מתפרק רק בחלקו, בציטופלסמה, ונוצרות רק {2} מולקולות {ATP}.",
+      "בתאי שריר ובחיידקי יוגורט נוצרת חומצת חלב.",
+      "בשמרים נוצרים כוהל ופחמן דו־חמצני. הגז הוא שמתפיח את הבצק."
     ]
   },
   "g10-sci": {
@@ -1507,8 +1531,8 @@ function overTime(p, dad, noExams) {   // noExams: her own screen, whose exams a
  * { "skip": "why" }). The first phone to see a waiting page listed there tells the script (syncPages), which marks
  * the row: the questions and the mark arrive together, and Claude writes nothing into the Sheet.
  * A page that became questions earns `page` points, the first two of each calendar week. Needs api 7. */
-const PAGE = { max: 1500000, side: 1800, send: 5, week: 2 };
-let PAGES_DONE = {};
+const PAGE = { max: 1500000, side: 1800, send: 8, week: 2 };
+let PAGES_DONE = {}, PAGES_READY = Promise.resolve();
 const canPage = () => !!SANDBOX || !LIVE || (FAM.api | 0) >= 7;   // Dad's test profile keeps its pages on his phone, as the demo does
 const pages = () => !FAM ? [] : SANDBOX ? (L.sand.pages || []) : LIVE ? (FAM.pages || []) : (L.pages || []);
 function pagesCounted(pid) {
@@ -1538,79 +1562,219 @@ function fitPage(file) {
     img.src = url;
   });
 }
-let PG = null;
-function pageSheet(kind) {
-  const p = me(), subs = subjectsOf(p), K = PAGE_KINDS[kind] ? kind : "nb", k = PAGE_KINDS[K];
-  PG = { files: [], busy: false, kind: K };
-  sheet(`<h3>${k.n}</h3><p class="small muted">${k.ask} בתוך יום־יומיים יהיו מזה שאלות, ודף שנכנס שווה ${POINTS.page} נקודות (עד ${PAGE.week} בשבוע).</p>
-    <div class="field"><label>מקצוע</label><div class="seg-pick" id="psub">${subs.map((x, i) => `<button type="button" data-act="pagePickSub" data-k="${x}" aria-pressed="${i === 0}">${SUBJ[x]}</button>`).join("")}</div></div>
-    <div class="field"><label for="pnote">על מה? (לא חובה)</label><input id="pnote" maxlength="${58 - k.tag.length}" placeholder="${k.hint}"></div>
-    <input type="file" id="pageFile" accept="image/*" multiple hidden>
-    <button type="button" class="btn btn-ghost wide" data-act="pagePick">${ICON.cam.replace("<svg", '<svg width="18" height="18"')} לצלם או לבחור תמונות</button>
-    <div class="pthumbs" id="pthumbs"></div>
-    <button type="button" class="btn btn-primary wide" data-act="pageSend" id="pageSend" disabled>שליחה</button>
-    <p class="small faint">התמונות נשמרות אצל אבא. רואים אותן רק הוא ומי שכותב איתו את השאלות. עד ${PAGE.send} תמונות בפעם, כתב ברור ואור טוב.</p>`);
+/* ---------- one camera button (Avsha, 2026-12-31) ----------
+ * The eldest sent her father the list of an exam's topics by message: "unfortunately she still prefers to message me instead
+ * of sharing it on aura which makes me wonder if we need to rethink aura's sharing features". In the class tab's first
+ * month one notebook page came, while she had photographed five graded exams, which count for a token: the upload was
+ * never what stopped her. A photo asked for a kind, a subject and a note, and a coming exam took no picture. So now: a tap
+ * opens the camera, and nothing is asked (api 19; Claude finds what it is); an exam that is coming takes a picture; and
+ * what she sends her father counts as shared: he passes it on in her name (`by`), and she is shown what it became.
+ * pickPhotos opens the phone's own chooser, and only from inside a tap. */
+const canPlain = () => !!SANDBOX || !LIVE || (FAM.api | 0) >= 19;   // an older script refuses a photo with no subject: then the sheet asks it
+const isPhoto = f => !f.type || /^image\//.test(f.type);
+/* While the phone's own camera or gallery is open nothing of ours is in `layer`: PICK says so, and the popups of an
+ * opening wait (HELD), or the photo's sheet would take the place of one already counted as seen. gone: when she closed
+ * the chooser with nothing chosen. */
+let PICK = null, HELD = false;
+function pickPhotos(then, gone) {
+  let el = $("#snapFile");
+  if (!el) { el = document.createElement("input"); el.type = "file"; el.id = "snapFile"; el.accept = "image/*"; el.hidden = true; el.multiple = true; document.body.appendChild(el);
+    el.addEventListener("cancel", () => { const g = PICK && PICK.gone; PICK = null; if (g) g(); else if (HELD) openPopups(); }); }
+  el.value = ""; PICK = { then, gone }; el.click();
+}
+let PG = null;   // what is about to be sent: { files, busy, p (whose it is; "" until Dad says), dad, exam }
+const thumbsHTML = (files, more) => files.map((f, i) => `<span class="pthumb"><img src="${f.url}" alt=""><button type="button" class="x" data-act="pageDrop" data-i="${i}" aria-label="הסרה">${ICON.close.replace("<svg", '<svg width="14" height="14"')}</button></span>`).join("")
+  + (more ? `<button type="button" class="pthumb pmoreph" data-act="pageMore" aria-label="להוסיף תמונה">${ICON.plus}</button>` : "");
+/* room: how many more fit; what does not is said, not dropped in silence. rid: this photo's own number, so that one sent
+ * again after its answer was lost on the way is kept once (api 19). */
+const asFiles = (list, room = PAGE.send) => { const ok = [...list].filter(isPhoto);
+  if (ok.length > room) toast(`${PAGE.send} תמונות בפעם. את השאר אפשר לשלוח אחר כך.`);
+  return ok.slice(0, Math.max(0, room)).map(file => ({ file, url: URL.createObjectURL(file), rid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) })); };
+/* o: { dad, p, exam }. Dad's: whose picture it is, three faces. Hers: only the pictures and the button. */
+function snapSheet(o, list) {
+  const files = asFiles(list || []);
+  if (!files.length || !FAM || !FAM.profiles.length) return;
+  const dad = !!o.dad, ex = o.exam || null;
+  if (!dad && !me()) return;
+  PG = { files, busy: false, p: o.p || (dad ? "" : me().id), dad, exam: ex };
+  const asks = !canPlain() && !ex, subs = !asks ? [] : dad ? [...new Set(FAM.profiles.flatMap(subjectsOf))] : subjectsOf(me());
+  sheet(`<h3>${ex ? `הנושאים למבחן ב${esc(SUBJ[ex.subj] || ex.subj)}` : dad ? "תמונה שקיבלת" : "מהכיתה"}</h3>
+    ${dad && !ex ? `<div class="whoface" id="pwho" role="group" aria-label="ממי התמונה?">${FAM.profiles.map(q => `<button type="button" data-act="passWho" data-id="${esc(q.id)}" aria-pressed="${q.id === PG.p}">${avatar(q)}<span>${esc(q.name)}</span></button>`).join("")}</div>` : ""}
+    <div class="pthumbs big" id="pthumbs"></div>
+    ${asks ? `<div class="field"><label>מקצוע</label><div class="seg-pick" id="psub">${subs.map((x, i) => `<button type="button" data-act="pagePickSub" data-k="${x}" aria-pressed="${i === 0}">${SUBJ[x]}</button>`).join("")}</div></div>` : ""}
+    ${ex ? "" : `<div class="field"><input id="pnote" maxlength="80" aria-label="משהו שכדאי לדעת (לא חובה)" placeholder="משהו שכדאי לדעת? (לא חובה)"></div>`}
+    <button type="button" class="btn ${dad ? "btn-primary" : "btn-aura"} wide" data-act="pageSend" id="pageSend">שליחה</button>
+    ${dad ? "" : `<p class="small faint">רואים את זה רק אבא ומי שכותב איתו את השאלות.</p>`}`);
+  pageThumbs();
 }
 function pageThumbs() {
   const box = $("#pthumbs"), go = $("#pageSend");
   if (!box || !PG) return;
-  box.innerHTML = PG.files.map((f, i) => `<span class="pthumb"><img src="${f.url}" alt=""><button type="button" class="x" data-act="pageDrop" data-i="${i}" aria-label="הסרה">${ICON.close.replace("<svg", '<svg width="14" height="14"')}</button></span>`).join("");
-  go.disabled = !PG.files.length; go.textContent = PG.files.length > 1 ? `שליחה של ${PG.files.length} דפים` : "שליחה";
+  box.innerHTML = thumbsHTML(PG.files, PG.files.length < PAGE.send);
+  go.disabled = !PG.files.length; go.textContent = PG.files.length > 1 ? `שליחה של ${PG.files.length}` : "שליחה";
 }
+function pageAdd(list) {
+  if (!PG || PG.busy) return;
+  PG.files.push(...asFiles(list, PAGE.send - PG.files.length)); pageThumbs();
+}
+/* Sends the pictures one after the other; say(i, n) tells how far it is. Gives back { left, bad }: those that did not go,
+ * and how many of them are no picture this phone can open (the others go on without them; with no connection it stops).
+ * The last answer brings the Sheet as it now is (api 12). */
+async function sendPhotos(files, x, say) {
+  const all = files.slice(), left = []; let sent = 0, bad = 0, fresh = false, off = false;
+  for (const f of all) {
+    if (off) { left.push(f); continue; }
+    if (say) say(sent + bad, all.length);
+    let data;
+    try { data = await fitPage(f.file); } catch (err) { left.push(f); bad++; continue; }
+    try {
+      const asked = Date.now();
+      if (LIVE && !SANDBOX) {
+        const j = await api("page", Object.assign({ p: x.p, subj: x.subj, note: x.note, data, rid: f.rid }, x.dad ? { by: "dad" } : {}, f === all[all.length - 1] ? { back: "state" } : {}), 90000);
+        fresh = !!j.state; if (j.state) takeState(j.state, asked);
+      } else { const kept = SANDBOX ? (L.sand.pages = L.sand.pages || []) : (L.pages = L.pages || []); kept.push({ i: kept.length, p: x.p, d: TODAY, subj: x.subj, note: x.note, f: "", st: "", n: 0, why: "", done: "", by: x.dad ? "dad" : "" }); save(); }
+      URL.revokeObjectURL(f.url); sent++;
+    } catch (err) { left.push(f); off = true; }
+  }
+  if (sent && LIVE && !SANDBOX && !fresh) { try { await refresh(); } catch (err) { /* the next opening shows them */ } }
+  return { left, bad };
+}
+const notSent = (r, dad) => r.bad === r.left.length ? `${r.bad > 1 ? "יש תמונות שלא נפתחות" : "התמונה לא נפתחת"} כאן. צילום מסך שלה יעבוד.` : `${r.left.length > 1 ? `${r.left.length} לא עברו` : "לא עבר"}. ${dad ? "אפשר לנסות שוב" : "נסי שוב"} כשיש אינטרנט טוב.`;
 async function pageSend() {
   if (!PG || PG.busy || !PG.files.length) return;
-  const p = me(), subj = ($("#psub [aria-pressed=true]") || {}).dataset.k, said = $("#pnote").value.trim(), tag = PAGE_KINDS[PG.kind || "nb"].tag, go = $("#pageSend"), n = PG.files.length;
-  const note = tag ? tag + (said ? ": " + said : "") : said;   // what the photo is, in words at the head of its note (PAGE_KINDS)
-  PG.busy = true; go.disabled = true;
-  let sent = 0;
-  for (const f of PG.files) {
-    go.textContent = `שולחת ${sent + 1} מתוך ${n}…`;
-    try {
-      const data = await fitPage(f.file);
-      if (LIVE && !SANDBOX) await api("page", { p: p.id, subj, note, data }, 90000);
-      else { const kept = SANDBOX ? (L.sand.pages = L.sand.pages || []) : (L.pages = L.pages || []); kept.push({ i: kept.length, p: p.id, d: TODAY, subj, note, f: "", st: "", n: 0, why: "", done: "" }); save(); }
-      sent++;
-    } catch (err) { break; }
-  }
-  PG.busy = false;
-  if (sent < n) { PG.files = PG.files.slice(sent); if ($("#pthumbs")) pageThumbs(); toast(sent ? `נשלחו ${sent}. השאר לא עברו: נסי שוב.` : "לא נשלח. נסי שוב כשיש אינטרנט טוב."); if (sent && LIVE && !SANDBOX) refresh().catch(() => {}); return; }
-  PG.files.forEach(f => URL.revokeObjectURL(f.url)); PG = null;
-  if (LIVE && !SANDBOX) { try { await refresh(); } catch (err) { /* the next opening shows them */ } }
+  if (!PG.p) { if (!nope($("#pwho"))) toast("ממי התמונה?"); return; }   // the faces shake: whose is it?
+  const X = PG, p = profile(X.p), go = $("#pageSend"), n = X.files.length, chip = $("#psub [aria-pressed=true]"), said = $("#pnote") ? $("#pnote").value.trim() : "";
+  const subj = X.exam ? X.exam.subj : chip ? chip.dataset.k : "", note = X.exam ? examTag(X.exam) : said;
+  X.busy = true; busy(go, true);
+  const r = await sendPhotos(X.files, { p: p.id, subj, note, dad: X.dad }, (i, all) => { if (all > 1) go.textContent = `${i + 1} / ${all}`; });
+  const here = go.isConnected, went = n - r.left.length, thanks = went > 1 ? `${went} צילומים נשלחו. תודה!` : "נשלח. תודה!";   // here: its sheet is still open; closed meanwhile, whatever is on the screen now stays
+  X.files = r.left; X.busy = false; busy(go, false);
+  if (r.left.length) { if (here && PG === X) pageThumbs(); toast(notSent(r, X.dad)); if (went && !X.dad) petCredit(p); return; }
+  if (PG === X) PG = null;
+  if (X.dad) { if (here) show("parent"); else repaint(); toast(`נכנס על שם ${p.name}. היא תראה את זה באפליקציה שלה.`); return; }
   const grew = petCredit(p);   // what she sent is growth for her creature
-  show("share"); arrived($(".pgrow", app));   // its row arrives in a glow; the thanks, and what it gave, in words
-  sharedToast(p, n > 1 ? `${n} צילומים נשלחו. תודה!` : "נשלח. תודה!", grew);
+  if (here) { show("share"); arrived(X.exam ? examEl(p.id, X.exam.date, X.exam.subj) : $(".pgrow", app)); }   // its row arrives in a glow; the thanks, and what it gave, in words
+  else repaint();
+  sharedToast(p, thanks, grew);
+  if (HELD) setTimeout(openPopups, 2600);   // what the camera kept waiting
+}
+/* A picture handed to the installed app by another app's share button (an Android: his phone, the art twin's; an iPhone
+ * gives a web app none). sw.js keeps it aside and opens the app with ?shared. */
+async function sharedIn() {
+  if (!/[?&]shared=/.test(location.search) || !window.caches) return;
+  history.replaceState(null, "", location.pathname + location.search.replace(/([?&])shared=[^&]*&?/, "$1").replace(/[?&]$/, ""));
+  try {
+    const c = await caches.open("fq-shared"), files = [];
+    for (const k of await c.keys()) { const r = await c.match(k), b = await r.blob(); if (Date.now() - (+r.headers.get("x-at") || 0) < 3600000) files.push(new File([b], "shared.jpg", { type: b.type || "image/jpeg" })); await c.delete(k); }
+    if (files.length) snapSheet({ dad: L.parent || !me() }, files);
+  } catch (e) { /* nothing was handed over */ }
 }
 /* What became of the pages (data/pages.json on the site), and telling the script of any that waits in the Sheet. */
 async function loadPagesDone() {
   if (!LIVE) return;   // the demo marks nothing, and a preview opened as a file cannot fetch
   try { const r = await fetch(new URL("data/pages.json", location.href).href, { cache: "no-cache" }); if (r.ok) PAGES_DONE = (await r.json()) || {}; } catch (e) { /* the next opening */ }
 }
+/* What a photo is now, by the Sheet's row and by data/pages.json, which a phone may have seen first. */
+const pageMade = x => (x.f && PAGES_DONE[x.f]) || null;
+const pageState = x => x.st || (pageMade(x) ? (pageMade(x).skip ? "skip" : "done") : "");
+const pageN = x => x.n || (pageMade(x) || {}).n || 0;
+const pageSubj = x => x.subj || (pageMade(x) || {}).s || "";
+/* Her photos that were just written into questions are marked here at once (before the popups of an opening, so that what
+ * they gave is counted), and the script is told after. */
+let MARKED = [];
+function markPages() {
+  const due = LIVE && !SANDBOX && (FAM.api | 0) >= 7 ? pages().filter(x => !x.st && pageMade(x)) : [];
+  due.forEach(x => { const e = pageMade(x); x.st = e.skip ? "skip" : "done"; x.n = +e.n || 0; x.why = e.skip ? String(e.skip) : ""; x.done = TODAY; });
+  MARKED.push(...due);
+}
 async function syncPages() {
-  if (!LIVE || SANDBOX || (FAM.api | 0) < 7) return;
-  const due = pages().filter(x => !x.st && x.f && PAGES_DONE[x.f]);
+  markPages();
+  const due = MARKED.splice(0);
   if (!due.length) return;
   for (const x of due) {
-    const e = PAGES_DONE[x.f];
-    try { await api("pagedone", e.skip ? { f: x.f, skip: String(e.skip) } : { f: x.f, n: +e.n || 0 }); } catch (err) { return; }
+    const e = pageMade(x);
+    try { await api("pagedone", Object.assign({ f: x.f }, e.skip ? { skip: String(e.skip) } : { n: +e.n || 0 }, e.s ? { s: e.s } : {}, e.t ? { t: e.t } : {})); } catch (err) { return; }
   }
   try { await refresh(); repaint(); } catch (err) { /* the next opening */ }
 }
-const pageChip = (x, counted) => x.st === "done" ? `<span class="chip good">${x.n} שאלות${counted ? ` · <bdi dir="ltr">+${POINTS.page}</bdi>` : ""}</span>`
-  : x.st === "skip" ? `<span class="chip warn">לא נקרא טוב${x.why ? `: ${esc(x.why)}` : ""}</span>` : `<span class="chip">התקבל</span>`;
+const pageChip = (x, counted) => pageState(x) === "done" ? `<span class="chip good">${pageN(x)} שאלות${counted ? ` · <bdi dir="ltr">+${POINTS.page}</bdi>` : ""}</span>`
+  : pageState(x) === "skip" ? `<span class="chip warn">לא נקרא</span>` : `<span class="chip">התקבל</span>`;
+/* The question on her screen came from a page of hers (pages.json's `q`: the first and last question written from it, one
+ * pair or more): a small camera by its subject. */
+function fromHer(q) {
+  const p = me(), at = id => +(/-(\d+)$/.exec(id) || [])[1];
+  return !!p && pages().some(x => { const r = x.p === p.id && (pageMade(x) || {}).q; if (!r) return false;
+    for (let i = 0; i + 1 < r.length; i += 2) if (r[i].startsWith(q.pool + "-") && at(q.id) >= at(r[i]) && at(q.id) <= at(r[i + 1])) return true; return false; });
+}
+/* ---------- what became of it, shown to her once ----------
+ * A picture her father passed on has arrived; a photo became questions, or could not be read. For the last GOT.days days,
+ * each photo once in each state (L.seenGot, by girl), all that is new in one popup. */
+const GOT = { days: 10 };
+let GOTP = null;
+function gotDue(p) {
+  const seen = (L.seenGot || {})[p.id] || {};
+  return pages().filter(x => x.p === p.id && x.f).filter(x => { const st = pageState(x);
+    return st ? seen[x.f] !== st && daysBetween(x.done || TODAY, TODAY) <= GOT.days : x.by === "dad" && !seen[x.f] && daysBetween(x.d, TODAY) <= GOT.days; });
+}
+function gotCheck(p) {
+  if (SANDBOX || layer.innerHTML || !canPage()) return false;
+  const all = gotDue(p), kind = ["done", "", "skip"].find(k => all.some(x => pageState(x) === k)), due = all.filter(x => pageState(x) === kind);   // one kind at a time: what is left comes as this one is closed
+  if (!due.length) return false;
+  L.seenGot = L.seenGot || {}; const seen = L.seenGot[p.id] = L.seenGot[p.id] || {};
+  due.forEach(x => { seen[x.f] = pageState(x) || "in"; }); save();
+  petCredit(p);
+  renderGot(p, due);
+  return true;
+}
+const camBig = () => `<span class="gotcam">${ICON.cam}</span>`;
+function renderGot(p, list, preview) {
+  const of = st => list.filter(x => pageState(x) === st), done = of("done"), bad = of("skip"), kind = done.length ? "done" : bad.length ? "bad" : "in", mine = kind === "done" ? done : kind === "bad" ? bad : list;
+  const pet = petOn() ? petOf(p.id) : null, n = done.reduce((t, x) => t + pageN(x), 0), subj = pageSubj(mine[0]), names = [...new Set(mine.map(pageTitle))], what = names.length === 1 && names[0] ? `<b>${esc(names[0])}</b>` : "";
+  // what they really gave: the first PET.pages of a day count, and others of hers may have been before them
+  const gave = day => [...new Set(mine.map(day))].reduce((t, d) => { const k = mine.filter(x => day(x) === d).length, rest = pages().filter(x => x.p === p.id && (kind !== "done" || pageState(x) === "done") && day(x) === d && !mine.some(y => y.f === x.f)).length; return t + Math.min(k, Math.max(0, PET.pages - rest)); }, 0);
+  const grow = kind === "done" ? PET.made * (preview ? 1 : gave(x => x.done || TODAY)) : kind === "in" ? PET.page * gave(x => x.d) : 0, pts = preview ? 1 : pagesCounted(p.id).filter(x => done.some(y => y.f === x.f)).length;
+  GOTP = { p, preview: !!preview };
+  const body = kind === "done" ? `<div class="gothead">${emb(subj) || camBig()}${emb(subj) ? camBig() : ""}</div><h2 class="display num" dir="ltr" data-got="${n}">${REDUCED ? n : 0}</h2>
+      <p>שאלות חדשות ${what ? `מ${what} ` : ""}ששלחת</p>`
+    : kind === "in" ? `<div class="gothead">${camBig()}</div><h2 class="display">הגיע!</h2><p>מה ששלחת לאבא נכנס, ובתוך יום־יומיים יהיו ממנו שאלות.</p>`
+    : `<div class="gothead">${camBig()}</div><h2 class="display">לא יצא ברור</h2><p>${esc(mine[0].why || (pageMade(mine[0]) || {}).skip || "")}</p>`;
+  layer.innerHTML = `<div class="ceremony got ${kind}" role="dialog" aria-modal="true" aria-label="${kind === "done" ? "מה ששלחת נהפך לשאלות" : kind === "in" ? "מה ששלחת הגיע" : "צילום שלא נקרא"}">${body}
+    ${grow || (kind === "done" && pts) ? `<div class="gotgain">${pet && grow ? `<span role="img" aria-label="${grow} נקודות גדילה ל${esc(pet.n)}">${petPic(pet.k, petWorn(pet))}<bdi class="num" dir="ltr">+${grow}</bdi></span>` : ""}${kind === "done" && pts ? `<span role="img" aria-label="${pts * POINTS.page} נקודות בטבלה">${ICON.board}<bdi class="num" dir="ltr">+${pts * POINTS.page}</bdi></span>` : ""}</div>` : ""}
+    ${kind === "bad" ? `<button type="button" class="btn btn-aura" data-act="gotAgain">${ICON.cam.replace("<svg", '<svg width="20" height="20"')} לצלם שוב</button><button type="button" class="link" data-act="gotClose">אחר כך</button>` : `<button type="button" class="btn btn-primary" data-act="gotClose">מעולה</button>`}</div>`;
+  if (kind === "bad") return;
+  auraMood({ energy: 0.9 }); SFX.done(); buzz([20, 40, 30]);
+  const num = $("[data-got]", layer);
+  if (num && !REDUCED) countUp(num, n, 0, 500);
+  setTimeout(() => { const h = $(".gothead", layer); if (h) { const r = h.getBoundingClientRect(); sparks(r.left + r.width / 2, r.top + r.height / 2, AURAS[auraOf(p)].c.slice(0, 3), 110, 7); } }, 420);
+}
+function closeGot(again) {
+  const X = GOTP; GOTP = null; layer.innerHTML = "";
+  if (!X || X.preview) { applyAura("chrome"); show("parent"); return; }
+  repaint();
+  if (!again) popupsFrom(POP_GOT, X.p);
+}
+/* Dad's Today: a picture one of them sent him, passed on in her name: her face, and the phone's own chooser. (Or without
+ * coming here: on his Android, the share button of the app the picture is in; on the PC, a paste or a drop.) */
+function passCard() {
+  if (!canPage() || SANDBOX) return "";
+  const phone = /Android/.test(navigator.userAgent);
+  return `<section class="glass pad stack"><div class="whoface">${FAM.profiles.map(p => `<button type="button" data-act="passPick" data-id="${esc(p.id)}" aria-label="להעביר תמונה מ${esc(p.name)}">${avatar(p)}<i class="wcam">${ICON.cam}</i><span>${esc(p.name)}</span></button>`).join("")}</div>
+    <p class="small muted">שלחה לך צילום בהודעה? נוגעים בה ובוחרים אותו, והוא נכנס על שמה.${DESK ? " כאן במחשב אפשר גם להדביק (Ctrl+V) או לגרור לחלון." : phone ? " בוואטסאפ, קצר יותר: שיתוף, ואז Aura." : ""} <button type="button" class="link" style="min-height:0;font-size:13px" data-act="gotPreview">מה היא רואה כשזה נהפך לשאלות</button></p></section>`;
+}
 /* Dad's Today: the pages that wait, by girl, and how to turn them into questions. */
 function pagesWaitCard() {
   if (!canPage()) return "";
-  const wait = pages().filter(x => !x.st && profile(x.p)), done = pages().filter(x => x.st === "done" && profile(x.p)).sort((a, b) => a.done < b.done ? 1 : -1).slice(0, 3);
+  const wait = pages().filter(x => !x.st && profile(x.p)), done = pages().filter(x => x.st === "done" && profile(x.p)).sort((a, b) => a.done < b.done ? 1 : -1).slice(0, 3), subjOr = k => k ? esc(SUBJ[k] || k) : "עוד לא מוין";
   const by = {};
-  wait.forEach(x => { const k = x.p + "|" + x.subj + "|" + pageKind(x); by[k] = (by[k] || 0) + 1; });
-  const rowsHTML = Object.keys(by).map(k => { const [pid, subj, kind] = k.split("|"); return `<tr><td>${nameCell(profile(pid))}</td><td>${esc(SUBJ[subj] || subj)}${kind !== "nb" ? ` <span class="small muted">· ${PAGE_KINDS[kind].n}</span>` : ""}</td><td class="num">${by[k]}</td></tr>`; });
-  const foot = `${done.length ? `<p class="small faint">נכנסו לאחרונה: ${done.map(x => `${esc(profile(x.p).name)}, ${esc(SUBJ[x.subj] || x.subj)} (${x.n} שאלות)`).join(" · ")}</p>` : ""}
+  wait.forEach(x => { const k = x.p + "|" + pageSubj(x) + "|" + pageKind(x); by[k] = (by[k] || 0) + 1; });
+  const rowsHTML = Object.keys(by).map(k => { const [pid, subj, kind] = k.split("|"); return `<tr><td>${nameCell(profile(pid))}</td><td>${subjOr(subj)}${kind !== "nb" ? ` <span class="small muted">· ${PAGE_KINDS[kind].n}</span>` : ""}</td><td class="num">${by[k]}</td></tr>`; });
+  const foot = `${done.length ? `<p class="small faint">נכנסו לאחרונה: ${done.map(x => `${esc(profile(x.p).name)}, ${subjOr(pageSubj(x))} (${pageN(x)} שאלות)`).join(" · ")}</p>` : ""}
     ${FAM.pagesUrl ? `<a class="link" style="align-self:flex-start" href="${esc(FAM.pagesUrl)}" target="_blank" rel="noopener">לתיקייה ב־Drive</a>` : ""}`;
   // pages that wait are a card among what waits for him; with none, a fold at the foot of his Today (2026-12-01)
-  if (!wait.length) return pfold("today.pages", `<b class="plabel">דפים מהמחברת</b><span class="pgist small muted">אין דפים שמחכים</span>`,
-    `<p class="small muted">כשאחת הבנות מצלמת דף מהמחברת, שיעורי בית או דף שקיבלה (בלשונית ״כיתה״ שלה), הוא מופיע בראש המסך הזה ונשמר ב־Drive שלך.</p>${foot}`, false);
-  return `<section class="glass pad stack"><div class="row"><b class="plabel">דפים מהמחברת</b><span class="small muted">${wait.length} מחכים</span></div>
-    ${table(["", "מקצוע", "דפים"], rowsHTML)}<p class="small">כדי שיהפכו לשאלות, אומרים ל־Claude: <b>״יש דפים חדשים מהמחברות״</b>.</p>
+  if (!wait.length) return pfold("today.pages", `<b class="plabel">צילומים מהכיתה</b><span class="pgist small muted">אין צילומים שמחכים</span>`,
+    `<p class="small muted">מה שאחת הבנות מצלמת בלשונית ״כיתה״, או שאתה מעביר בשמה, מופיע בראש המסך הזה עד שנהפך לשאלות, ונשמר ב־Drive שלך.</p>${foot}`, false);
+  return `<section class="glass pad stack"><div class="row"><b class="plabel">צילומים מהכיתה</b><span class="small muted">${wait.length} מחכים</span></div>
+    ${table(["", "מקצוע", "צילומים"], rowsHTML)}<p class="small">כדי שיהפכו לשאלות, אומרים ל־Claude: <b>״יש דפים חדשים מהמחברות״</b>.</p>
     ${foot}</section>`;
 }
 
@@ -1629,16 +1793,31 @@ function pagesWaitCard() {
  * entered can be entered with its past date (the script always took any date; the form asked for today or later).
  * Sharing is growth for her creature (PET.page a photo, the first PET.pages of a day; PET.exam an exam entered and
  * PET.grade a grade, each once a day). Growth and not points: the board still counts only what she knew. */
+/* (Since 2026-12-31 nothing asks what a photo is: one button takes it. The kinds are what older rows say of themselves,
+ * and the list of an exam's topics, which is tied to its exam by its date: examTag.) */
 const PAGE_KINDS = {
-  nb: { n: "דף מהמחברת", tag: "", what: "מה שלמדתן בשיעור", ask: "צלמי דף מהמחברת: מה שלמדתן בשיעורים האחרונים.", hint: "למשל: שיעור על אחוזים",
-        d: '<path d="M7 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5v17M4.5 7.5H7M4.5 12H7M4.5 16.5H7M10.5 8.5h5M10.5 12h5"/>' },
-  hw: { n: "שיעורי בית", tag: "שיעורי בית", what: "מה שקיבלתן להכין", ask: "צלמי את שיעורי הבית: המשימה, וגם מה שכבר פתרת. ככה רואים מה כבר יושב ומה עוד לא.", hint: "למשל: עמוד 42, תרגילים 1 עד 6",
-        d: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3M12 20h8"/>' },
-  ws: { n: "דף שקיבלנו", tag: "דף עבודה", what: "דף עבודה, סיכום או חוברת", ask: "צלמי דף שקיבלתן מהמורה: דף עבודה, סיכום, עמוד מחוברת או רשימת נושאים למבחן.", hint: "למשל: דף חזרה למבחן",
-        d: '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4M9.5 12h6M9.5 15.5h6"/>' }
+  nb: { n: "דף מהמחברת", tag: "", d: '<path d="M7 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5v17M4.5 7.5H7M4.5 12H7M4.5 16.5H7M10.5 8.5h5M10.5 12h5"/>' },
+  hw: { n: "שיעורי בית", tag: "שיעורי בית", d: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3M12 20h8"/>' },
+  ws: { n: "דף שקיבלנו", tag: "דף עבודה", d: '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4M9.5 12h6M9.5 15.5h6"/>' },
+  ex: { n: "רשימת נושאים למבחן", tag: "נושאים למבחן", d: '<path d="M9.5 6.5H19M9.5 12H19M9.5 17.5H19"/><path d="M4.5 6.5l1 1 1.8-2M4.5 12l1 1 1.8-2M4.5 17.5l1 1 1.8-2"/>' }
 };
 const pageKind = x => { const n = String((x || {}).note || ""); return Object.keys(PAGE_KINDS).find(k => PAGE_KINDS[k].tag && n.startsWith(PAGE_KINDS[k].tag)) || "nb"; };
 const pageNote = x => { const t = PAGE_KINDS[pageKind(x)].tag, n = String((x || {}).note || ""); return t ? n.slice(t.length).replace(/^[:\s]+/, "") : n; };
+/* A photo in words: what it turned out to be, or what she said it is; a photo with neither has no name but "a photo". */
+const pageTitle = x => (pageMade(x) || {}).t || (pageKind(x) !== "nb" ? PAGE_KINDS[pageKind(x)].n : x.subj ? PAGE_KINDS.nb.n : "");
+/* The picture of what an exam that is coming covers: a photo whose note names the exam by its date, hers or her
+ * classmate's, or one that pages.json says is that exam's (x its date). */
+const examTag = t => `${PAGE_KINDS.ex.tag} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}`;
+function examPhotos(t) {
+  const tag = examTag(t), pair = (profile(t.p) || {}).pair, own = id => id === t.p || (!!pair && (profile(id) || {}).pair === pair);
+  return pages().filter(x => own(x.p) && pageSubj(x) === t.subj && (x.note === tag || String(x.note).startsWith(tag + ":") || (pageMade(x) || {}).x === t.date));
+}
+function examShot(t) {
+  if (!canPage()) return "";
+  const got = examPhotos(t), n = got.reduce((k, x) => k + (pageState(x) === "done" ? pageN(x) : 0), 0), d = `data-p="${esc(t.p)}" data-date="${esc(t.date)}" data-subj="${esc(t.subj)}"`;
+  return n ? `<span class="chip good">${n} שאלות</span>` : got.some(x => pageState(x) !== "skip") ? `<span class="shotok" role="img" aria-label="רשימת הנושאים נשלחה">${I(PAGE_KINDS.ex.d)}${I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"')}</span>`
+    : `<button type="button" class="shotbtn" data-act="examShot" ${d} aria-label="לצלם את רשימת הנושאים של המבחן">${ICON.cam}</button>`;
+}
 /* What sharing gives her creature at the moment it is done: an exam entered (X), a grade (G), each once a day. (A
  * page sent is read off the Pages rows by petCredit, D, so that another phone of hers counts it too.) The growth. */
 function petGive(p, ch) {
@@ -1652,12 +1831,12 @@ function petGive(p, ch) {
 }
 /* said after something was shared: the thanks, and what it gave her creature */
 const sharedToast = (p, text, grew) => { const pet = grew > 0 && petOn() ? petOf(p.id) : null; toast(pet ? `${text} ⁦+${grew}⁩ ל${pet.n}` : text); };   // the number is kept left to right inside the Hebrew
-/* Her home screen's quiet line to the class tab, when she has sent nothing for a week. */
+/* Her home screen's quiet line, when she has sent nothing for a week: it opens the camera. */
 function shareNudge(p) {
   if (!canPage() || pages().some(x => x.p === p.id && x.d >= addDays(TODAY, -6))) return "";
   const pet = petOn() ? petOf(p.id) : null;
-  return `<button type="button" class="glass shnudge" data-act="tab" data-to="share"><span class="shico">${TAB_ICON.share}</span>
-    <span class="stack"><b>מה למדתן השבוע?</b><span class="small muted">דף מהמחברת או שיעורי בית מכוונים את השאלות שלך${pet ? ` ומגדלים את ${esc(pet.n)}` : ""}</span></span><span class="chev" aria-hidden="true">‹</span></button>`;
+  return `<button type="button" class="glass shnudge" data-act="snap"><span class="shico">${ICON.cam}</span>
+    <span class="stack"><b>מה למדתן השבוע?</b><span class="small muted">צילום אחד מכוון את השאלות שלך</span></span>${pet ? `<span class="shgain">${petPic(pet.k)}<bdi dir="ltr">+${PET.page}</bdi></span>` : `<span class="chev" aria-hidden="true">‹</span>`}</button>`;
 }
 const examRow = e => `<div class="exrow"><span class="exwhat">${emb(e.subj)}<span><b>${esc(SUBJ[e.subj] || e.subj)}</b><span class="small muted">${dateHe(e.date)}${e.note ? ` · ${esc(e.note)}` : ""}</span></span></span>
   <span class="exend">${hasGrade(e) ? `<b class="big num">${+e.grade}</b>` : ""}${examChip(e)}${canGrade() ? `<button type="button" class="${hasGrade(e) ? "link" : "btn btn-ghost btn-sm"}" data-act="gradeOpen" data-p="${esc(e.p)}" data-date="${esc(e.date)}" data-subj="${esc(e.subj)}">${hasGrade(e) ? "לתקן" : "להזין ציון"}</button>` : ""}</span></div>`;
@@ -1670,26 +1849,30 @@ function renderShare() {
   const gain = (ch, most) => { if (!pet) return ""; const used = [...have].filter(c => c === ch).length >= most;
     return `<span class="shgain ${used ? "done" : ""}">${petPic(pet.k)}${used ? I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="2.6"') : `<bdi dir="ltr">+${PET_PTS[ch]}</bdi>`}</span>`; };
   const tile = (act, attrs, d, name, what, g, wide) => `<button type="button" class="glass shtile ${wide ? "wide" : ""}" data-act="${act}" ${attrs}><span class="shico">${I(d)}</span><span class="stack"><b>${name}</b><span class="small muted">${what}</span></span>${g}</button>`;
-  const tiles = `<div class="shgrid">${canPage() ? Object.keys(PAGE_KINDS).map(k => tile("addPage", `data-k="${k}"`, PAGE_KINDS[k].d, PAGE_KINDS[k].n, PAGE_KINDS[k].what, gain("D", PET.pages))).join("") : ""}
+  // one button for whatever is on paper: the camera, and four small signs of what can go through it
+  const tiles = `<div class="shgrid">${canPage() ? `<button type="button" class="glass snaptile" data-act="snap"><span class="shico">${ICON.cam}</span><span class="stack"><b>לצלם ולשלוח</b><span class="snapwhat" role="img" aria-label="דף מהמחברת, שיעורי בית, דף שקיבלתן, רשימת נושאים למבחן">${Object.values(PAGE_KINDS).map(k => I(k.d)).join("")}</span></span>${gain("D", PET.pages)}</button>` : ""}
     ${tile("addTest", "", '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/><path d="M12 12.5v4.5M9.8 14.8h4.4"/>', "מבחן בדרך", "שבוע לפניו, השאלות ממנו", gain("X", 1))}
-    ${canGrade() ? tile("examBack", "", '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.3 14.2l2.1 2.1 3.6-4.1"/>', "מבחן שחזר", canProve() ? "הציון, וצילום של המבחן הבדוק" : "הציון שקיבלת", gain("G", 1), canPage()) : ""}</div>
-    <p class="small muted">בתוך יום־יומיים יהיו שאלות ממה ששלחת${pet ? `, וכל שיתוף מגדל את ${esc(pet.n)}` : ""}.</p>`;
+    ${canGrade() ? tile("examBack", "", '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.3 14.2l2.1 2.1 3.6-4.1"/>', "מבחן שחזר", canProve() ? "הציון, וצילום של המבחן הבדוק" : "הציון שקיבלת", gain("G", 1)) : ""}</div>
+    <p class="small muted">בתוך יום־יומיים יהיו שאלות ממה ששלחת. שלחת לאבא בהודעה? גם זה נחשב, כשהוא מעביר.</p>`;
   const wait = due.map(t => `<section class="glass pad stack"><div class="row"><b class="fixname">איך היה המבחן ב${esc(SUBJ[t.subj] || t.subj)}?</b><span class="small muted">${dateHe(t.date)}</span></div>
     <p class="small muted">כשמגיע הציון מזינים אותו כאן.${canProve() ? ` עם צילום של המבחן הבדוק, ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min} שווים אסימון.` : ""}</p>
     <div class="row" style="justify-content:flex-start"><button type="button" class="btn btn-aura" data-act="gradeOpen" data-p="${esc(t.p)}" data-date="${esc(t.date)}" data-subj="${esc(t.subj)}">להזין ציון</button>
       <button type="button" class="link" data-act="gradeLater" data-k="${esc(luckId(t))}">לא עכשיו</button></div></section>`).join("");
   const exams = `<section class="glass pad stack"><div class="row"><b class="plabel">בקרוב</b><button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button></div>
-      ${up.length ? up.map(t => `<div class="trow"><span>${emb(t.subj)}${esc(SUBJ[t.subj] || t.subj)}${t.note ? ` · ${esc(t.note)}` : ""}</span><span class="muted">${DAYS_FULL[parseYmd(t.date).getDay()]} ${+t.date.slice(8)}.${+t.date.slice(5, 7)}</span>${mockMarks(t)}${delTest(t)}</div>`).join("")
+      ${up.length ? up.map(t => `<div class="exrow uprow"><span class="exwhat">${emb(t.subj)}<span><b>${esc(SUBJ[t.subj] || t.subj)}</b><span class="small muted">${dateHe(t.date)}${t.note ? ` · ${esc(t.note)}` : ""}</span></span></span><span class="exend">${examShot(t)}${mockMarks(t)}${delTest(t)}</span></div>`).join("")
         : `<p class="small muted">אין מבחן ברשימה. יש מבחן בקרוב? בשבוע שלפניו יהיו יותר שאלות מהמקצוע שלו.</p>`}</section>
     ${past.length ? `<section class="glass pad stack"><div class="row"><b class="plabel">מבחנים שעברו</b>${canProve() ? `<span class="small muted" style="display:inline-flex;align-items:center;gap:8px">מעל ${EXAMTOK.min} ${examDots(p.id)}</span>` : ""}</div>
       ${past.slice(0, 3).map(examRow).join("")}${past.length > 3 ? pmore("share.past", `עוד ${past.length - 3} מבחנים`, past.slice(3).map(examRow).join("")) : ""}
       ${canProve() ? `<p class="small faint">כל ${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min} שווים אסימון: מזינים את הציון, מצרפים צילום של המבחן הבדוק, ואבא מאשר.</p>` : ""}</section>` : ""}`;
-  const pageRow = x => `<div class="trow pgrow"><span><b>${PAGE_KINDS[pageKind(x)].n}</b> · ${esc(SUBJ[x.subj] || x.subj)}${pageNote(x) ? ` · ${esc(pageNote(x))}` : ""}</span><span class="muted">${+x.d.slice(8)}.${+x.d.slice(5, 7)}</span>${pageChip(x, counted.has(x.i))}</div>`;
+  // its picture (the subject's emblem, once it is known) and what it is; under it, small, the rest
+  const pageRow = x => { const what = pageTitle(x), subj = pageSubj(x), said = pageKind(x) === "ex" && pageNote(x) ? `המבחן ב־${pageNote(x)}` : pageNote(x), bad = pageState(x) === "skip", more = [subj ? esc(SUBJ[subj] || subj) : "", said && said !== what ? esc(said) : "", x.by === "dad" ? "דרך אבא" : "", bad ? esc(x.why || (pageMade(x) || {}).skip || "") : ""];
+    if (!what) more[1] = "";
+    return `<div class="exrow pgrow"><span class="exwhat">${subj ? emb(subj) : `<i class="pgcam">${ICON.cam}</i>`}<span><b>${esc(what || said || "צילום")}</b><span class="small muted">${[`${+x.d.slice(8)}.${+x.d.slice(5, 7)}`].concat(more).filter(Boolean).join(" · ")}</span></span></span><span class="exend">${pageChip(x, counted.has(x.i))}</span></div>`; };
   const shared = !canPage() ? "" : `<section class="glass pad stack">${mine.length ? mine.slice(0, 4).map(pageRow).join("") + (mine.length > 4 ? pmore("share.pages", `עוד ${mine.length - 4}`, mine.slice(4, 30).map(pageRow).join("")) : "")
       : `<p class="small muted">עוד לא שיתפת כלום. צילום אחד מספיק כדי להתחיל.</p>`}
     ${pmore("share.how", "מי רואה, ומה זה נותן", `<ul class="shhow"><li>הצילומים נשמרים אצל אבא. רואים אותם רק הוא ומי שכותב איתו את השאלות.</li>
       <li>דף שנהפך לשאלות שווה ${POINTS.page} נקודות בטבלה, עד ${PAGE.week} בשבוע.</li>${pet ? `
-      <li>כל צילום מגדל את ${esc(pet.n)} ב־<bdi dir="ltr">${PET.page}</bdi> (עד ${PET.pages} ביום), מבחן שהוספת ב־<bdi dir="ltr">${PET.exam}</bdi> וציון ב־<bdi dir="ltr">${PET.grade}</bdi>.</li>` : ""}${canProve() ? `
+      <li>כל צילום מגדל את ${esc(pet.n)} ב־<bdi dir="ltr">${PET.page}</bdi>, ועוד <bdi dir="ltr">${PET.made}</bdi> כשהוא נהפך לשאלות (עד ${PET.pages} ביום), מבחן שהוספת ב־<bdi dir="ltr">${PET.exam}</bdi> וציון ב־<bdi dir="ltr">${PET.grade}</bdi>.</li>` : ""}${canProve() ? `
       <li>${EXAMTOK.n} מבחנים מעל ${EXAMTOK.min}, עם צילום ואישור של אבא, שווים אסימון.</li>` : ""}</ul>`)}</section>`;
   return gpage(ghead("מהכיתה", "מה שאת משתפת מכוון את השאלות שלך למה שלומדים עכשיו"), [
     psec("share", "לשתף", "מה לומדים עכשיו?", tiles),
@@ -2742,10 +2925,10 @@ const PET_LIVE = !(window.FQ_TEST && window.FQ_TEST.petOff);
 const petOn = () => PET_LIVE || !LIVE || !!SANDBOX;
 const petReview = () => LIVE && !!SANDBOX && !PET_LIVE;
 const PET = { per: 5, max: 7, care: 3, five: 5, perfect: 3, lesson: 6, practice: 2, rounds: 2, wish: 4, heart: 2, first: 100, step: 30, keep: 45, name: 16, fps: 12,
-  page: 4, pages: 2, exam: 3, grade: 4,   // what she shares of school (2026-12-01): a photo (D, the first two of a day), an exam entered (X), a grade (G)
+  page: 4, pages: 2, exam: 3, grade: 4, made: 6,   // what she shares of school (2026-12-01): a photo (D, the first two of a day), an exam entered (X), a grade (G); a photo that became questions (Q, 2026-12-31: the first two of a day)
   mock: 5, mockOk: 2, mockPer: 2 };       // a rehearsal of an exam handed in (M), and every two right answers in it (m)
 const PET_PTS = { e: PET.care, p: PET.care, w: PET.care, k: PET.care, s: PET.care, F: PET.five, P: PET.perfect, L: PET.lesson, R: PET.practice, W: PET.wish, h: PET.heart,
-  D: PET.page, X: PET.exam, G: PET.grade, M: PET.mock, m: PET.mockOk };
+  D: PET.page, Q: PET.made, X: PET.exam, G: PET.grade, M: PET.mock, m: PET.mockOk };
 /* The frames of each motion's sheet, eight a row, the same for every creature (tools/spin/pets.py prints them). */
 const PET_CLIPS = { rest: 1, blink: 1, smile: 1, look: 48, hop: 23, eat: 48, play: 67, wash: 54, sit: 30, asleep: 1, abed: 1, stroll: 24, flip: 26 };
 /* A layer's frame is larger than the creature's by these shares of it: on each side, and above. */
@@ -3037,6 +3220,7 @@ function petCredit(p) {
     add += "R".repeat(Math.max(0, Math.min(PET.rounds, Math.floor(day.filter(r => r.r === 2).length / PRACTICE.n)) - [...have].filter(ch => ch === "R").length));
     if (d === TODAY && !have.includes("W") && petWish(p).done) add += "W";
     add += "D".repeat(Math.max(0, Math.min(PET.pages, sent.filter(x => x.d === d).length) - [...have].filter(ch => ch === "D").length));   // what she photographed of school that day
+    add += "Q".repeat(Math.max(0, Math.min(PET.pages, sent.filter(x => x.st === "done" && x.done === d).length) - [...have].filter(ch => ch === "Q").length));   // and what of it became questions
     const held = mockDays(day), owe = (ch, n) => { const k = n - [...have].filter(x => x === ch).length; if (k > 0) add += ch.repeat(k); };   // rehearsals of exams handed in that day
     owe("M", held.length); owe("m", held.reduce((n, x) => n + Math.floor(x.ok / PET.mockPer), 0));
     const known = (pet.hf || {})[d] || [], gifts = sisters.map(s => ({ id: s.p.id, g: s.pet && ((s.pet.h || {})[p.id] || []).find(x => String(x).slice(0, 10) === d) })).filter(x => x.g && !known.includes(x.id));
@@ -3554,7 +3738,7 @@ function renderPet(fresh) {
       ${task(have.includes("F"), "חמש השאלות של היום", PET.five)}${task(have.includes("P"), "יום מושלם, חמש מחמש", PET.perfect)}
       ${fx || have.includes("L") ? task(have.includes("L"), "החיזוק של היום", PET.lesson) : ""}${task(rounds >= PET.rounds, "סבב תרגול", PET.practice, `<span class="small muted num" dir="ltr">${rounds}/${PET.rounds}</span>`)}
       ${task(have.includes("W"), "המשאלה של היום", PET.wish)}${task(care.max > 0 && !care.left, "כל טיפול", PET.care, care.max ? `<span class="small muted num" dir="ltr">${care.used}/${care.max}</span>` : "")}
-      ${canPage() ? task(shares >= PET.pages, "צילום מהכיתה: דף, שיעורי בית", PET.page, `<span class="small muted num" dir="ltr">${shares}/${PET.pages}</span>`) : ""}${have.includes("X") ? task(true, "מבחן שהוספת", PET.exam) : ""}${have.includes("G") ? task(true, "ציון שהזנת", PET.grade) : ""}
+      ${canPage() ? task(shares >= PET.pages, "צילום מהכיתה: דף, שיעורי בית", PET.page, `<span class="small muted num" dir="ltr">${shares}/${PET.pages}</span>`) : ""}${have.includes("Q") ? task(true, "צילום שנהפך לשאלות", PET.made) : ""}${have.includes("X") ? task(true, "מבחן שהוספת", PET.exam) : ""}${have.includes("G") ? task(true, "ציון שהזנת", PET.grade) : ""}
       ${!have.includes("M") && mockOffers(p).length ? task(false, "חזרה גנרלית למבחן, עד", mockMost(MOCK.n)) : ""}${have.includes("M") ? task(true, "חזרה גנרלית למבחן", [...have].reduce((n, ch) => n + (ch === "M" || ch === "m" ? PET_PTS[ch] : 0), 0)) : ""}${have.includes("h") ? task(true, "מתנה מאחות", PET.heart) : ""}
       <p class="small muted">ל${esc(pet.n)} לא קורה כלום כשלא באים. יום בלי שאלות הוא פשוט יום בלי טיפולים.</p></section>
     ${SANDBOX ? `<section class="glass pad stack"><span class="eyebrow">For your review</span>
@@ -4896,7 +5080,7 @@ function renderParent() {
  * foot. Under 1000 px it is the phone's screen, to the letter. */
 const DESK_MQ = window.matchMedia("(min-width:1000px)");
 let DESK = false, DDAY = "", DSYNC = Date.now(), DSYNC_BUSY = false;
-const DESK_SIDE = { exams: 1, pets: 1, more: 1, streak: 1, all: 1, coin: 1, pause: 1, lab: 1, sys: 1 }, DESK_WIDE = { call: 1, girls: 1, days: 1, stock: 1, phones: 1 };
+const DESK_SIDE = { exams: 1, pass: 1, pets: 1, more: 1, streak: 1, all: 1, coin: 1, pause: 1, lab: 1, sys: 1 }, DESK_WIDE = { call: 1, girls: 1, days: 1, stock: 1, phones: 1 };
 const DICON = {
   today: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), month: I('<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
   life: I('<path d="M4 16.5l5-5 3.5 3L20 7"/><path d="M15.5 7H20v4.5"/>'), track: I('<path d="M4 6.5h16M4 12h16M4 17.5h16"/><path d="M8 4.6v3.8M15 10.1v3.8M10.5 15.6v3.8"/>'),
@@ -5032,6 +5216,7 @@ const PICON = {
   goal: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><path d="M12 12h.1" stroke-width="2.8"/>'),
   gift: I('<path d="M4 8h16v3.5H4z"/><path d="M5.5 11.5V20h13v-8.5M12 8v12"/><path d="M12 8c-1.2-3-4.6-3.2-4.6-1.1C7.4 8.3 9.8 8 12 8zm0 0c1.2-3 4.6-3.2 4.6-1.1C16.6 8.3 14.2 8 12 8z"/>'),
   lab: I('<path d="M9.5 4h5M10.5 4v5.5L5.6 17.8A1.5 1.5 0 0 0 6.9 20h10.2a1.5 1.5 0 0 0 1.3-2.2L13.5 9.5V4"/><path d="M8 15h8"/>'),
+  pass: ICON.cam,
   phones: I('<rect x="7" y="3.5" width="10" height="17" rx="2.5"/><path d="M11 17.8h2"/>'),
   sys: I('<path d="M3.5 12h4l2-5 4 10 2-5h5"/>')
 };
@@ -5141,6 +5326,7 @@ function parentToday() {
       `<span class="small muted">${n === ts.length ? "כולן" : `${n} מתוך ${ts.length}${missing.length ? ` · חסרה: ${joinHe(missing)}` : ""}`}</span>`),
     psec("ask", "שאלות", "השאלות של היום", asks + (twins ? `<p class="small faint pnote">${twins}</p>` : "")),
     psec("exams", "מבחנים", "מבחנים", examsCard(), `<button type="button" class="btn btn-ghost btn-sm" data-act="addTest">${ICON.plus.replace("<svg", '<svg width="16" height="16"')} מבחן</button>`),
+    psec("pass", "להעביר", "תמונה שקיבלת מהן", passCard()),
     psec("pets", "חיות", "החיות", petsCard()),
     psec("more", "עוד", "עוד", stoppedCard() + (pgs ? "" : pagesWaitCard())),
     { html: factRow() }];
@@ -5273,10 +5459,10 @@ function newsItems() {
     out.push({ k: `redeem|${k}|${nth[k]}`, chip: "לשלם", html: `${nm(profile(t.p))} פדתה אסימון: <b>${(/\d+/.exec(t.reason) || [FAM.settings.tokenValue || 100])[0]} ₪</b> <span class="faint">(${+t.d.slice(8)}.${+t.d.slice(5, 7)})</span>` }); });
   FAM.profiles.forEach(p => { const st = stuckOf(p, addDays(TODAY, 1));
     if (st) out.push({ k: `stuck|${p.id}|${st.pool}|${st.topic}|${THIS_MONTH}`, chip: "תקוע", html: `${nm(p)} תקועה ב<b>${esc(st.topic)}</b> (${SUBJ[subjOf(st.pool)]}): ${st.miss} טעויות מתוך ${st.n} שאלות. שווה עשר דקות יחד.` }); });
-  const pg = {};
-  pages().filter(x => !x.st && profile(x.p)).forEach(x => { const k = x.p + "|" + x.subj; (pg[k] = pg[k] || []).push(x); });
+  const pg = {};   // (what he passed on himself is no news to him)
+  pages().filter(x => !x.st && x.by !== "dad" && profile(x.p)).forEach(x => { const k = x.p + "|" + x.subj; (pg[k] = pg[k] || []).push(x); });
   Object.keys(pg).forEach(k => { const [pid, subj] = k.split("|"), list = pg[k];
-    out.push({ k: `page|${pid}|${subj}|${list.map(x => x.d + "." + x.i).join(",")}`, chip: "דפים", html: `${nm(profile(pid))} צילמה ${list.length === 1 ? "דף" : `${list.length} דפים`} ב${esc(SUBJ[subj] || subj)}. כדי שיהפכו לשאלות, אומרים ל־Claude: ״יש דפים חדשים מהמחברות״.` }); });
+    out.push({ k: `page|${pid}|${subj}|${list.map(x => x.d + "." + x.i).join(",")}`, chip: "צילום", html: `${nm(profile(pid))} שלחה ${list.length === 1 ? "צילום" : `${list.length} צילומים`}${subj ? ` ב${esc(SUBJ[subj] || subj)}` : ""}. כדי שיהפכו לשאלות, אומרים ל־Claude: ״יש דפים חדשים מהמחברות״.` }); });
   const ex = {};
   tests().filter(t => t.date >= TODAY && profile(t.p)).forEach(t => { const k = t.date + "|" + t.subj; (ex[k] = ex[k] || []).push(t); });
   Object.keys(ex).sort().forEach(k => { const list = ex[k], t = list[0], notes = [...new Set(list.map(x => x.note).filter(Boolean))];
@@ -5311,7 +5497,8 @@ function renderNews() {
 }
 /* The popups due at an opening come one after the other, each as the one before it is closed, in this order: the
  * month's winner (her recap of the month if she asks for it), a token for three exams (shared by all of us), good luck
- * for an exam tomorrow, for Dad what waits for him, for a girl a new token's ceremony, and last the fact of the day.
+ * for an exam tomorrow, for Dad what waits for him, for a girl a new token's ceremony and what became of a photo she sent
+ * (gotCheck), and last the fact of the day.
  * Avsha, 2026-11-30, after a wish for an exam was all his opening showed and the fact came only when he had closed the
  * app and opened it again: "I don't believe the girls will open the app, close it completely and open it again daily
  * ... we need to show them one at the time, when closing the 1st, the 2nd pops up and the next ones if pending. fact
@@ -5319,8 +5506,8 @@ function renderNews() {
  * shown another popup.) Each check opens its popup and says so; closing one calls popupsFrom with the place after its
  * own, and a popup that closes by another way must do the same: a chain that stops leaves the rest for another day.
  * viewer is a girl, or null for Dad. */
-const POPS = [v => monthCheck(v), v => starCheck(v), v => weeksCheck(v), v => luckCheck(v), v => !v && newsCheck(), v => !!v && tokenCheck(), v => factCheck(v)];
-const POP_LUCK = 3, POP_NEWS = 4, POP_TOKEN = 5, POP_FACT = 6;   // places in POPS, for the calls that go on from after one of them
+const POPS = [v => monthCheck(v), v => starCheck(v), v => weeksCheck(v), v => luckCheck(v), v => !v && newsCheck(), v => !!v && tokenCheck(), v => !!v && gotCheck(v), v => factCheck(v)];
+const POP_LUCK = 3, POP_NEWS = 4, POP_TOKEN = 5, POP_GOT = 6, POP_FACT = 7;   // places in POPS, for the calls that go on from after one of them
 function popupsFrom(i, viewer) { for (let k = i; k < POPS.length; k++) if (POPS[k](viewer)) return true; return false; }
 const dadPopups = () => popupsFrom(0, null);
 /* Upcoming exams, every girl's, soonest first, as in the evening email; the week of focus is lit. */
@@ -5415,7 +5602,7 @@ function parentLife() {
  * only when Avsha pastes it, and nothing told him (or Claude: the Sheet shows no trace until a girl plays) whether a
  * paste had taken. SCRIPT_API is the `API` of backend/Code.gs: raise both together, and say here what an older
  * script leaves out. */
-const SCRIPT_API = 18;
+const SCRIPT_API = 19;
 const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, אסימון על ארבעה שבועות מלאים", 3: "תמונות הפרופיל אצל האחיות", 4: "הכפתור ״עוד לא למדנו את זה״", 5: "המתנה בסוף החודש",
   6: "פתיחה מהירה של הגיליון, החיזוק בנושא תקוע, ציון אחרי מבחן, המגמה לאורך זמן ורצף האחיות", 7: "צילום דפים מהמחברת, והסרת סימון ״עוד לא למדנו״ (אחרי ההדבקה מריצים setup פעם אחת ומאשרים גישה ל־Drive)",
   8: "ההחלטה על סימון ״עוד לא למדנו״ (לעצור שאלה או נושא), הסימונים שמחכים במייל של הערב, צילום ואישור לציון, ואסימון על שלושה מבחנים מעל 85",
@@ -5427,7 +5614,8 @@ const SCRIPT_ADDS = { 2: "תרגול, מחיקת מבחן, זמן לשאלה, א
   15: "תקשורת כמקצוע: מבחן, דף שנשלח והשם שלה במיילים",
   16: "החזרה הגנרלית לפני מבחן, מה היא ענתה כשטעתה, והדיווח של כל טלפון על המהירות שלו ועל תקלות",
   17: "שבוע מלא נספר שלם, בחודש שבו הוא נגמר (עד העדכון גם האפליקציה סופרת בדרך הישנה)",
-  18: "השעה של כל יום בטבלת ״יום אחר יום״, ומייל הערב אומר מי שיחקה אחרי המייל של אתמול" };
+  18: "השעה של כל יום בטבלת ״יום אחר יום״, ומייל הערב אומר מי שיחקה אחרי המייל של אתמול",
+  19: "צילום בלי לבחור מקצוע, ותמונה שאתה מעביר על שמה" };
 function scriptCard(brief) {
   if (!LIVE) return "";
   const have = FAM.api | 0, ok = have >= SCRIPT_API, missing = Object.keys(SCRIPT_ADDS).filter(k => +k > have).map(k => SCRIPT_ADDS[k]);
@@ -5887,7 +6075,7 @@ function factCheck(viewer) {
 /* The facts reached the phone after the popups of the opening were gone through (while one is still open, its
  * closing comes to the fact by itself). */
 function factLate() {
-  if (!BOOTED || layer.innerHTML || SANDBOX || waiting()) return;
+  if (!BOOTED || layer.innerHTML || SANDBOX || PICK || waiting()) return;
   if (L.parent || view === "parent") { if (parentOK && view === "parent") factCheck(null); return; }
   const p = me();
   if (p && ["home", "know", "board", "vault", "me"].includes(view)) factCheck(p);
@@ -6518,7 +6706,7 @@ function renderQuestion(keepClock) {
     ${segs()}
     <div class="qhead"><button type="button" class="round" data-act="quit" aria-label="${Q.kind === "day" ? "יציאה, ההתקדמות נשמרת" : Q.kind === "fix" ? "סיום החיזוק" : "סיום התרגול"}">${ICON.close}</button>
       <span class="combo" id="combo" ${Q.combo >= 2 ? "" : "hidden"}>${ICON.flame.replace("<svg", '<svg width="20" height="20"')}<span dir="ltr">×${Q.combo}</span></span></div>
-    <div class="qsubj"><span class="chip emchip">${emb(subjOf(q.pool))}${SUBJ[subjOf(q.pool)]} · ${esc(q.topic)}</span><span class="lvl-dots" aria-label="רמה ${q.level} מתוך 3">${lv}</span>${tag}</div>
+    <div class="qsubj"><span class="chip emchip">${emb(subjOf(q.pool))}${SUBJ[subjOf(q.pool)]} · ${esc(q.topic)}</span>${fromHer(q) ? `<span class="fromher" role="img" aria-label="מהצילום ששלחת" title="מהצילום ששלחת">${ICON.cam}</span>` : ""}<span class="lvl-dots" aria-label="רמה ${q.level} מתוך 3">${lv}</span>${tag}</div>
     ${pairs ? `<h2 class="q">חברי כל מילה לפירוש שלה</h2>${pairs.decoy ? `<p class="small muted" style="margin-top:-10px">יש פירוש אחד מיותר.</p>` : ""}`
       : ear ? `<div class="earbox"><button type="button" class="earb" data-act="ear" aria-label="להשמיע שוב, לאט יותר">${ICON.listen}</button>${ear === "spell" ? `<h2 class="q">${fmt(q.options[0])}</h2>` : ear === "listen" ? `<button type="button" class="tool eartext" data-act="earText" aria-label="להראות את הטקסט">Aa</button>` : `<span class="earword" id="earword" dir="ltr" hidden>${esc(VOCAB.exec(q.q)[1])}</span>`}</div>${ear === "listen" ? `<p class="exq earread" id="earread" dir="ltr" hidden>${esc(READ_Q.exec(q.q)[1])}</p><h2 class="q" dir="ltr">${fmt(READ_Q.exec(q.q)[2])}</h2>` : ""}`
       : `<h2 class="q" ${ltr ? 'dir="ltr"' : ""}>${fmt(q.q)}</h2>`}
@@ -7030,7 +7218,8 @@ function toast(msg) {
 let TS = null;
 function testSheet(pid, keep, past) {   // past: an exam that came back and was never entered, hers to enter with its date
   const dad = view === "parent";
-  TS = { p: pid || (dad ? FAM.profiles[0].id : me().id), past: !!past && !dad };
+  const kept = TS && keep ? TS.files : [];   // another girl picked: the pictures stay
+  TS = { p: pid || (dad ? FAM.profiles[0].id : me().id), past: !!past && !dad, files: kept || [] };
   const p = profile(TS.p), subs = subjectsOf(p);
   // An exam one twin enters is her sister's too (2026-11-26: one twin had entered the English exam of 6.12 and the
   // other, in the same class, had none). Hers to switch off, when they sit different exams.
@@ -7042,9 +7231,12 @@ function testSheet(pid, keep, past) {   // past: an exam that came back and was 
       <span class="small faint">אותה כיתה, אותו מבחן: הוא נשמר לשתיהן. אם הוא רק של אחת, מכבים.</span></div>` : ""}
     <div class="field"><label for="tdate">תאריך</label><input id="tdate" type="date" ${TS.past ? `min="${addDays(TODAY, -2 * GRADE.days)}" max="${addDays(TODAY, -1)}" value="${addDays(TODAY, -7)}"` : `min="${TODAY}" value="${addDays(TODAY, TEST_LEAD)}"`}></div>
     <div class="field"><label for="tnote">על מה? (לא חובה)</label><input id="tnote" maxlength="40" placeholder="למשל: משוואות"></div>
+    ${canPage() && !TS.past ? `<button type="button" class="btn btn-ghost wide" data-act="testPic">${ICON.cam.replace("<svg", '<svg width="18" height="18"')} רשימת הנושאים</button><div class="pthumbs" id="tthumbs"></div>` : ""}
     <button type="button" class="btn btn-primary wide" data-act="saveTest">שמירה</button>`);
   if (keep) { $("#tdate").value = keep.date; $("#tnote").value = keep.note; }
+  testThumbs();
 }
+function testThumbs() { const box = $("#tthumbs"); if (box && TS) box.innerHTML = thumbsHTML(TS.files, false).replace(/pageDrop/g, "testDrop"); }
 function readPhoto(file) {
   const url = URL.createObjectURL(file);
   fitPhoto(url).then(d => {
@@ -7131,7 +7323,7 @@ document.addEventListener("click", async e => {
       if (Q.kind === "day") { keepProgress(); Q = null; layer.innerHTML = ""; show(view === "pet" ? "pet" : "home"); } else finishQuest(); break;
     // a round begun in her creature's world ends back in it
     case "closeQuiz": Q = null; layer.innerHTML = ""; show(b.dataset.to || (view === "pet" ? "pet" : "home"));
-      if (b.dataset.pops && me() && !L.parent) popupsFrom(POP_FACT, me());   // pops: a new token's ceremony, one of the opening's popups
+      if (b.dataset.pops && me() && !L.parent) popupsFrom(POP_GOT, me());   // pops: a new token's ceremony, one of the opening's popups
       else if (me() && !L.parent) weeksCheck(me());   // the day just closed made her fourth full week: its popup now
       break;
     case "recap": openRecap(me().id); break;
@@ -7293,7 +7485,7 @@ document.addEventListener("click", async e => {
       L.sand = { rows: [], tests: [] }; delete L.progress.test; if (L.sky) delete L.sky.test; Object.keys(L.mock || {}).forEach(k => { if (/^test\|/.test(k)) delete L.mock[k]; }); if (L.seenTok) delete L.seenTok.test;
       save(); show("home"); toast("הפרופיל אופס: אפשר לשחק את היום מחדש"); break;
     case "addTest": testSheet(null, null, !!b.dataset.past); break;
-    case "pickGirl": testSheet(b.dataset.id, { date: $("#tdate").value, note: $("#tnote").value }); break;
+    case "pickGirl": if (TS && TS.busy) break; testSheet(b.dataset.id, { date: $("#tdate").value, note: $("#tnote").value }); break;
     case "delTest": {
       const d = b.dataset;
       sheet(`<h3>למחוק את המבחן?</h3><p class="muted">${esc(SUBJ[d.subj] || d.subj)} · ${dateHe(d.date)}</p>
@@ -7330,10 +7522,18 @@ document.addEventListener("click", async e => {
       break;
     }
     case "closeNews": NEWS = null; layer.innerHTML = ""; if (!starCheck(null)) popupsFrom(POP_TOKEN, null); break;
-    case "addPage": pageSheet(b.dataset.k); break;
+    case "snap": pickPhotos(list => snapSheet({}, list)); break;
+    case "pageMore": pickPhotos(pageAdd); break;
+    case "passPick": { const id = b.dataset.id; pickPhotos(list => snapSheet({ dad: true, p: id }, list)); break; }
+    case "passWho": if (PG && !PG.busy) { PG.p = b.dataset.id; $$("#pwho button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); } break;
+    case "examShot": { const t = tests().find(x => x.p === b.dataset.p && x.date === b.dataset.date && x.subj === b.dataset.subj); if (t) pickPhotos(list => snapSheet({ exam: t }, list)); break; }
+    case "testPic": if (TS && !TS.busy) pickPhotos(list => { if (!TS || TS.busy) return; TS.files.push(...asFiles(list, PAGE.send - TS.files.length)); testThumbs(); }); break;
+    case "testDrop": if (TS && !TS.busy) { const f = TS.files.splice(+b.dataset.i, 1)[0]; if (f) URL.revokeObjectURL(f.url); testThumbs(); } break;
+    case "gotClose": closeGot(false); break;
+    case "gotAgain": { const p = me(); pickPhotos(list => snapSheet({}, list), () => popupsFrom(POP_GOT, p)); closeGot(true); break; }
+    case "gotPreview": { const p = FAM.profiles[0]; applyAura(auraOf(p)); renderGot(p, [{ p: p.id, f: "", st: "done", n: 24, subj: "math", note: PAGE_KINDS.ex.tag, d: TODAY, done: TODAY }], true); break; }
     case "examBack": examBackSheet(); break;
     case "pagePickSub": $$("#psub button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); break;
-    case "pagePick": $("#pageFile").click(); break;
     case "pageDrop": if (PG && !PG.busy) { const f = PG.files.splice(+b.dataset.i, 1)[0]; if (f) URL.revokeObjectURL(f.url); pageThumbs(); } break;
     case "pageSend": pageSend(); break;
     case "pickMate": b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); break;
@@ -7381,6 +7581,7 @@ document.addEventListener("click", async e => {
       break;
     }
     case "saveTest": {
+      if (!TS || TS.busy) break;
       const sb = $("#tsub [aria-pressed=true]"), date = $("#tdate").value, note = $("#tnote").value.trim(), past = !!(TS && TS.past);
       const badDate = !date || (past ? date >= TODAY || daysBetween(date, TODAY) > 2 * GRADE.days : date < TODAY);   // one that came back: a day behind us, not long ago
       if (!sb || badDate) { const a = !sb && nope($("#tsub")), b2 = badDate && nope($("#tdate")); if (!a && !b2) toast("צריך מקצוע ותאריך"); break; }   // what is missing shakes
@@ -7392,9 +7593,18 @@ document.addEventListener("click", async e => {
       else if (LIVE) all.forEach(x => write("test", x));
       else { L.tests.push(...all); save(); }
       if (view === "parent") dadSaw(newsItems().filter(x => x.k.startsWith(`test|${date}|${t.subj}|`)).map(x => x.k));
-      const girl = view === "parent" ? null : me();
+      const girl = view === "parent" ? null : me(), shots = TS && TS.files || [];
+      let away = false;
+      if (shots.length) {   // the exam is saved; its picture goes now, and if it does not, her exam's row still offers the camera
+        const X = TS; X.busy = true; busy(b, true);
+        const r = await sendPhotos(shots, { p: t.p, subj: t.subj, note: examTag(t), dad: !girl });
+        X.busy = false; busy(b, false); away = !b.isConnected;
+        if (r.left.length) toast(`המבחן נשמר, ${r.left.length > 1 ? "התמונות" : "התמונה"} לא. ${girl ? "המצלמה שליד המבחן תשלח שוב." : "אפשר להעביר אותה מ״תמונה שקיבלת מהן״."}`);
+        if (TS === X) TS = null;
+      }
       if (girl && past) { show(view); gradeSheet(t.p, t.date, t.subj); break; }   // one that came back: straight on to its grade
-      const grew = girl ? petGive(girl, "X") : 0;   // an exam she entered is growth for her creature, once a day
+      const grew = girl ? petGive(girl, "X") + (shots.length ? petCredit(girl) : 0) : 0;   // an exam she entered is growth for her creature, once a day, and its picture as any other
+      if (away) { repaint(); break; }   // the form was closed meanwhile: what is on the screen now stays
       show(view === "parent" ? "parent" : GIRL_VIEWS.includes(view) && view !== "pet" ? view : "home");
       // saved: its row arrives in a glow (her sister's too, where both are on the screen); in words where no row shows, or to say what it gave her creature
       const lit = all.map(x => arrived(examEl(x.p, x.date, x.subj))).some(Boolean), said = also.length && !SANDBOX ? `המבחן נשמר, גם ל${joinHe(also.map(q => q.name))}.` : "המבחן נשמר.";
@@ -7429,11 +7639,20 @@ document.addEventListener("change", e => {
     GR.file = e.target.files[0]; GR.url = URL.createObjectURL(GR.file); e.target.value = "";
     const box = $("#gthumb"); if (box) box.innerHTML = `<span class="pthumb"><img src="${GR.url}" alt=""></span>`;
   }
-  if (e.target.id === "pageFile" && PG && !PG.busy) {
-    [...e.target.files].forEach(file => { if (PG.files.length < PAGE.send && (!file.type || /^image\//.test(file.type))) PG.files.push({ file, url: URL.createObjectURL(file) }); });
-    e.target.value = ""; pageThumbs();
-  }
+  if (e.target.id === "snapFile" && PICK && e.target.files.length) { const { then } = PICK; PICK = null; then([...e.target.files]); }
 });
+/* A picture pasted or dropped into the window (Dad's, on the PC: copied from the message she sent him). */
+function handed(list) {
+  const files = [...(list || [])].filter(f => f && f.type && isPhoto(f));
+  if (!files.length || !BOOTED || SANDBOX || !canPage() || !(L.parent || view === "parent" || me())) return false;
+  if (PG && $("#pthumbs")) { pageAdd(files); return true; }
+  if (layer.innerHTML) return false;
+  snapSheet({ dad: L.parent || view === "parent" }, files);
+  return true;
+}
+document.addEventListener("paste", e => { if (e.clipboardData && handed(e.clipboardData.files)) e.preventDefault(); });
+document.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); handed(e.dataTransfer.files); } });
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; if (DESK) repaint(); });   // on the PC the rail offers it
 window.addEventListener("online", () => { if (LIVE) flush().then(() => { if (pendWaiting()) pushPend(); }); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LIVE && BOOTED && pendWaiting()) pushPend(); });
@@ -7488,16 +7707,21 @@ function firstScreen() {
   else if (LIVE && !me()) show("who");
   else { applyAura(auraOf(me())); show("home"); }
   BOOTED = true; SHOWN = performance.now();
+  sharedIn();
 }
 /* After the first screen, once the Sheet has answered (or cannot): the photos, and whatever popup is due. */
 function greet() {
-  petSync();
+  petSync(); markPages();
   setTimeout(teleSend, TELE.wait);
   if ($(".petscr [data-wait]", layer)) openPet();
   FACTS_READY.then(factLate);
   if (LIVE) (me() && !L.parent ? sharePhoto() : Promise.resolve()).then(fetchPhotos);
-  loadPagesDone().then(syncPages);
-  if (layer.innerHTML || SANDBOX) return;
+  PAGES_READY.then(syncPages);
+  openPopups();
+}
+function openPopups() {
+  HELD = !!PICK;
+  if (layer.innerHTML || SANDBOX || HELD) return;
   if (L.parent || view === "parent") { if (parentOK && view === "parent") dadPopups(); return; }
   const p = me();
   if (!p || !GIRL_VIEWS.includes(view)) return;
@@ -7511,7 +7735,7 @@ function greet() {
 }
 async function boot() {
   auraStart();
-  FACTS_READY = loadFacts();
+  FACTS_READY = loadFacts(); PAGES_READY = loadPagesDone();
   if (LIVE) {
     const k = new URLSearchParams(location.search).get("k");
     /* The code stays in the address: on an iPhone the home-screen copy keeps its own storage, and the address it is saved from carries the code into it. */

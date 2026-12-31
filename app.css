@@ -920,6 +920,60 @@ details[open]>summary>.pchev{transform:rotate(180deg)}
 .shtile .stack{gap:2px;min-width:0}
 .shtile b{font-size:16.5px;line-height:1.2}
 .shtile.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px}
+/* one button for whatever is on paper (2026-12-31): the camera, breathing, and small signs of what can go through it */
+.snaptile{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:16px;padding:20px 18px;text-align:start;color:inherit;border-color:color-mix(in srgb,var(--a1) 45%,transparent)}
+.snaptile .shico{width:68px;height:68px;border-radius:22px;animation:snapglow 3.2s ease-in-out infinite}
+.snaptile .shico svg{width:34px;height:34px}
+.snaptile b{font-size:21px;line-height:1.2}
+.snaptile .stack{gap:9px}
+.snapwhat{display:flex;gap:12px;color:var(--text-2)}
+.snapwhat svg{width:20px;height:20px}
+@keyframes snapglow{0%,100%{box-shadow:0 8px 22px -10px var(--a1)}50%{box-shadow:0 8px 34px -4px var(--a1)}}
+@media (prefers-reduced-motion: reduce){.snaptile .shico{animation:none}}
+.shgain.in{position:static}
+.shotbtn{flex:none;width:44px;height:44px;margin:-6px 0;border-radius:50%;display:grid;place-items:center;color:var(--text);background:var(--glass-hi);border:1px solid var(--hair)}
+.shotbtn svg{width:20px;height:20px}
+.shotok{position:relative;flex:none;width:30px;height:26px;color:var(--text-2)}
+.shotok svg{width:22px;height:22px}
+.shotok svg+svg{position:absolute;inset-inline-start:13px;top:9px;width:15px;height:15px;color:var(--good)}
+.pgcam{display:grid;place-items:center;width:30px;height:33px;flex:none;color:var(--text-2)}
+.pgcam svg{width:24px;height:24px}
+.pgrow .exwhat>span>.small,.uprow .exwhat>span>.small{white-space:normal}
+.uprow .exend{gap:4px}
+.pgrow:first-child{border-top:0;padding-top:2px}
+/* the sheet before a photo goes: the pictures, large, and (Dad's) whose they are */
+.pthumbs.big{justify-content:center}
+.pthumbs.big .pthumb{width:104px;height:138px;border-radius:14px}
+.pthumbs.big .pthumb:only-of-type:not(.pmoreph){width:150px;height:200px}
+.pthumbs.big .pmoreph{width:58px}
+.pmoreph{display:grid;place-items:center;background:var(--glass);border-style:dashed;color:var(--text-2)}
+.pmoreph svg{width:26px;height:26px}
+.whoface{display:flex;justify-content:space-around;gap:8px;border-radius:26px}
+.trow,.exrow{scroll-margin-bottom:120px}   /* (what has just arrived is not left under the tab bar) */
+.whoface button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px;border-radius:18px;font-size:14px;color:var(--text-2)}
+.whoface .av{--s:66px;font-size:26px;transition:box-shadow .25s,transform .25s}
+.whoface button[aria-pressed="true"]{color:var(--text);font-weight:600}
+.whoface button[aria-pressed="true"] .av{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--text)}
+#pwho:has([aria-pressed="true"]) button[aria-pressed="false"] .av{opacity:.45;transform:scale(.92)}
+.wcam{position:absolute;top:52px;inset-inline-start:calc(50% + 12px);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:#0B0B12;box-shadow:0 0 0 3px var(--bg)}
+.wcam svg{width:16px;height:16px}
+/* what became of a photo, shown to her once */
+.ceremony.got .display{font-size:46px}
+.ceremony.got.done .display{font-size:104px;line-height:1}
+.ceremony.got p{max-width:30ch}
+.gothead{position:relative;display:grid;place-items:center;min-height:120px}
+.gothead .emb{width:116px;height:128px}
+.gotcam{width:96px;height:96px;border-radius:32px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 14px 44px -12px var(--a1)}
+.gotcam svg{width:48px;height:48px}
+.gothead .emb~.gotcam{position:absolute;bottom:-4px;inset-inline-end:-14px;width:46px;height:46px;border-radius:16px;box-shadow:0 0 0 4px var(--bg)}
+.gothead .emb~.gotcam svg{width:24px;height:24px}
+.gotgain{display:flex;gap:26px;align-items:center}
+.gotgain>span{display:inline-flex;align-items:center;gap:8px;font-size:22px;font-weight:600}
+.gotgain svg{width:24px;height:24px;color:var(--text-2)}
+.gotgain .petpic{width:64px;height:64px}
+/* a question written from a page of hers */
+.fromher{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2))}
+.fromher svg{width:16px;height:16px}
 .shico{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 8px 20px -10px var(--a1)}
 .shico svg{width:22px;height:22px}
 .shgain{position:absolute;top:13px;inset-inline-end:12px;display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;color:var(--text-2)}

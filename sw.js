@@ -1,9 +1,9 @@
 /* Keeps the app and its question banks on the phone, so it opens at once and works on a bus with no signal.
  * The Sheet (script.google.com) is never cached: answers wait in the app's outbox until there is a connection.
  * Bump VERSION when the app's files change, so phones take the new copy. */
-const VERSION = "fq-69";
-const ART = "fq-art", NOTES = "fq-notes";
-const KEEP = ["fq-banks", ART, NOTES];   // the page's own copies of the question banks (app.js, BANK_KEPT), the art and this file's own notes outlive a version
+const VERSION = "fq-70";
+const ART = "fq-art", NOTES = "fq-notes", SHARED = "fq-shared";
+const KEEP = ["fq-banks", ART, NOTES, SHARED];   // the page's own copies of the question banks (app.js, BANK_KEPT), the art and this file's own notes outlive a version
 /* Pictures drawn again under their old names. The art is kept for good by its name, so a picture drawn again would
  * never reach a phone that holds the old one. Each line here names such pictures: a phone lets go of its kept copies
  * of them once (a note in NOTES says it has), and the new ones are fetched as they are asked for. A line is added
@@ -28,8 +28,19 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && !KEEP.includes(k)).map(k => caches.delete(k)))).then(letGo).catch(() => {}).then(() => self.clients.claim()));
 });
+/* A picture handed over by another app's share button (manifest.webmanifest, share_target: an Android only): kept aside
+ * for the page, which is opened with ?shared and asks whose it is (app.js, sharedIn). Nothing is sent from here. */
+async function takeShared(req) {
+  try {
+    const form = await req.formData(), c = await caches.open(SHARED);
+    let i = 0;
+    for (const f of form.getAll("photo")) if (f && f.size) await c.put(new Request(new URL(`shared/${Date.now()}-${i++}`, self.registration.scope).href), new Response(f, { headers: { "Content-Type": f.type || "image/jpeg", "x-at": String(Date.now()) } }));
+  } catch (err) { /* the app opens all the same */ }
+  return Response.redirect(new URL("./?shared=1", self.registration.scope).href, 303);
+}
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
+  if (e.request.method === "POST" && url.origin === location.origin && url.pathname.endsWith("/share")) { e.respondWith(takeShared(e.request)); return; }
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   /* The art (art/: the coin, the wreath, each girl's piece) never changes under a name: a changed picture gets a new
    * one. So the phone's copy is served without asking, and kept over every version: 1.8 MB is not fetched again

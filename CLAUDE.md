@@ -78,7 +78,9 @@ tests with the girls and gives feedback; Claude writes the code.
   each phone's report, `phone` and `phones`; 17 the same day: a full week
   counts whole in the month of its Saturday, and the rows sent begin on a
   Sunday; 18 since 2026-12-18: every row sent carries its hour, and the
-  evening email says "not yet" and names who played after the last one):
+  evening email says "not yet" and names who played after the last one; 19:
+  a photo with no subject, and one the father passes on in her name (`by`):
+  "One camera button", near the end):
   the app is live
   the minute it is pushed, the script only when it is put in the Sheet
   (until 2026-12-16 by his paste; since then by one command on his PC,
@@ -345,7 +347,17 @@ tests with the girls and gives feedback; Claude writes the code.
   counts, the next topic does not) and open the topic in `STUDYING`; then
   add each page to `data/pages.json`, `"<file id>": { "n": 12 }` for the
   questions it gave or `{ "skip": "why, in Hebrew" }` for one that cannot be
-  read; run the checks; publish. The first phone that opens the app marks
+  read (she sees the reason and a button to photograph again: say what to do
+  better); run the checks; publish. **Since 2026-12-31 a photo says nothing of
+  itself** (no subject, often no note; `by` "dad" for one he passed on), so
+  the entry says it: `{ "n": 102, "s": "math", "t": "רשימת הנושאים למבחן",
+  "x": "2027-01-14", "q": ["g10-math-227", "g10-math-328"] }`: `s` its subject,
+  `t` what it is, as her popup and her list say it ("שאלות חדשות מ<t> ששלחת",
+  so a phrase that follows "מ"), `x` the exam it belongs to (its row then
+  shows the questions), `q` the first and last question written from it (more
+  pairs may follow): those carry a small camera when she meets them. No name
+  and no school in `t`: the file is public. A list of an exam's topics also
+  goes into `EXAM_TOPICS`, and its exam into the Tests tab at his word. The first phone that opens the app marks
   the rows through the script (`pagedone`) and she sees "12 שאלות · +5".
   **Do not write the Sheet yourself**: a write of Claude's to the Sheet was
   refused on that day, and this way the questions and the mark arrive
@@ -925,14 +937,17 @@ tests with the girls and gives feedback; Claude writes the code.
   homework sharing should have its own tab and easy access, maybe even
   offering growth points when done, I really think encouraging them to
   share with us as much as possible is the key for keeping the app
-  relevant and synced to their currently learned subjects"). Five large
-  buttons: a notebook page, homework, a paper she was handed, an exam that
-  is coming, an exam that came back; then what waits for her (a grade to
+  relevant and synced to their currently learned subjects"). It had five
+  large buttons (a notebook page, homework, a paper she was handed, an exam
+  that is coming, an exam that came back); **since 2026-12-31 the first
+  three are one camera button that asks nothing** ("One camera button", near
+  the end). Then what waits for her (a grade to
   enter, in the one warm colour, as his "waits for you"), her exams (the
   coming ones with their delete; the past ones with grade, chip and the
   three-exam dots, three shown and the rest in a fold), and what became of
   what she sent, with a fold of who sees it and what it gives.
-  **What a photo is goes at the head of the row's note, in words**
+  **What a photo is went at the head of the row's note, in words** (until
+  that day; an exam's list of topics still does)
   (`PAGE_KINDS[k].tag`: "שיעורי בית: ...", "דף עבודה: ..."; a notebook
   page has none): the script of api 7 keeps a note as it comes, so nothing
   was pasted and the row reads right in the Sheet; Dad's card names the
@@ -2876,7 +2891,10 @@ below with it (he was told it was not asked for and could be left out).
   nearest one's day or the day after, the five are two of each and one
   of math or English (`[p1, p2, p1, p2, x]`), each with its own exam's
   topics first, and practice takes them in turn. Exams further apart are
-  as before: the nearer takes its three until its day. From 2026-12-18,
+  as before: the nearer takes its three until its day. **Since January 2027
+  two days apart share too** (`TWO_GAP`), and with a mix of her own (`MIX`)
+  and math one of the two, `x` is math: "The eldest's biology exam of
+  12.1.2027", near the end. From 2026-12-18,
   so no played day is picked otherwise. **It sleeps**: with the English
   exam on the 24th no girl has two exams so close. Played on the
   simulator in both states (the exams a day apart: two and two; three
@@ -3193,22 +3211,93 @@ questions"). **Live since the same day, fq-69, on his "Push to main".**
   simulator at 390 x 844, the script's board and the phone's the same. **Not
   on a real phone.**
 
-**How the girls share, and what he is weighing** (the same day, of that
-list: "unfortunately she still prefers to message me instead of sharing it on
-aura which makes me wonder if we need to rethink aura's sharing features").
-Read in the Sheet that day: since the class tab opened on 1.12 one notebook
-page came (14.12) and no coming exam was entered by a girl; the eldest did
-photograph and enter exams that came back, three of them. So the upload is
-not what stops her: a graded exam gives her something (three are a token),
-and a list of topics has no place at all, since the form of a coming exam
-takes a date and forty letters and no picture. A message to her father takes
-two taps and gets an answer. Told to him with a proposal, **not built, his
-word**: what a girl sends him counts as shared (he hands the picture to Aura
-from his phone or PC, in her name, with her creature's growth and what
-became of it shown to her); one camera button in the class tab with nothing
-to choose, sorted here; and a picture on a coming exam. An installed web app
-can take a picture from WhatsApp's share button on an Android (his phone,
-the art twin's) and not on an iPhone (the other two), as far as was found.
+**One camera button, and a picture he passes on** (the same day; of the list
+she had sent him: "unfortunately she still prefers to message me instead of
+sharing it on aura which makes me wonder if we need to rethink aura's sharing
+features"; and to a proposal of three, "build all 3"). **Live since
+that evening on his "push to main": the script of api 19 first (version 21;
+`back 20` undoes it), then fq-70.**
+- **What the Sheet said that day**: since the class tab opened on 1.12 one
+  notebook page had come and no coming exam was entered by a girl, while the
+  eldest had photographed five graded exams since November. So the upload was
+  never what stopped her: a graded exam counts for a token, and a list of
+  topics had no place at all (the form of a coming exam took a date and forty
+  letters). A message to him takes two taps and gets an answer.
+- **One button** (`pickPhotos`, `snapSheet`, `sendPhotos`, `pageSend`): a tap
+  opens the camera or the gallery, then one sheet with the pictures and
+  "send"; a note is optional. The five kinds are gone from the class tab;
+  `PAGE_KINDS` is what older rows say. Her home screen's nudge opens the
+  camera too. With a script before api 19 the sheet asks the subject.
+- **A coming exam takes a picture**: in its form, or later from the camera by
+  its row (`examShot`); the photo's note is "נושאים למבחן 14.1" (`examTag`),
+  which ties it to the exam, for a twin's sister too (`examPhotos`).
+- **He passes on what she sent him** (`passCard`, "תמונה שקיבלת מהן" on his
+  Today: her face, then his gallery; a paste or a drop in the window on the
+  PC, `handed`; WhatsApp's share button on an Android, `share_target` in the
+  manifest, `takeShared` in sw.js, `sharedIn`). It is hers in everything: her
+  row, her creature's growth, the points when it becomes questions. No PIN is
+  asked for it. **Android learns of a new share target by itself, within days
+  of the app being opened**, or at once by installing the app again. An
+  iPhone gives a web app no such place, as far as was found.
+- **What became of it is shown to her once** (`gotCheck`, `renderGot`, in
+  `POPS` before the fact): his picture arrived; a photo became questions (the
+  subject's emblem, the number counting up, what it gave); one that could not
+  be read, with the camera again. A question from a page of hers carries a
+  small camera (`fromHer`). He can see the popup from his card.
+- **While the phone's camera is open nothing of ours is on the screen**: `PICK`
+  says so, and an opening's popups wait for it (`HELD`, `openPopups`); without
+  that a popup opened under the camera, was counted as seen and was then
+  replaced by the photo's sheet. A send that ends after its sheet was closed
+  leaves the screen as it is (`here`, `away`). Each photo carries a number
+  (`rid`, the column after `by`), so one sent again after a lost answer is kept
+  once. (Nine such faults were found by a reviewer that ran the change, and
+  each was replayed after its fix.)
+- **Growth**: a photo 4 as before, and 6 more when it becomes questions (`Q`,
+  the first two of a day). Growth and not points.
+- **Checked** on the simulator at 390 x 844, 360 x 640 and 1440: each way in
+  by taps with a stand-in for the camera, the share target as a real form
+  post through the service worker, the older script, his test profile
+  (nothing sent), the evening email, the points in both places. **Not on a
+  real phone**: ask how the camera opens on the iPhones, and whether Aura
+  shows in WhatsApp's share list on his.
+
+**The eldest's biology exam of 12.1.2027** (2026-12-31; by Avsha: she "just
+notified me she has a biology test on Jan 12, she didn't share the topics yet,
+other than throwing words like נשימה תאית, ATP and the rest she'll share
+later"). **Live since that evening, fq-70, on his "Yes, add the exam, update the
+script and push to main"**; the exam is a row of the Tests tab.
+- **57 questions**, `g10-bio-119` to `175`: "נשימה תאית" (28), "אנרגיה בתא"
+  (13, ATP) and "תסיסה" (16), open in `STUDYING`, with their lines in
+  `LESSONS`. Written by the Ministry's programme (its file for grades 10-12:
+  `pdftotext` reads it), whose line on respiration asks for two stages,
+  glycolysis and the aerobic one, each by what goes in, what comes out and the
+  relative gain, with no steps; lactic and alcoholic fermentation the same way;
+  and ATP as the go-between for active transport and building. So fermentation
+  was added by his rule for every round. The old six of "אנרגיה בתא" were
+  dealt between these and "פוטוסינתזה" (two questions, off).
+- **Waiting for her list**: enzymes (six questions, written and off;
+  the programme adds buffers, inhibitors and concentrations) and photosynthesis
+  are of the same unit, and nothing says yet that the exam has them. When the
+  list comes: open or write what it names, and mend its line in `EXAM_TOPICS`,
+  where respiration stands twice so that half of the questions are on it.
+- **Biology on the 12th and math on the 14th**: biology alone would have
+  taken three a day to its morning, and the parts of the math exam would have
+  been dealt on two days only. Now two of biology and three of math a day
+  from the 5th to the 12th (`TWO_GAP`), then four of math.
+- **A chart with letters under its bars** has the letters of the four answers
+  beside it: name the bars by numbers. Four digits on its side axis are cut:
+  count in hundreds.
+- **Checked**: a second reader solved all 56 of the first draft with no key
+  and agreed with every one; its notes of wording are applied (one weak question
+  taken out). A third checked every key, number and explanation against the
+  Ministry's file and published sources: no wrong key, six explanations mended,
+  two questions added for what the programme asks and none did; the 30 that
+  changed were solved blind once more and all agreed, and its last ten notes are
+  applied and read only by their writer. "בקרה" is this course's word for a
+  control, not "ביקורת". On the simulator at 390 x 844: the 5th of January
+  by taps, the rehearsal's sixteen (8, 4 and 4), the script's points and the
+  phone's the same. **Not on a real phone.** Her days before the 4th and all the twins' days are
+  picked as before.
 
 **The twins' English, and six weeks of facts** (2026-12-26; his "yes,
 write them" to both, after a look at what was running short). **Live since
